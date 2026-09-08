@@ -3,7 +3,7 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { Home, CalendarDays, Landmark } from "lucide-react";
+import { Home, CalendarDays, GraduationCap, Landmark } from "lucide-react";
 
 import { Logo } from "@/components/Logo";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -91,6 +91,18 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                   <Link href="/sobre-guayaquil">
                     <Landmark />
                     <span>Conoce la ciudad</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={pathname === "/consulta-titulos"}
+                >
+                  <Link href="/consulta-titulos">
+                    <GraduationCap />
+                    <span>Consultar títulos</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
