@@ -19,7 +19,6 @@ const columns = [
       ["/planes/lugares", "Escenarios"],
       ["/sobre-guayaquil/gastronomia", "Gastronomía"],
       ["/sobre-guayaquil/guayaquil-en-un-dia", "Guayaquil en un día"],
-      ["/consulta-titulos", "Consultar títulos"],
     ],
   },
   {

@@ -158,13 +158,9 @@ export default function PoliticaDePrivacidadPage() {
           <p>
             Las fichas de eventos enlazan a los sitios oficiales de sus
             organizadores o boleterías (por ejemplo, para comprar entradas).
-            También incrustamos mapas de Google Maps y, en la página de consulta
-            de títulos, el portal institucional del Ministerio de Educación,
-            Deporte y Cultura. Los apellidos, números de identificación, códigos
-            CAPTCHA y documentos consultados dentro de ese portal se transmiten
-            directamente al organismo público y no a Guayaquil.app. No somos
-            responsables de las prácticas de privacidad ni del contenido de esos
-            sitios de terceros; te recomendamos revisar sus propias políticas.
+            También incrustamos mapas de Google Maps. No somos responsables de
+            las prácticas de privacidad ni del contenido de esos sitios de
+            terceros. Te recomendamos revisar sus propias políticas.
           </p>
 
           <h2>Tus derechos</h2>

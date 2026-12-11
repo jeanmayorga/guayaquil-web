@@ -11,7 +11,6 @@ const nav = [
   ["/", "Inicio"],
   ["/events", "Eventos"],
   ["/sobre-guayaquil", "Guía de la ciudad"],
-  ["/consulta-titulos", "Consultar títulos"],
 ];
 
 export function Header() {
