@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Search, CalendarX2, Share2, X } from "lucide-react";
+import { useEffect, useState, type ComponentPropsWithoutRef } from "react";
+import { Search, CalendarX2, ChevronDown, Share2, X } from "lucide-react";
 import { useTimelineNav } from "@/hooks/useTimelineNav";
 import { Button } from "@/components/ui/button";
 import { track } from "@/components/analytics";
@@ -16,6 +16,21 @@ import {
 } from "../discover";
 import { Cards } from "./EventItem";
 import { EventItemSkeleton } from "./EventItemSkeleton";
+
+function FilterSelect(props: ComponentPropsWithoutRef<"select">) {
+  return (
+    <div className="relative min-w-0">
+      <select
+        {...props}
+        className="field-input block cursor-pointer appearance-none truncate pr-10 max-sm:pl-2.5 max-sm:pr-8 max-sm:text-sm forced-colors:appearance-auto forced-colors:pr-3"
+      />
+      <ChevronDown
+        aria-hidden="true"
+        className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground max-sm:right-2.5 forced-colors:hidden"
+      />
+    </div>
+  );
+}
 
 export function EventsTimeline({
   initial,
@@ -99,8 +114,8 @@ export function EventsTimeline({
             </button>
           ))}
         </nav>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1.1fr_1fr_1fr_1fr]">
-          <label className="relative col-span-2 lg:col-span-1">
+        <div className="grid grid-cols-1 gap-3 max-sm:gap-x-2 min-[360px]:grid-cols-2 lg:grid-cols-[2fr_minmax(11.25rem,1.1fr)_repeat(3,minmax(9.75rem,1fr))]">
+          <label className="relative col-span-full min-w-0 lg:col-span-1">
             <Search className="absolute left-3.5 top-3.5 size-5 text-muted-foreground" />
             <input
               aria-label="Buscar por evento o lugar"
@@ -116,8 +131,7 @@ export function EventsTimeline({
           </label>
           {!archive && (
             <>
-              <select
-                className="field-input"
+              <FilterSelect
                 aria-label="Filtrar por mes"
                 value={months.includes(tab) ? tab : ""}
                 onChange={(e) => update({ tab: e.target.value || "all" })}
@@ -128,9 +142,8 @@ export function EventsTimeline({
                     {monthLabel(m)}
                   </option>
                 ))}
-              </select>
-              <select
-                className="field-input"
+              </FilterSelect>
+              <FilterSelect
                 aria-label="Categoría"
                 value={categoria}
                 onChange={(e) => update({ categoria: e.target.value })}
@@ -141,9 +154,8 @@ export function EventsTimeline({
                     {v}
                   </option>
                 ))}
-              </select>
-              <select
-                className="field-input"
+              </FilterSelect>
+              <FilterSelect
                 aria-label="Localidad"
                 value={zona}
                 onChange={(e) => update({ zona: e.target.value })}
@@ -152,9 +164,8 @@ export function EventsTimeline({
                 {cities.map((v) => (
                   <option key={v}>{v}</option>
                 ))}
-              </select>
-              <select
-                className="field-input"
+              </FilterSelect>
+              <FilterSelect
                 aria-label="Precio"
                 value={precio}
                 onChange={(e) => update({ precio: e.target.value })}
@@ -165,7 +176,7 @@ export function EventsTimeline({
                     {v}
                   </option>
                 ))}
-              </select>
+              </FilterSelect>
             </>
           )}
         </div>
