@@ -8,10 +8,12 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { format } from "date-fns";
 import { es } from "date-fns/locale/es";
-import { EventBackButton } from "../components/EvemtGoBackButton";
+import { saleLabel, ticketAvailability } from "../sales";
+import { eventDate } from "../calendar";
+import Link from "next/link";
 import { Suspense } from "react";
 import { TodayBadge, DurationBadge, EndedBadge } from "../components/EventItem";
-import { getEvents } from "../actions";
+import { upcoming } from "../actions";
 
 // Estático en build (generateStaticParams) + ISR: refresca el contenido y
 // genera on-demand los eventos nuevos del cron sin necesidad de redeploy.
@@ -68,7 +70,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export async function generateStaticParams() {
-  const events = await getEvents({ limit: 200 });
+  const events = await upcoming();
   return events.map((event) => ({ slug: event.slug }));
 }
 
@@ -84,6 +86,10 @@ export default async function Page(props: Props) {
 
   const startAt = event.start_at;
   const endAt = event.end_at;
+  const status = saleLabel(event.sale_status);
+  const ended = +eventDate(endAt) < Date.now();
+  const canBuy = !status && !ended && Boolean(event.url);
+  const hasCharges = event.tickets?.some(t => t.charges);
   const multiDay = (startAt || "").slice(0, 10) !== (endAt || "").slice(0, 10);
 
   const url = `https://www.guayaquil.app/events/${event.slug}`;
@@ -93,7 +99,8 @@ export default async function Page(props: Props) {
     name: event.name,
     startDate: `${event.start_date}T${event.start_time}-05:00`,
     endDate: `${event.end_date}T${event.end_time}-05:00`,
-    eventStatus: "https://schema.org/EventScheduled",
+    eventStatus: event.sale_status === "postponed"
+      ? "https://schema.org/EventPostponed" : "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     url,
     image: event.cover_image ? [event.cover_image] : undefined,
@@ -113,14 +120,14 @@ export default async function Page(props: Props) {
           },
         }
       : undefined,
-    offers: event.tickets?.length
+    offers: !ended && event.sale_status !== "exchange" && event.sale_status !== "postponed" && event.tickets?.length
       ? event.tickets.map((t) => ({
           "@type": "Offer",
           name: t.name,
           price: t.price,
           priceCurrency: "USD",
           url: event.url,
-          availability: "https://schema.org/InStock",
+          availability: ticketAvailability(event.sale_status, t.soldOut),
         }))
       : undefined,
   };
@@ -144,12 +151,15 @@ export default async function Page(props: Props) {
       <JsonLd data={breadcrumbLd} />
       <Container>
         <section className="mx-auto max-w-2xl mb-8">
+          <Link href="/events" className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+            <ArrowRight className="size-4 rotate-180" /> Todos los próximos eventos
+          </Link>
           <Image
             src={event.cover_image}
-            alt="cover"
+            alt={event.name}
             height={390}
             width={450}
-            quality={90}
+            sizes="(min-width: 720px) 672px, 100vw"
             className="w-full rounded-3xl mb-8"
             style={{ viewTransitionName: `event-image-${event.slug}` }}
           />
@@ -183,8 +193,8 @@ export default async function Page(props: Props) {
                       {multiDay
                         ? `Hasta el ${format(endAt, "d 'de' LLLL", {
                             locale: es,
-                          })} · ${format(startAt, "H:mm bbbb", { locale: es })}`
-                        : format(startAt, "H:mm bbbb", { locale: es })}
+                          })} · ${format(startAt, "HH:mm", { locale: es })}`
+                        : format(startAt, "HH:mm", { locale: es })}
                     </span>
                   </div>
                 </div>
@@ -199,18 +209,19 @@ export default async function Page(props: Props) {
               )}
             </div>
 
-            {event.url && (
-              <a
-                href={event.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mb-10 block"
-              >
-                <Button size="lg" className="w-full rounded-full sm:w-auto">
-                  Comprar entradas
+            {status && !ended && (
+              <p className="mb-6 rounded-xl border bg-muted px-4 py-3 text-sm font-medium">
+                {status}{event.sale_status === "sold_out" && " · No hay entradas disponibles."}
+              </p>
+            )}
+            {event.url && !ended && event.sale_status !== "sold_out" && (
+              <Button asChild size="lg" className="mb-8 w-full rounded-full sm:w-auto">
+                <a href={event.url} target="_blank" rel="noopener noreferrer">
+                  {event.sale_status === "exchange" ? "Consultar canje" :
+                  canBuy && event.tickets?.length ? "Comprar entradas" : "Consultar al organizador"}
                   <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </a>
+                </a>
+              </Button>
             )}
 
             {event.description && (
@@ -229,38 +240,43 @@ export default async function Page(props: Props) {
               </section>
             )}
 
-            {event.tickets && event.tickets.length > 0 && (
+            {canBuy && event.tickets && event.tickets.length > 0 && (
               <section className="mb-10">
-                <h2 className="mb-3 text-lg font-semibold tracking-tight">
-                  Entradas
-                </h2>
+                <h2 className="mb-3 text-lg font-semibold tracking-tight">Entradas</h2>
+                {hasCharges && (
+                  <p className="mb-4 text-sm text-muted-foreground">
+                    Los precios base y los cargos se muestran por separado. Confirma el total en TicketShow.
+                  </p>
+                )}
                 <div className="flex flex-col gap-2">
-                  {event.tickets.map((ticket) => (
-                    <a
-                      key={`${ticket.title}-${ticket.price}-${ticket.name}`}
-                      href={event.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group flex items-center justify-between gap-4 rounded-2xl border border-border bg-card px-5 py-4 transition-colors hover:border-cyan-500/60"
-                    >
-                      <div className="min-w-0">
-                        <span className="block font-medium group-hover:text-cyan-600 dark:group-hover:text-cyan-400">
-                          {ticket.name}
+                  {event.tickets.map((ticket, index) => {
+                    const content = (
+                      <>
+                        <span className="flex min-w-0 flex-col">
+                          <span className="font-medium">{ticket.name || ticket.title}</span>
+                          {ticket.description && (
+                            <span className="text-xs text-muted-foreground">{ticket.description}</span>
+                          )}
                         </span>
-                        {ticket.description && (
-                          <span className="block text-xs text-muted-foreground">
-                            {ticket.description}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex flex-none items-center gap-3">
-                        <span className="font-medium">
-                          ${ticket.price.toFixed(2)}
+                        <span className="ml-auto flex shrink-0 flex-col text-right">
+                          <span className="font-medium">{ticket.soldOut ? "Agotado" : "$" + Number(ticket.price).toFixed(2)}</span>
+                          {!ticket.soldOut && ticket.charges && (
+                            <span className="text-xs text-muted-foreground">{ticket.charges}</span>
+                          )}
                         </span>
-                        <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-cyan-500" />
-                      </div>
-                    </a>
-                  ))}
+                      </>
+                    );
+                    const classes = "flex items-center gap-3 rounded-2xl border bg-card px-4 py-4";
+                    return ticket.soldOut ? (
+                      <div key={index} className={classes + " text-muted-foreground"}>{content}</div>
+                    ) : (
+                      <a key={index} href={event.url} target="_blank" rel="noopener noreferrer"
+                        className={classes + " transition-colors hover:border-cyan-500"}>
+                        {content}
+                        <ArrowRight className="hidden size-4 shrink-0 text-muted-foreground sm:block" />
+                      </a>
+                    );
+                  })}
                 </div>
               </section>
             )}

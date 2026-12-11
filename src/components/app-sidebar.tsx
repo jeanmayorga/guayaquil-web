@@ -9,6 +9,7 @@ import { Logo } from "@/components/Logo";
 import { ModeToggle } from "@/components/mode-toggle";
 import { useTimelineNav } from "@/hooks/useTimelineNav";
 import {
+  useSidebar,
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -26,11 +27,13 @@ import {
 export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname();
   const isEvents = pathname?.startsWith("/events") ?? false;
-  const { items, active, go } = useTimelineNav(isEvents);
+  const { items, active, go } = useTimelineNav();
+  const { setOpenMobile } = useSidebar();
 
-  // En /events scrollea a la sección; si no, deja que el Link navegue.
+
   const onSubClick = (e: React.MouseEvent, key: string) => {
-    if (!isEvents) return;
+    setOpenMobile(false);
+    if (pathname !== "/events") return;
     e.preventDefault();
     go(key);
   };
@@ -68,7 +71,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                     <SidebarMenuSubItem key={item.key}>
                       <SidebarMenuSubButton
                         asChild
-                        isActive={isEvents && active === item.key}
+                        isActive={pathname === "/events" && active === item.key}
                       >
                         <Link
                           href={`/events#${item.key}`}

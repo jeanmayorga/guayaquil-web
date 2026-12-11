@@ -60,8 +60,10 @@ async function getEventsFromCity(city: string) {
     headers,
     body: null,
     method: "GET",
-    cache: "no-cache",
+    cache: "no-store",
+    signal: AbortSignal.timeout(12000),
   });
+  if (!request.ok) throw new Error("Meet2Go HTTP " + request.status);
   const response = (await request.json()) as Response;
   return response.data;
 }
@@ -118,7 +120,7 @@ export default async function main() {
         index === self.findLastIndex((e) => e.slug === event.slug)
     );
 
-  console.log(mapped);
+  if (!mapped.length) throw new Error("Meet2Go no devolvió eventos");
 
   const data = await supabase.from("events").upsert(mapped, {
     ignoreDuplicates: false,
@@ -127,13 +129,12 @@ export default async function main() {
   });
 
   if (data.error) {
-    console.error("Error al hacer upsert:", data.error);
-    return 0;
+    throw data.error;
   }
 
   console.log(`meet2go: scrap ${events.length} upsert ${data.count}`);
 
-  return data.count || 0;
+  return mapped.length;
 }
 
 // main();

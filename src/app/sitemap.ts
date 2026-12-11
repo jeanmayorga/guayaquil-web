@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getEvents } from "./events/actions";
+import { upcoming } from "./events/actions";
 import { places } from "./sobre-guayaquil/places";
 
 export const revalidate = 3600;
@@ -7,7 +7,7 @@ export const revalidate = 3600;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const domain = "https://www.guayaquil.app";
 
-  const events = await getEvents({ limit: 200 });
+  const events = await upcoming();
 
   const placePages: MetadataRoute.Sitemap = places.map((place) => ({
     url: `${domain}/sobre-guayaquil/${place.slug}`,

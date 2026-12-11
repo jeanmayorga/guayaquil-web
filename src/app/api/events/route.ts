@@ -1,154 +1,28 @@
-import { TZDate } from "@date-fns/tz";
-import {
-  add,
-  endOfWeek,
-  endOfMonth,
-  startOfMonth,
-  startOfWeek,
-  startOfDay,
-  endOfDay,
-} from "date-fns";
 import { NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
-import { unstable_cache } from "next/cache";
+import { getEvents } from "@/app/events/actions";
+import { localNow } from "@/app/events/calendar";
+import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 
+const params = z.object({
+  tab: z.union([
+    z.enum(["all", "past", "today", "this-week", "this-month", "next-month"]),
+    z.string().regex(/^20\d{2}-(0[1-9]|1[012])$/),
+  ]).default("all"),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+  query: z.string().trim().max(120).optional(),
+});
+
 export async function GET(request: Request) {
+  const parsed = params.safeParse(Object.fromEntries(new URL(request.url).searchParams));
+  if (!parsed.success) return NextResponse.json({ error: "Filtros no válidos" }, { status: 400 });
   try {
-    const { searchParams } = new URL(request.url);
-
-    const query = searchParams.get("query");
-    const page = searchParams.get("page");
-    const limit = searchParams.get("limit");
-    const tab = searchParams.get("tab");
-
-    const getData = unstable_cache(
-      async () => {
-        let client = supabase.from("events").select("*");
-
-        const ecuadorDate = new TZDate(new Date(), "America/Guayaquil");
-        const todayISO = ecuadorDate.toISOString();
-
-        if (tab === "past") {
-          client = client.lt("end_at", todayISO);
-        }
-
-        if (tab === "all") {
-          client = client.gte("end_at", todayISO);
-        }
-
-        if (tab === "today") {
-          const startOfDayISO = startOfDay(ecuadorDate).toISOString();
-          const endOfDayISO = endOfDay(ecuadorDate).toISOString();
-
-          client = client
-            .lte("start_at", endOfDayISO) // Eventos que empezaron antes o durante hoy
-            .gte("end_at", startOfDayISO); // Eventos que terminan hoy o después
-        }
-
-        if (tab === "this-week") {
-          const startOfWeekISO = startOfWeek(ecuadorDate, {
-            weekStartsOn: 1,
-          }).toISOString();
-          const endOfWeekISO = endOfWeek(ecuadorDate, {
-            weekStartsOn: 1,
-          }).toISOString();
-
-          client = client
-            .lte("start_at", endOfWeekISO)
-            .gte("end_at", startOfWeekISO);
-        }
-
-        if (tab === "this-month") {
-          const startOfMonthISO = startOfMonth(ecuadorDate).toISOString();
-          const endOfMonthISO = endOfMonth(ecuadorDate).toISOString();
-
-          client = client
-            .gte("start_at", startOfMonthISO)
-            .lte("end_at", endOfMonthISO);
-        }
-
-        if (tab === "next-month") {
-          const nextMonth = add(ecuadorDate, { months: 1 });
-          const startOfNextMonthISO = startOfMonth(nextMonth).toISOString();
-          const endOfMonthISO = endOfMonth(nextMonth).toISOString();
-
-          client = client
-            .gte("start_at", startOfNextMonthISO)
-            .lte("end_at", endOfMonthISO);
-        }
-
-        if (query) {
-          client = client.ilike("name", `%${query}%`);
-        }
-
-        if (page || limit) {
-          const pageParsed = Number(searchParams.get("page") || 1);
-          const limitParsed = Number(searchParams.get("limit") || 100);
-          const from = (pageParsed - 1) * limitParsed;
-          const to = from + limitParsed - 1;
-
-          client = client.range(from, to);
-        }
-
-        if (tab === "past") {
-          client = client.order("start_at", { ascending: false });
-        } else {
-          client = client
-            .order("start_at", { ascending: true })
-            .order("name", { ascending: false });
-        }
-
-        const result = await client;
-        const events = result.data || [];
-
-        const response = {
-          lastCacheUpdate: todayISO,
-          events,
-        };
-
-        // const eventsMapped = events.map((event) => {
-        //   const startAt = event.start_at;
-        //   const endAt = event.end_at;
-        //   const isToday = isWithinInterval(ecuadorDate, {
-        //     start: startAt,
-        //     end: endAt,
-        //   });
-        //   const daysOfDifference = differenceInDays(endAt, startAt);
-        //   const hoursOfDifference = differenceInHours(endAt, startAt);
-        //   const hasDateRange = daysOfDifference > 1;
-        //   const isPastEvent = isPast(endAt);
-
-        //   return {
-        //     ...event,
-        //     dateOptions: {
-        //       isToday,
-        //       isPastEvent,
-        //       daysOfDifference,
-        //       hoursOfDifference,
-        //       hasDateRange,
-        //     },
-        //   };
-        // });
-
-        const searchParamsClient = (client.geojson() as any).url.searchParams;
-        console.log(`Supabase ->`, searchParams, searchParamsClient);
-        return response;
-      },
-      [String(tab), String(page), String(limit), String(query)],
-      { revalidate: false, tags: ["events"] }
-    );
-
-    const data = await getData();
-
-    return NextResponse.json(data);
+    const events = await getEvents(parsed.data);
+    return NextResponse.json({ events, lastCacheUpdate: localNow() + "-05:00" });
   } catch (error) {
-    console.log("Error", error);
-    return NextResponse.json({
-      lastCacheUpdate: null,
-      lastEventUpdate: null,
-      events: [],
-    });
+    console.error("Error al consultar la agenda", error);
+    return NextResponse.json({ error: "No se pudo consultar la agenda" }, { status: 503 });
   }
 }

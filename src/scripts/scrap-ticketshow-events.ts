@@ -1,286 +1,199 @@
 import { format } from "date-fns";
-import { pathToFileURL } from "url";
-import { supabase } from "../lib/supabase";
+import { pathToFileURL } from "node:url";
 import { TZDate } from "@date-fns/tz";
 import * as cheerio from "cheerio";
-import { EventType } from "@/app/events/types";
+import { z } from "zod";
+import { supabase } from "../lib/supabase";
+import { confirmedInactive, readTickets, saleStatus } from "../lib/ticketshow";
 import { slugify } from "../lib/utils";
+import type { EventType } from "../app/events/types";
 
-interface Localidad {
-  nombre: string;
-  precio: string;
-  descripcion: string;
-}
+const base = "https://www.ticketshow.com.ec";
+const api = "https://microservicios.ticketshow.com.ec";
+const cities = ["GUAYAQUIL", "SAMBORONDON", "DAULE", "DURAN"];
+const zone = "America/Guayaquil";
+const pageSize = 9;
+const text = z.string().nullish().transform(x => x?.trim() ?? "");
+const identity = z.object({
+  id: z.string().min(1), title: z.string().min(1),
+  estado: text, estadoevento: text,
+});
+const listing = identity.extend({
+  nombre: z.string().trim().min(1), fechaevento: z.string(), fechaeventofin: z.string(),
+  lugar: text, ciudad: text, imagenmediana: text, imagengrande: text, imagenPequena: text,
+  redirect: z.boolean().optional(), redirectlink: text, description: text, keywords: text,
+});
+const detail = identity.extend({
+  infotextoplano: text,
+  localidad: z.array(z.object({
+    nombre: text, precio: z.union([z.string(), z.number()]), descripcion: text,
+  })).nullish(),
+});
+type Show = z.infer<typeof listing>;
+type Row = Omit<EventType, "id" | "created_at">;
 
-interface Response {
-  id: string;
-  idevento: string;
-  nombre: string;
-  fechaevento: string;
-  fechaeventofin: string;
-  lugar: string;
-  ciudad: string;
-  imagengrande: string;
-  imagenmediana: string;
-  imagenPequena: string;
-  redirect: boolean;
-  redirectlink: string;
-  title: string;
-  description: string;
-  keywords: string;
-}
-
-interface EventDetail {
-  localidad?: Localidad[];
-}
-
-const API_URL =
-  "https://microservicios.ticketshow.com.ec/product/coba/getEventosByFiltros";
-
-// Detalle por título: trae las localidades/precios que ya no vienen en el listado
-// (funciona sin token para los eventos de la plataforma nueva, redirect=false).
-const DETAIL_URL =
-  "https://microservicios.ticketshow.com.ec/coba/product/getEventosByTitle";
-
-// Ciudades del área de Guayaquil. OJO: el API es sensible a mayúsculas.
-const CITIES = ["GUAYAQUIL", "SAMBORONDON", "DAULE", "DURAN"];
-
-// El API pagina con `cantmaxticket` como offset, en bloques de PAGE_SIZE.
-const PAGE_SIZE = 9;
-
-function getDateInEcuadorTZ(utcDate: string) {
-  const tzDate = new TZDate(utcDate, "America/Guayaquil");
-  return format(tzDate, "yyyy-MM-dd");
-}
-function getTimeInEcuadorTZ(utcDate: string) {
-  const tzDate = new TZDate(utcDate, "America/Guayaquil");
-  return format(tzDate, "HH:mm:ss");
-}
-
-async function fetchPage(city: string, offset: number) {
-  const request = await fetch(API_URL, {
-    headers: {
-      accept: "application/json, text/plain, */*",
-      "accept-language": "es-ES,es;q=0.9,en;q=0.8",
-      "content-type": "application/json",
-      origin: "https://www.ticketshow.com.ec",
-      referer: "https://www.ticketshow.com.ec/",
-    },
-    body: JSON.stringify({ ciudad: city, cantmaxticket: offset }),
+async function post(path: string, body: object): Promise<unknown> {
+  const request = await fetch(api + path, {
     method: "POST",
-    cache: "no-cache",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json, text/plain, */*",
+      origin: base,
+      referer: base + "/",
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(12000),
+    cache: "no-store",
+  });
+  if (!request.ok) throw new Error("TicketShow " + path + " HTTP " + request.status);
+  return request.json();
+}
+
+async function getCity(city: string) {
+  const found = new Map<string, Show>();
+  for (let offset = 0; offset < 900; offset += pageSize) {
+    const rows = listing.array().parse(await post("/product/coba/getEventosByFiltros", {
+      ciudad: city, cantmaxticket: offset,
+    }));
+    const before = found.size;
+    for (const show of rows) found.set(show.id, show);
+    if (rows.length < pageSize) return [...found.values()];
+    if (found.size === before) break;
+  }
+  throw new Error("Paginación incompleta de " + city);
+}
+
+async function getDetail(title: string) {
+  const data = await post("/coba/product/getEventosByTitle", { title });
+  return detail.array().parse(data).find(x => x.title === title);
+}
+
+function ticketUrl(show: Show) {
+  const fallback = base + "/evento/" + show.title;
+  if (!show.redirectlink) return fallback;
+  const url = new URL(show.redirectlink, base);
+  return url.protocol === "https:" && /(^|\.)ticketshow\.com\.ec$/.test(url.hostname)
+    ? url.href : fallback;
+}
+
+async function legacyTickets(url: string) {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(10000), redirect: "error", cache: "no-store",
+  });
+  if (!response.ok) throw new Error("TicketShow synopsis HTTP " + response.status);
+  const $ = cheerio.load(await response.text());
+  for (const selector of ["#divTableLocalidades", "#divSynopsisConten"]) {
+    const result: NonNullable<Row["tickets"]> = [];
+    $(selector + " table tbody tr").each((_, row) => {
+      const cells = $(row).find("th,td");
+      const name = cells.eq(0).text().trim();
+      const amount = cells.eq(1).text().match(/\$\s*(\d+(?:[.,]\d{1,2})?)/);
+      const price = Number(amount?.[1]?.replace(",", "."));
+      if (name && price > 0) {
+        result.push({ name, price, description: cells.eq(2).text().trim(), title: "Ticketshow" });
+      }
+    });
+    if (result.length) return result;
+  }
+  throw new Error("TicketShow sin tabla de localidades en synopsis");
+}
+
+async function mapShow(show: Show, slug: string): Promise<Row> {
+  const info = await getDetail(show.title);
+  if (!info || info.id !== show.id) throw new Error("Detalle no confirmado de " + show.title);
+  const start = new TZDate(show.fechaevento, zone);
+  const end = new TZDate(show.fechaeventofin, zone);
+  if (!(end >= start)) throw new Error("Fechas inválidas en " + show.title);
+  const url = ticketUrl(show);
+  let tickets = readTickets(info.localidad ?? [], info.infotextoplano);
+  if (!tickets.length && show.redirect && url.includes("synopsis.aspx")) {
+    tickets = await legacyTickets(url);
+  }
+  const status = saleStatus(info, tickets.length > 0);
+  return {
+    slug, source_id: "ts-" + show.id,
+    sale_status: status, name: show.nombre,
+    cover_image: show.imagenmediana || show.imagengrande || show.imagenPequena,
+    start_date: format(start, "yyyy-MM-dd"),
+    start_time: format(start, "HH:mm:ss"),
+    end_date: format(end, "yyyy-MM-dd"),
+    end_time: format(end, "HH:mm:ss"),
+    start_at: format(start, "yyyy-MM-dd HH:mm:ss"),
+    end_at: format(end, "yyyy-MM-dd HH:mm:ss"),
+    url, tickets: tickets.length ? tickets : null,
+    location_name: [show.lugar, show.ciudad].filter(Boolean).join(", "),
+    last_updated: new Date().toISOString(),
+    description: show.description,
+    information: [show.description, show.keywords].filter(Boolean).join("\n\n"),
+  };
+}
+
+// Limita la concurrencia contra el proveedor. Si falla un detalle no se
+// guarda el lote incompleto ni se sustituyen precios anteriores por null.
+async function batches<T, R>(list: T[], fn: (x: T) => Promise<R>) {
+  const results: R[] = [];
+  for (let i = 0; i < list.length; i += 3) {
+    results.push(...await Promise.all(list.slice(i, i + 3).map(fn)));
+  }
+  return results;
+}
+
+export async function collectTicketShow() {
+  const pages = await Promise.all(cities.map(getCity));
+  const shows = [...new Map(pages.flat().map(x => [x.id, x])).values()];
+  if (!shows.length) throw new Error("TicketShow no devolvió eventos. Se conserva la agenda.");
+
+  const { data: previous, error } = await supabase.from("events")
+    .select("id,slug,source_id,url,sale_status")
+    .like("slug", "ts-%").gte("end_at", new TZDate(new Date(), zone).toISOString());
+  if (error) throw error;
+
+  const used = new Map(previous.map(r => [r.slug, r.source_id]));
+  const byId = new Map(previous.filter(x => x.source_id).map(x => [x.source_id, x.slug]));
+  const rows = await batches(shows, async show => {
+    const source = "ts-" + show.id;
+    let slug = byId.get(source) ?? ("ts-" + (slugify(show.title) || show.id));
+    if (used.get(slug) && used.get(slug) !== source) slug += "-" + show.id;
+    used.set(slug, source);
+    return mapShow(show, slug);
   });
 
-  if (!request.ok) {
-    console.error(`ticketShow: ${city} offset ${offset} -> HTTP ${request.status}`);
-    return [];
-  }
-
-  return (await request.json()) as Response[];
-}
-
-// Trae todos los eventos de una ciudad recorriendo las páginas hasta que se vacíe.
-async function getEventsByCity(city: string) {
-  const all: Response[] = [];
-  let offset = 0;
-
-  while (true) {
-    const page = await fetchPage(city, offset);
-    if (page.length === 0) break;
-    all.push(...page);
-    offset += PAGE_SIZE;
-    // Salvaguarda: si una página llega incompleta, ya no hay más.
-    if (page.length < PAGE_SIZE) break;
-  }
-
-  return all;
-}
-
-function extractFirstPrice(priceText: string) {
-  const regex = /\$\s*(\d{1,3}(?:[.,]\d{2})?)/;
-  const match = priceText.match(regex);
-  const price = match?.[1].replace(",", ".");
-  return Number(price);
-}
-
-// Las localidades/precios ya no vienen en el JSON del listado: se obtienen
-// raspando la página synopsis (solo disponible para eventos con redirect).
-async function getEventTickets(url: string) {
-  try {
-    const response = await fetch(url);
-    const body = await response.text();
-
-    const $ = cheerio.load(body);
-
-    let data: EventType["tickets"] = [];
-
-    const selectors = [
-      "#divTableLocalidades table tbody tr",
-      "#divSynopsisConten table tbody tr",
-    ];
-
-    for (const selector of selectors) {
-      $(selector).each((index, element) => {
-        const title = $(element).find("th").eq(0).text().trim();
-        const price = $(element).find("th").eq(1).text().trim();
-        const description = $(element).find("th").eq(2).text().trim();
-
-        if (title && price && description) {
-          data.push({
-            price: extractFirstPrice(price),
-            name: title,
-            title: `Ticketshow`,
-            description: description,
-          });
-        }
-      });
-
-      if (data.length > 0) break;
-    }
-
-    return data;
-  } catch (error) {
-    console.error("Error:", error);
-    return [];
-  }
-}
-
-// Trae el detalle del evento (incluye las localidades con precio).
-async function fetchEventDetail(title: string): Promise<EventDetail | null> {
-  try {
-    const request = await fetch(DETAIL_URL, {
-      headers: {
-        "content-type": "application/json",
-        origin: "https://www.ticketshow.com.ec",
-        referer: "https://www.ticketshow.com.ec/",
-      },
-      body: JSON.stringify({ title }),
-      method: "POST",
-      cache: "no-cache",
-    });
-    if (!request.ok) return null;
-    const data = (await request.json()) as EventDetail[];
-    return data?.[0] ?? null;
-  } catch (error) {
-    console.error("Error detalle:", error);
-    return null;
-  }
-}
-
-function ticketsFromLocalidades(localidad: Localidad[]): EventType["tickets"] {
-  const tickets = localidad
-    .map((l) => {
-      const price = Number(l.precio);
-      if (!price || price <= 0) return null; // descarta gratis / sin precio
-      return {
-        title: "Ticketshow",
-        description: l.descripcion,
-        name: l.nombre,
-        price,
-      };
-    })
-    .filter((t) => t !== null);
-
-  return tickets.length > 0 ? tickets : null;
-}
-
-async function getTickets(tsEvent: Response, url: string) {
-  // 1) Plataforma nueva (redirect=false): precios en el detalle por título.
-  const detail = await fetchEventDetail(tsEvent.title);
-  const fromDetail = ticketsFromLocalidades(detail?.localidad ?? []);
-  if (fromDetail) return fromDetail;
-
-  // 2) Plataforma antigua (redirect=true): precios en la página synopsis.
-  if (tsEvent.redirect && url.includes("synopsis.aspx")) {
-    const scraped = await getEventTickets(url);
-    if (scraped && scraped.length > 0) return scraped;
-  }
-
-  return null;
-}
-
-export default async function main() {
-  const resultsEvents = await Promise.allSettled(
-    CITIES.map((city) => getEventsByCity(city))
-  );
-
-  const events = resultsEvents.flatMap((promise) =>
-    promise.status === "fulfilled" ? promise.value : []
-  );
-
-  const mapped: Omit<EventType, "id" | "created_at">[] = [];
-
-  for (const tsEvent of events) {
-    const start_date = getDateInEcuadorTZ(tsEvent.fechaevento);
-    const end_date = getDateInEcuadorTZ(tsEvent.fechaeventofin);
-    const start_time = getTimeInEcuadorTZ(tsEvent.fechaevento);
-    const end_time = getTimeInEcuadorTZ(tsEvent.fechaeventofin);
-
-    const url =
-      tsEvent.redirectlink ||
-      `https://www.ticketshow.com.ec/evento/${tsEvent.title}`;
-    const tickets = await getTickets(tsEvent, url);
-
-    const information = [tsEvent.description, tsEvent.keywords]
-      .filter(Boolean)
-      .join("\n\n");
-
-    console.log(`ticketShow: ${start_date} ${start_time} ${tsEvent.nombre}`);
-    const newEvent: Omit<EventType, "id" | "created_at"> = {
-      cover_image:
-        tsEvent.imagenmediana || tsEvent.imagengrande || tsEvent.imagenPequena,
-      name: tsEvent.nombre.trim(),
-      // Slug legible/SEO a partir del título de TicketShow (único y estable).
-      slug: `ts-${slugify(tsEvent.title) || tsEvent.id}`,
-      url: url,
-      start_date: start_date,
-      start_time: start_time,
-      end_date: end_date,
-      end_time: end_time,
-      start_at: `${start_date} ${start_time}`,
-      end_at: `${end_date} ${end_time}`,
-      tickets: tickets,
-      location_name: `${tsEvent.lugar.trim()}, ${tsEvent.ciudad.trim()}`,
-      last_updated: new Date().toISOString(),
-      description: tsEvent.description,
-      information,
-    };
-    mapped.push(newEvent);
-  }
-
-  const mappedFinish = mapped.filter(
-    (event, index, self) =>
-      index === self.findLastIndex((e) => e.slug === event.slug)
-  );
-
-  const data = await supabase.from("events").upsert(mappedFinish, {
-    ignoreDuplicates: false,
-    onConflict: "slug",
-    count: "estimated",
+  // Una ausencia en el listado nunca basta para dar de baja la ficha.
+  const missing = previous.filter(x => !rows.some(r => r.slug === x.slug))
+    .filter(x => x.sale_status !== "inactive" && x.url?.startsWith(base + "/evento/"));
+  const inactive = await batches(missing, async row => {
+    const title = decodeURIComponent(row.url.slice((base + "/evento/").length));
+    const info = await getDetail(title);
+    return confirmedInactive(row, info) ? row.id as number : null;
   });
-
-  if (data.error) {
-    console.error("Error al hacer upsert:", data.error);
-    return 0;
-  }
-
-  console.log(`ticketShow total: ${mappedFinish.length}`);
-
-  return data.count || 0;
+  return { rows, inactive: inactive.filter(x => x !== null) };
 }
 
-// Permite ejecutarlo directo con `yarn scrap:ts` sin afectar al import del cron.
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
-  main()
-    .then((count) => {
-      console.log(`ticketShow upserted: ${count}`);
-      process.exit(0);
-    })
-    .catch((error) => {
-      console.error(error);
-      process.exit(1);
-    });
+export default async function main(dryRun = false) {
+  const { rows, inactive } = await collectTicketShow();
+  if (dryRun) {
+    console.table(rows.map(r => ({
+      name: r.name, state: r.sale_status, prices: r.tickets?.length ?? 0,
+      charges: r.tickets?.filter(x => x.charges).length ?? 0,
+    })));
+    console.log("Bajas confirmadas", inactive);
+    return rows.length;
+  }
+  const { error } = await supabase.from("events").upsert(rows, { onConflict: "slug" });
+  if (error) throw error;
+  if (inactive.length) {
+    const { error: updateError } = await supabase.from("events")
+      .update({ sale_status: "inactive", last_updated: new Date().toISOString() })
+      .in("id", inactive).like("slug", "ts-%");
+    if (updateError) throw updateError;
+  }
+  console.log("ticketShow total:", rows.length, "inactivos:", inactive.length);
+  return rows.length;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main(process.argv.includes("--dry-run")).catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 }

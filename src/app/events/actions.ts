@@ -1,107 +1,51 @@
-"use server";
-
-import { TZDate } from "@date-fns/tz";
-import {
-  add,
-  endOfWeek,
-  endOfMonth,
-  startOfMonth,
-  startOfWeek,
-  startOfDay,
-  endOfDay,
-  StartOfWeekOptions,
-} from "date-fns";
 import { supabase } from "@/lib/supabase";
-import { EventType } from "./types";
+import { localNow, period } from "./calendar";
+import type { EventType, EventCard } from "./types";
 
 interface GetEventsOptions {
   query?: string;
   tab?: string;
   page?: number;
   limit?: number;
+  now?: string;
 }
+
 export async function getEvents({
-  query,
-  page = 1,
-  limit = 10,
-  tab,
+  query, page = 1, limit = 10, tab = "all", now = localNow(),
 }: GetEventsOptions): Promise<EventType[]> {
-  const ecuadorDate = new TZDate(new Date(), "America/Guayaquil");
-  const todayISO = ecuadorDate.toISOString();
-
-  let client = supabase.from("events").select("*");
-
+  let client = supabase.from("events").select("*").neq("sale_status", "inactive");
   if (tab === "past") {
-    client = client.lt("end_at", todayISO);
-  }
-
-  if (tab === "all") {
-    client = client.gte("end_at", todayISO);
-  }
-
-  if (tab === "today") {
-    const startOfDayISO = startOfDay(ecuadorDate).toISOString();
-    const endOfDayISO = endOfDay(ecuadorDate).toISOString();
-
-    client = client
-      .lte("start_at", endOfDayISO) // Eventos que empezaron antes o durante hoy
-      .gte("end_at", startOfDayISO); // Eventos que terminan hoy o después
-  }
-
-  if (tab === "this-week") {
-    const weekOptions: StartOfWeekOptions = {
-      weekStartsOn: 1,
-    };
-    const startOfWeekISO = startOfWeek(ecuadorDate, weekOptions).toISOString();
-    const endOfWeekISO = endOfWeek(ecuadorDate, weekOptions).toISOString();
-
-    client = client.lte("start_at", endOfWeekISO).gte("end_at", startOfWeekISO);
-  }
-
-  if (tab === "this-month") {
-    const startOfMonthISO = startOfMonth(ecuadorDate).toISOString();
-    const endOfMonthISO = endOfMonth(ecuadorDate).toISOString();
-
-    client = client
-      .gte("start_at", startOfMonthISO)
-      .lte("end_at", endOfMonthISO);
-  }
-
-  if (tab === "next-month") {
-    const nextMonth = add(ecuadorDate, { months: 1 });
-    const startOfNextMonthISO = startOfMonth(nextMonth).toISOString();
-    const endOfMonthISO = endOfMonth(nextMonth).toISOString();
-
-    client = client
-      .gte("start_at", startOfNextMonthISO)
-      .lte("end_at", endOfMonthISO);
-  }
-
-  // Oculta los eventos que ya terminaron en todas las secciones menos "Pasados".
-  if (tab && tab !== "past") {
-    client = client.gte("end_at", todayISO);
-  }
-
-  if (query) {
-    client = client.ilike("name", `%${query}%`);
-  }
-
-  const from = (page - 1) * limit;
-  const to = from + limit - 1;
-
-  client = client.range(from, to);
-
-  if (tab === "past") {
-    client = client.order("start_at", { ascending: false });
+    client = client.lt("end_at", now);
   } else {
-    client = client
-      .order("start_at", { ascending: true })
-      .order("name", { ascending: false });
+    const { start, until } = period(tab, now);
+    client = client.gte("end_at", start);
+    if (until) client = client.lte("start_at", until);
   }
-
-  const { data, error } = await client;
-
-  if (error || !data) return [];
-
+  if (query) client = client.ilike("name", "%" + query + "%");
+  const from = (page - 1) * limit;
+  const { data, error } = await client
+    .order("start_at", { ascending: tab !== "past" })
+    .order("name").order("id").range(from, from + limit - 1);
+  if (error) throw error;
   return data as EventType[];
+}
+
+// Usar la misma hora en todas las páginas para que la ventana no cambie
+// durante la generación del sitemap o de la cartelera.
+export async function upcoming(now = localNow()) {
+  const events: EventType[] = [];
+  const limit = 200;
+  for (let page = 1; ; page++) {
+    const data = await getEvents({ limit, page, now });
+    events.push(...data);
+    if (data.length < limit) return events;
+  }
+}
+
+export function cardData(event: EventType): EventCard {
+  const { id, name, slug, location_name, start_at, end_at, cover_image, created_at, sale_status } = event;
+  return {
+    id, name, slug, location_name, start_at, end_at, cover_image, created_at, sale_status,
+    tickets: event.tickets?.map(({ price, charges, soldOut }) => ({ price, charges, soldOut })) ?? null,
+  };
 }

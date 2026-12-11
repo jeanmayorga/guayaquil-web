@@ -7,7 +7,9 @@ import {
   NoSymbolIcon,
   PriceIcon,
 } from "@/components/icons";
-import { EventType } from "../types";
+import type { EventCard } from "../types";
+import { eventDate } from "../calendar";
+import { saleLabel } from "../sales";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 import { MapPin } from "lucide-react";
@@ -39,16 +41,16 @@ export function DurationBadge({ startAt, endAt }: DurationBadgeProps) {
   const hoursOfDifference = differenceInHours(endAt, startAt);
 
   const today = new TZDate(new Date(), "America/Guayaquil");
-  const isPastEvent = isPast(endAt);
+  const isPastEvent = isPast(eventDate(endAt));
   const durationWord = isPastEvent ? "Duró" : "Dura";
 
   const isToday = isWithinInterval(today, {
-    start: startOfDay(startAt),
-    end: endOfDay(endAt),
+    start: startOfDay(eventDate(startAt)),
+    end: endOfDay(eventDate(endAt)),
   });
 
   if (isToday) {
-    return <CountdownText startAt={startAt} endAt={endAt} today={today} />;
+    return <CountdownText startAt={startAt} endAt={endAt} />;
   }
 
   if (daysOfDifference >= 30) {
@@ -93,13 +95,13 @@ interface TodayBadgeProps {
 }
 export function TodayBadge({ startAt, endAt }: TodayBadgeProps) {
   if (!startAt || !endAt) return null;
-  const isPastEvent = isPast(endAt);
+  const isPastEvent = isPast(eventDate(endAt));
   const today = new TZDate(new Date(), "America/Guayaquil");
   if (isPastEvent) return null;
 
   const isToday = isWithinInterval(today, {
-    start: startOfDay(startAt),
-    end: endOfDay(endAt),
+    start: startOfDay(eventDate(startAt)),
+    end: endOfDay(eventDate(endAt)),
   });
 
   if (isToday) {
@@ -112,8 +114,8 @@ export function TodayBadge({ startAt, endAt }: TodayBadgeProps) {
   }
 
   const isTomorrow = isWithinInterval(addDays(today, 1), {
-    start: startOfDay(startAt),
-    end: endOfDay(endAt),
+    start: startOfDay(eventDate(startAt)),
+    end: endOfDay(eventDate(endAt)),
   });
   if (isTomorrow) {
     return (
@@ -131,7 +133,7 @@ interface EndedBadgeProps {
 }
 export function EndedBadge({ endAt }: EndedBadgeProps) {
   if (!endAt) return null;
-  const isPastEvent = isPast(endAt);
+  const isPastEvent = isPast(eventDate(endAt));
 
   if (!isPastEvent) return null;
 
@@ -144,10 +146,12 @@ export function EndedBadge({ endAt }: EndedBadgeProps) {
 }
 
 interface PriceTextProps {
-  tickets: EventType["tickets"];
+  tickets: EventCard["tickets"];
 }
 function PriceText({ tickets }: PriceTextProps) {
-  if (!tickets || tickets.length === 0) return null;
+  tickets = tickets?.filter(t => !t.soldOut && Number.isFinite(t.price)) ?? [];
+  if (tickets.length === 0) return null;
+  const charges = tickets.some(t => t.charges);
 
   const lowerPrice = tickets.reduce(
     (min, ticket) => Math.min(min, ticket.price),
@@ -161,11 +165,11 @@ function PriceText({ tickets }: PriceTextProps) {
   return (
     <div
       className={cn(
-        "flex items-center font-medium mb-1 text-xs gap-2 transition-all text-gray-400 group-hover:text-gray-500 "
+        "flex items-center font-medium mb-1 text-xs gap-2 transition-all text-muted-foreground "
       )}
     >
       <PriceIcon className="w-4 h-4" />
-      {lowerPrice === higherPrice ? (
+      {charges ? <>Desde ${lowerPrice} + cargos</> : lowerPrice === higherPrice ? (
         <>Desde {lowerPrice} USD</>
       ) : (
         <>
@@ -182,24 +186,24 @@ interface DateTextProps {
 }
 
 export function DateText({ startAt, endAt }: DateTextProps) {
-  const isPastEvent = isPast(endAt);
+  const isPastEvent = isPast(eventDate(endAt));
   const daysOfDifference = differenceInDays(endAt, startAt);
 
   function text() {
     if (daysOfDifference) {
       const date1 = format(startAt, "d 'de' LLL", { locale: es });
       const date2 = format(endAt, "d 'de' LLL", { locale: es });
-      const time1 = format(startAt, "H:mm bbbb", { locale: es });
+      const time1 = format(startAt, "HH:mm", { locale: es });
 
       return `${date1} hasta ${date2}, ${time1}`;
     }
-    return format(startAt, "d 'de' LLLL 'del' yyyy H:mm bbbb", { locale: es });
+    return format(startAt, "d 'de' LLLL 'del' yyyy HH:mm", { locale: es });
   }
 
   return (
     <div
       className={cn(
-        "flex items-center text-cyan-500 group-hover:text-cyan-600 font-medium mb-1 text-xs gap-2 transition-all",
+        "flex items-center text-cyan-700 dark:text-cyan-400 font-medium mb-1 text-xs gap-2 transition-all",
         isPastEvent && "text-gray-500 group-hover:text-gray-600"
       )}
     >
@@ -210,17 +214,17 @@ export function DateText({ startAt, endAt }: DateTextProps) {
 }
 
 interface Props {
-  event: EventType;
+  event: EventCard;
   className?: string;
   idx: number;
 }
 export function EventItem({ event, className, idx }: Props) {
-  const today = new TZDate(new Date(), "America/Guayaquil");
+  const status = saleLabel(event.sale_status);
   const startAt = event.start_at;
   const endAt = event.end_at;
   const createdAt = event.created_at;
 
-  const isPastEvent = isPast(endAt);
+  const isPastEvent = isPast(eventDate(endAt));
 
   function handleLinkClick() {
     const scrollY = window.scrollY;
@@ -245,7 +249,7 @@ export function EventItem({ event, className, idx }: Props) {
           alt={event.name}
           height={190}
           width={250}
-          quality={40}
+          sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
           className="w-full group-hover:scale-[1.02] transition-all opacity-0"
           onLoad={(event) => {
             const image = event.target as HTMLElement;
@@ -263,7 +267,7 @@ export function EventItem({ event, className, idx }: Props) {
         <div className="absolute z-10 inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/0 pointer-events-none" />
         <div className={cn("absolute z-20 bottom-2 left-2")}>
           <div className="flex overflow-x-auto gap-2">
-            <EventNewBadge createdAt={createdAt} />
+            {status && !isPastEvent ? <Badge>{status}</Badge> : <EventNewBadge createdAt={createdAt} />}
             <TodayBadge startAt={startAt} endAt={endAt} />
             <DurationBadge startAt={startAt} endAt={endAt} />
             <EndedBadge endAt={endAt} />
@@ -277,12 +281,12 @@ export function EventItem({ event, className, idx }: Props) {
         >
           {event.name}
         </div>
-        <div className="flex items-center text-gray-400 group-hover:text-gray-500 text-xs gap-2 transition-all mb-1 truncate">
+        <div className="flex items-center text-muted-foreground text-xs gap-2 transition-all mb-1 truncate">
           <MapPin className="w-4 h-4 flex-shrink-0" />
           {event.location_name}
         </div>
         <DateText startAt={startAt} endAt={endAt} />
-        <PriceText tickets={event.tickets} />
+        {!status && <PriceText tickets={event.tickets} />}
       </div>
       <div
         className={cn(

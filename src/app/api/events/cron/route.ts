@@ -1,27 +1,37 @@
-export const dynamic = "force-dynamic"; // static by default, unless reading the request
+import { revalidatePath } from "next/cache";
+import scrapMeet2Go from "@/scripts/scrap-meet2go-events";
+import scrapTicketShow from "@/scripts/scrap-ticketshow-events";
 
-import { NextResponse } from "next/server";
-import scrapMeet2Go from "../../../../scripts/scrap-meet2go-events";
-import scrapTicketShow from "../../../../scripts/scrap-ticketshow-events";
-import cleanEvents from "../../../../scripts/clean-events";
+export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 
-export async function GET() {
-  try {
-    const meet2GoEvents = await scrapMeet2Go();
-    const ticketShowEvents = await scrapTicketShow();
-
-    //await cleanEvents();
-
-    // El detalle usa ISR (revalidate) y el listado consulta Supabase en vivo,
-    // así que no hace falta invalidar tags manualmente tras el scrape.
-
-    return Response.json({
-      ok: true,
-      total: meet2GoEvents + ticketShowEvents,
-      region: process.env.VERCEL_REGION,
-    });
-  } catch (error) {
-    console.log("Error", error);
-    return NextResponse.json({ ok: false });
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || request.headers.get("authorization") !== "Bearer " + secret) {
+    return Response.json({ ok: false }, { status: 401 });
   }
+
+  const results = await Promise.allSettled([scrapMeet2Go(), scrapTicketShow()]);
+  const sources = ["meet2go", "ticketshow"];
+  const counts: Record<string, number | null> = {};
+  let total = 0;
+  let ok = true;
+  results.forEach((result, i) => {
+    const source = sources[i];
+    if (result.status === "rejected") {
+      ok = false;
+      counts[source] = null;
+      console.error("Falló la sincronización", source, result.reason);
+    } else {
+      counts[source] = result.value;
+      total += result.value;
+    }
+  });
+
+  if (total) {
+    revalidatePath("/");
+    revalidatePath("/events", "layout");
+    revalidatePath("/sitemap.xml");
+  }
+  return Response.json({ ok, total, counts }, { status: ok ? 200 : 502 });
 }

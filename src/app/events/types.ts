@@ -5,7 +5,11 @@ export type EventTab =
   | "this-week"
   | "this-month"
   | "next-month";
+export type SaleStatus = "available" | "sold_out" | "inactive" | "postponed" | "exchange" | "unknown";
+
 export interface EventType {
+  source_id?: string | null;
+  sale_status?: SaleStatus;
   id: number;
   cover_image: string;
   name: string;
@@ -28,6 +32,8 @@ export interface EventType {
         name?: string;
         description: string;
         price: number;
+        charges?: string;
+        soldOut?: boolean;
       }[]
     | null;
 }
@@ -36,3 +42,8 @@ export interface GetEventSearchParams {
   slug: string;
   log?: string;
 }
+
+export type EventCard = Pick<EventType,
+  "id" | "name" | "slug" | "location_name" | "start_at" | "end_at" |
+  "cover_image" | "created_at" | "sale_status"
+> & { tickets: Pick<NonNullable<EventType["tickets"]>[number], "price" | "charges" | "soldOut">[] | null };

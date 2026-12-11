@@ -2,96 +2,30 @@
 
 import { Badge } from "@/components/badge";
 import { ClockIcon } from "@/components/icons";
-import { TZDate } from "@date-fns/tz";
-import {
-  differenceInHours,
-  differenceInMinutes,
-  differenceInSeconds,
-  isPast,
-} from "date-fns";
 import { useEffect, useState } from "react";
+import { eventDate } from "../calendar";
 
-interface CountdownTextProps {
-  startAt: string;
-  endAt: string;
-  today: Date;
-}
-export function CountdownText({ startAt, endAt, today }: CountdownTextProps) {
-  const isPastEvent = isPast(endAt);
-  const [eventStarted, setEventStarted] = useState(true);
-  const [timeRemaining, setTimeRemaining] = useState({
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
-
+export function CountdownText({ startAt, endAt }: { startAt: string; endAt: string }) {
+  const [now, setNow] = useState<number | null>(null);
+  const start = +eventDate(startAt);
+  const end = +eventDate(endAt);
   useEffect(() => {
-    const updateCountdown = () => {
-      if (isPastEvent) {
-        setEventStarted(true);
-        clearInterval(interval);
-      }
-      const startDate = new Date(startAt);
-      const now = new TZDate(new Date(), "America/Guayaquil");
-      now.setFullYear(startDate.getFullYear());
-      now.setMonth(startDate.getMonth());
-      now.setDate(startDate.getDate());
+    setNow(Date.now());
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() >= end) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [end]);
 
-      const hoursRemaining = differenceInHours(startDate, now);
-      const minutesRemaining = differenceInMinutes(startDate, now) % 60;
-      const secondsRemaining = differenceInSeconds(startDate, now) % 60;
-
-      if (
-        hoursRemaining <= 0 &&
-        minutesRemaining <= 0 &&
-        secondsRemaining <= 0
-      ) {
-        setEventStarted(true);
-        clearInterval(interval);
-      } else {
-        setTimeRemaining({
-          hours: Math.max(hoursRemaining, 0),
-          minutes: Math.max(minutesRemaining, 0),
-          seconds: Math.max(secondsRemaining, 0),
-        });
-        setEventStarted(false);
-      }
-    };
-
-    const interval = setInterval(updateCountdown, 1000);
-
-    return () => clearInterval(interval);
-  }, [startAt, isPastEvent]);
-
-  function formatTime(time?: number, afix: string = "") {
-    let timeString = String(time);
-
-    if (timeString.length === 1) {
-      timeString = timeString.padStart(2, "0");
-    }
-
-    return `${timeString}${afix}`;
-  }
-
-  if (isPastEvent) {
-    return null;
-  }
-
-  if (eventStarted) {
-    return (
-      <Badge>
-        <ClockIcon className="w-4 h-4" />
-        En curso
-      </Badge>
-    );
-  }
-
+  if (now === null || now >= end) return null;
+  const seconds = Math.ceil((start - now) / 1000);
+  const remaining = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map(t => String(t).padStart(2, "0")).join(":");
   return (
     <Badge>
       <ClockIcon className="w-4 h-4" />
-      Empieza en {formatTime(timeRemaining.hours, ":")}
-      {formatTime(timeRemaining.minutes, ":")}
-      {formatTime(timeRemaining.seconds)}
+      {seconds <= 0 ? "En curso" : "Empieza en " + remaining}
     </Badge>
   );
 }

@@ -1,5 +1,3 @@
-"use server";
-
 import { TZDate } from "@date-fns/tz";
 import { supabase } from "@/lib/supabase";
 import { EventType, GetEventSearchParams } from "./types";
@@ -16,11 +14,13 @@ export async function getEvent(
 ): Promise<GetEventResult> {
   const { slug } = options;
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("events")
     .select("*")
     .eq("slug", slug)
+    .neq("sale_status", "inactive")
     .maybeSingle();
+  if (error) throw error;
 
   const lastCacheUpdate = new TZDate(
     new Date(),

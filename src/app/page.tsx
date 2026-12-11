@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Container } from "@/components/container";
 import { Button } from "@/components/ui/button";
 import { JsonLd } from "@/components/json-ld";
-import { getEvents } from "./events/actions";
+import { getEvents, cardData } from "./events/actions";
 import { EventItem } from "./events/components/EventItem";
 
 export const revalidate = 300;
@@ -109,7 +109,7 @@ export default async function Home() {
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event, idx) => (
-            <EventItem key={event.slug} event={event} idx={idx} />
+            <EventItem key={event.slug} event={cardData(event)} idx={idx} />
           ))}
         </div>
       </section>
