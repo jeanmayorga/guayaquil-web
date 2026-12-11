@@ -1,118 +1,185 @@
-import { Metadata } from "next";
 import Image from "next/image";
-import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  Search,
+  Ticket,
+  Sun,
+  Music2,
+  Drama,
+  Moon,
+  Dumbbell,
+  Users,
+  Mic2,
+  Paintbrush,
+  Palette,
+  CalendarRange,
+  Sparkles,
+} from "lucide-react";
 import Link from "next/link";
-
-import { Container } from "@/components/container";
-import { Button } from "@/components/ui/button";
+import { format } from "date-fns";
+import { es } from "date-fns/locale/es";
 import { JsonLd } from "@/components/json-ld";
-import { getEvents, cardData } from "./events/actions";
-import { EventItem } from "./events/components/EventItem";
+import { GuideCards } from "@/components/GuideCards";
+import { cardData, upcoming } from "./events/actions";
+import { Cards } from "./events/components/EventItem";
+import { categories, heading } from "./events/discover";
+import { eventDate, localNow } from "./events/calendar";
 
 export const revalidate = 300;
-
-export const metadata: Metadata = {
-  title: {
-    absolute: "Guayaquil | Eventos, conciertos y shows en la ciudad",
-  },
-  description:
-    "Descubre los eventos y shows más destacados en Guayaquil. Conciertos, obras, exposiciones, festivales y más.",
-  keywords: [
-    "Eventos en Guayaquil",
-    "Shows en Guayaquil",
-    "Conciertos Guayaquil",
-    "Festivales Guayaquil",
-    "Exposiciones Guayaquil",
-  ],
-  authors: [{ name: "Jean Paul Mayorga", url: "https://jeanmayorga.com" }],
-  robots: "index, follow",
-  openGraph: {
-    siteName: "Guayaquil App",
-    title: "Eventos y shows en la ciudad de Guayaquil",
-    description:
-      "Explora los eventos y shows más importantes en Guayaquil y planifica tu próxima salida.",
-    url: "https://www.guayaquil.app",
-    type: "website",
-    images: [
-      {
-        url: "https://www.guayaquil.app/block2.jpg",
-        width: 1120,
-        height: 753,
-        alt: "Eventos en Guayaquil",
-      },
-    ],
-  },
-  alternates: { canonical: "/" },
-};
+export const metadata = { alternates: { canonical: "/" } };
+const icons = [Music2, Drama, Palette, Moon, Dumbbell, Users, Paintbrush, Mic2];
+const shortcuts = [
+  { url: "/planes/hoy", icon: Sun, label: "Hoy" },
+  { url: "/planes/fin-de-semana", icon: CalendarRange, label: "Fin de semana" },
+  { url: "/planes/gratis", icon: Ticket, label: "Gratis" },
+  { url: "/planes/conciertos", icon: Music2, label: "Conciertos" },
+  { url: "#nuevos", icon: Sparkles, label: "Recién añadidos" },
+];
+const picks = [
+  /da pawn/i,
+  /cuento de navidad/i,
+  /pura salsa/i,
+  /cascanue/i,
+  /jazz en las/i,
+  /rels b/i,
+  /budokan/i,
+];
 
 export default async function Home() {
-  const events = await getEvents({ tab: "all", limit: 6 });
-
-  const siteLd = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "Guayaquil",
-    url: "https://www.guayaquil.app",
-    description:
-      "Agenda de eventos, conciertos y shows en Guayaquil, Ecuador.",
-    inLanguage: "es-EC",
-  };
-
+  const now = localNow();
+  const rows = (await upcoming(now))
+    .filter((e) => !["postponed", "sold_out"].includes(e.sale_status ?? ""))
+    .map(cardData);
+  const selected = new Map<string, (typeof rows)[number]>();
+  for (const rule of picks) {
+    const pick = rows.find((e) => rule.test(e.name));
+    if (pick) selected.set(heading(pick.name), pick);
+  }
+  for (const event of rows)
+    if (!selected.has(heading(event.name)))
+      selected.set(heading(event.name), event);
+  const featured = [...selected.values()].slice(0, 4);
+  const latest = rows
+    .filter((e) => !featured.some((f) => heading(e.name) === heading(f.name)))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, 4);
   return (
-    <Container>
-      <JsonLd data={siteLd} />
-      <section className="relative mb-12 h-[300px] overflow-hidden rounded-3xl md:h-[400px]">
-        <Image
-          src="/block2.jpg"
-          alt="Guayaquil"
-          fill
-          priority
-          sizes="(max-width: 1024px) 100vw, 1024px"
-          className="object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/20" />
-        <div className="relative z-10 flex h-full flex-col justify-end p-8 md:p-12">
-          <span className="mb-3 flex items-center gap-2 text-sm font-medium text-cyan-300">
-            <MapPin className="h-4 w-4" />
-            Guayaquil, Ecuador
-          </span>
-          <h1 className="mb-3 text-4xl font-bold tracking-tight text-white md:text-6xl">
-            Qué hacer en la ciudad
-          </h1>
-          <p className="mb-6 max-w-xl text-balance text-gray-100 md:text-lg">
-            Los mejores conciertos, obras, exposiciones y shows de Guayaquil,
-            en un solo lugar.
+    <div className="wrap">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "Guayaquil.app",
+          url: "https://www.guayaquil.app/",
+        }}
+      />
+      <section className="river google-auto-adsense-exclude">
+        <div className="river-art">
+          <Image
+            src="/guayaquil-rio.png"
+            priority
+            fill
+            alt="Ilustración del cerro Santa Ana a orillas del río Guayas"
+            sizes="(max-width:640px) 94vw,900px"
+          />
+        </div>
+        <div className="hero-copy">
+          <p className="eyebrow mb-5 !text-[#075851]">
+            <CalendarDays size={17} />
+            {format(eventDate(now), "EEEE d 'de' MMMM", { locale: es })}
           </p>
-          <div>
-            <Link href="/events">
-              <Button size="lg" className="rounded-full">
-                <CalendarDays className="mr-2 h-4 w-4" />
-                Ver eventos
-              </Button>
-            </Link>
-          </div>
+          <h1>
+            ¿Qué hacer en
+            <br />
+            <span className="relative">
+              Guayaquil?
+              <svg
+                viewBox="0 0 300 14"
+                className="absolute -bottom-2 left-[3%] w-4/5"
+                aria-hidden="true"
+              >
+                <path
+                  fill="#f75f30"
+                  d="M1 11Q113 -6 288 5Q304 9 292 10Q147 5 4 14Z"
+                />
+              </svg>
+            </span>
+          </h1>
+          <form className="hero-search mt-9" action="/events" role="search">
+            <Search size={21} aria-hidden />
+            <input
+              aria-label="Buscar eventos o lugares"
+              name="q"
+              maxLength={120}
+              type="search"
+              placeholder="Busca un evento o lugar"
+            />
+            <button aria-label="Buscar">
+              <ArrowRight size={23} />
+            </button>
+          </form>
         </div>
       </section>
-
-      <section className="mb-16">
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-xl font-semibold tracking-tight">
-            Próximos eventos
-          </h2>
-          <Link
-            href="/events"
-            className="flex items-center gap-1 text-sm font-medium text-cyan-600 transition-colors hover:text-cyan-700 dark:text-cyan-400"
-          >
-            Ver todos
-            <ArrowRight className="h-4 w-4" />
+      <nav
+        className="mt-5 flex flex-wrap gap-2 sm:gap-3"
+        aria-label="Explorar la agenda"
+      >
+        {shortcuts.map(({ url, icon: Icon, label }) => (
+          <Link key={url} href={url} className="chip">
+            <Icon className="sea" size={17} />
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <section className="mt-10 md:mt-12">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="section-title">Planes destacados</h2>
+          <Link href="/events" className="link-more">
+            Ver agenda <ArrowRight size={17} />
           </Link>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {events.map((event, idx) => (
-            <EventItem key={event.slug} event={cardData(event)} idx={idx} />
-          ))}
+        {featured.length ? (
+          <Cards rows={featured} />
+        ) : (
+          <Link className="link-more" href="/sobre-guayaquil">
+            Descubre sitios para visitar esta semana <ArrowRight size={18} />
+          </Link>
+        )}
+      </section>
+      <section className="mt-14 rounded-[24px] bg-secondary p-6 sm:p-9">
+        <h2 className="section-title mb-6">Explora por categoría</h2>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 lg:grid-cols-8">
+          {Object.entries(categories).map(([key, label], i) => {
+            const Icon = icons[i];
+            return (
+              <Link
+                key={key}
+                className="flex flex-col items-center gap-2 text-center text-sm font-bold hover:underline"
+                href={"/events?categoria=" + key}
+              >
+                <Icon size={30} strokeWidth={1.65} className="sea" />
+                {label}
+              </Link>
+            );
+          })}
         </div>
       </section>
-    </Container>
+      {latest.length > 0 && (
+        <section id="nuevos" className="mt-14 scroll-mt-6">
+          <h2 className="section-title mb-5">Recién añadidos</h2>
+          <Cards rows={latest} />
+        </section>
+      )}
+      <section className="mt-14">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="section-title">Paseos por la ciudad</h2>
+          <Link href="/sobre-guayaquil" className="link-more">
+            Ver guía <ArrowRight size={18} />
+          </Link>
+        </div>
+        <GuideCards />
+      </section>
+    </div>
   );
 }

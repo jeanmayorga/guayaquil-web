@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { upcoming } from "./events/actions";
+import { pages } from "./planes/pages";
 import { places } from "./sobre-guayaquil/places";
 
 export const revalidate = 3600;
@@ -78,6 +79,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "yearly",
       priority: 0.3,
     },
+    { url: domain + "/consulta-titulos" },
+    ...Object.keys(pages).map((slug) => ({ url: domain + "/planes/" + slug })),
     ...placePages,
     ...eventPages,
   ];

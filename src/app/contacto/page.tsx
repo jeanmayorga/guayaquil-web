@@ -2,7 +2,6 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { Mail, MessageSquare, CalendarPlus } from "lucide-react";
 import { Container } from "@/components/container";
-import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: { absolute: "Contacto | Guayaquil.app" },
@@ -53,11 +52,9 @@ export default function ContactoPage() {
             Respondemos lo antes posible, normalmente en un plazo de pocos días
             hábiles.
           </p>
-          <a href={`mailto:${EMAIL}`} className="mt-5 inline-block">
-            <Button className="rounded-full">
-              <Mail className="mr-2 h-4 w-4" />
-              Enviar un correo
-            </Button>
+          <a href={`mailto:${EMAIL}`} className="pill mt-5">
+            <Mail className="mr-2 h-4 w-4" />
+            Enviar un correo
           </a>
         </div>
 
@@ -68,17 +65,37 @@ export default function ContactoPage() {
           <div className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5">
             <CalendarPlus className="mt-0.5 h-5 w-5 flex-none text-cyan-500" />
             <div>
-              <h3 className="font-semibold">Sumar un evento</h3>
+              <h3 id="publicar" className="scroll-mt-8 text-xl">
+                Publica tu evento
+              </h3>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                ¿Organizas un concierto, obra o show en Guayaquil? Cuéntanos los
-                detalles y lo evaluamos para la agenda.
+                Envíanos el nombre, fecha, hora, lugar, precio, afiche y enlace
+                oficial de tu evento. Revisaremos los datos antes de incluirlo
+                en la agenda.
               </p>
+              <a
+                className="pill mt-4"
+                href={
+                  "mailto:" +
+                  EMAIL +
+                  "?subject=" +
+                  encodeURIComponent("Proponer un evento para Guayaquil.app") +
+                  "&body=" +
+                  encodeURIComponent(
+                    "Nombre\nFecha y hora\nLugar y dirección\nPrecio y cargos\nEnlace oficial\nOrganizador\n",
+                  )
+                }
+              >
+                Proponer evento por correo
+              </a>
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5">
             <MessageSquare className="mt-0.5 h-5 w-5 flex-none text-cyan-500" />
             <div>
-              <h3 className="font-semibold">Reportar un dato o sugerir mejoras</h3>
+              <h3 className="font-semibold">
+                Reportar un dato o sugerir mejoras
+              </h3>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                 Si ves una fecha, un precio o un lugar equivocado, o tienes una
                 idea para mejorar el sitio, escríbenos. Nos ayuda muchísimo.

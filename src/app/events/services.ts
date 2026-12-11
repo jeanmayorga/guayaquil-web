@@ -1,3 +1,4 @@
+import { safeEvent } from "./sanitize";
 import { TZDate } from "@date-fns/tz";
 import { supabase } from "@/lib/supabase";
 import { EventType, GetEventSearchParams } from "./types";
@@ -10,7 +11,7 @@ export interface GetEventResult {
 // Consulta Supabase directamente (sin pasar por /api/event), para que el
 // detalle se pueda prerenderizar en build + ISR sin self-fetch.
 export async function getEvent(
-  options: GetEventSearchParams
+  options: GetEventSearchParams,
 ): Promise<GetEventResult> {
   const { slug } = options;
 
@@ -24,8 +25,8 @@ export async function getEvent(
 
   const lastCacheUpdate = new TZDate(
     new Date(),
-    "America/Guayaquil"
+    "America/Guayaquil",
   ).toISOString();
 
-  return { event: (data as EventType) ?? null, lastCacheUpdate };
+  return { event: data ? safeEvent(data as EventType) : null, lastCacheUpdate };
 }

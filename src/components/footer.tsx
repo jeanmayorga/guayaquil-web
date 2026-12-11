@@ -1,99 +1,71 @@
 import Link from "next/link";
-import { Logo } from "@/components/Logo";
+import { Logo } from "./Logo";
 
-const nav = [
-  { href: "/", label: "Inicio" },
-  { href: "/events", label: "Eventos" },
-  { href: "/sobre-guayaquil", label: "Conoce la ciudad" },
-];
-
-const about = [
-  { href: "/quienes-somos", label: "Quiénes somos" },
-  { href: "/contacto", label: "Contacto" },
-];
-
-const legal = [
-  { href: "/politica-de-privacidad", label: "Política de privacidad" },
-  { href: "/terminos", label: "Términos y condiciones" },
+const columns = [
+  {
+    title: "Agenda",
+    links: [
+      ["/events", "Todos los eventos"],
+      ["/planes/hoy", "Hoy en Guayaquil"],
+      ["/planes/fin-de-semana", "Fin de semana"],
+      ["/planes/gratis", "Planes gratis"],
+      ["/planes/conciertos", "Conciertos"],
+    ],
+  },
+  {
+    title: "La ciudad",
+    links: [
+      ["/sobre-guayaquil", "Guía de Guayaquil"],
+      ["/planes/lugares", "Escenarios"],
+      ["/sobre-guayaquil/gastronomia", "Gastronomía"],
+      ["/sobre-guayaquil/guayaquil-en-un-dia", "Guayaquil en un día"],
+      ["/consulta-titulos", "Consultar títulos"],
+    ],
+  },
+  {
+    title: "Guayaquil.app",
+    links: [
+      ["/quienes-somos", "Quiénes somos"],
+      ["/contacto#publicar", "Publica tu evento"],
+      ["/contacto", "Contacto"],
+      ["/politica-de-privacidad", "Privacidad"],
+      ["/terminos", "Términos de uso"],
+    ],
+  },
 ];
 
 export function Footer() {
-  const year = new Date().getFullYear();
-
   return (
-    <footer className="mt-16 border-t border-border">
-      <div className="container mx-auto max-w-6xl px-4 py-12 md:px-6">
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
+    <footer className="site-footer google-auto-adsense-exclude">
+      <div className="wrap">
+        <div className="grid grid-cols-2 gap-8 py-12 md:grid-cols-[1.65fr_1fr_1fr_1fr]">
           <div className="col-span-2 md:col-span-1">
-            <Link href="/" className="inline-flex">
-              <Logo className="h-12 w-auto" />
+            <Link href="/">
+              <Logo mono />
             </Link>
-            <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
-              La agenda cultural de Guayaquil: conciertos, obras, exposiciones y
-              shows de la ciudad, en un solo lugar.
+            <p className="mt-4 max-w-60 text-sm leading-relaxed text-white/75">
+              Agenda cultural y guía independiente de Guayaquil y sus
+              alrededores.
             </p>
           </div>
-
-          <div>
-            <h3 className="mb-3 text-sm font-semibold text-foreground">
-              Explora
-            </h3>
-            <ul className="flex flex-col gap-2">
-              {nav.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="text-sm text-muted-foreground transition-colors hover:text-cyan-600 dark:hover:text-cyan-400"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="mb-3 text-sm font-semibold text-foreground">
-              Sitio
-            </h3>
-            <ul className="flex flex-col gap-2">
-              {about.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="text-sm text-muted-foreground transition-colors hover:text-cyan-600 dark:hover:text-cyan-400"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="mb-3 text-sm font-semibold text-foreground">
-              Legal
-            </h3>
-            <ul className="flex flex-col gap-2">
-              {legal.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="text-sm text-muted-foreground transition-colors hover:text-cyan-600 dark:hover:text-cyan-400"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {columns.map((c) => (
+            <div key={c.title}>
+              <h2 className="mb-4 text-base font-bold">{c.title}</h2>
+              <ul className="space-y-2 text-sm text-white/80">
+                {c.links.map(([url, label]) => (
+                  <li key={url}>
+                    <Link href={url} className="hover:underline">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-
-        <div className="mt-10 border-t border-border pt-6 text-sm text-muted-foreground">
-          <p>
-            © {year} Guayaquil.app · Hecho en Guayaquil, Ecuador. Los eventos
-            enlazan a sus organizadores oficiales.
-          </p>
+        <div className="border-t border-white/20 py-6 text-xs text-white/70">
+          © {new Date().getFullYear()} Guayaquil.app · Hecho en Guayaquil,
+          Ecuador
         </div>
       </div>
     </footer>

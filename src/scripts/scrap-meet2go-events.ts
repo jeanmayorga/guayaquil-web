@@ -1,4 +1,5 @@
-import { supabase } from "../lib/supabase";
+import { pathToFileURL } from "node:url";
+import { writer } from "./writer";
 
 interface Response {
   data: {
@@ -70,7 +71,7 @@ async function getEventsFromCity(city: string) {
 
 export default async function main() {
   const gye = await getEventsFromCity(
-    "GUAYAQUIL,Guayaqul,Guayaquil,guayaquil,Samborondón,Samborondon,samborondon"
+    "GUAYAQUIL,Guayaqul,Guayaquil,guayaquil,Samborondón,Samborondon,samborondon",
   );
   const GuayaqulEvents = await getEventsFromCity("Guayaqul");
   const guayaquilEvents = await getEventsFromCity("Guayaquil");
@@ -85,7 +86,7 @@ export default async function main() {
   const mapped = events
     .map((m2gEvent) => {
       console.log(
-        `meet2go: ${m2gEvent.start_date} ${m2gEvent.start_time} ${m2gEvent.name}`
+        `meet2go: ${m2gEvent.start_date} ${m2gEvent.start_time} ${m2gEvent.name}`,
       );
 
       const tickets = m2gEvent.tickets.map((ticket) => {
@@ -117,12 +118,12 @@ export default async function main() {
     })
     .filter(
       (event, index, self) =>
-        index === self.findLastIndex((e) => e.slug === event.slug)
+        index === self.findLastIndex((e) => e.slug === event.slug),
     );
 
   if (!mapped.length) throw new Error("Meet2Go no devolvió eventos");
 
-  const data = await supabase.from("events").upsert(mapped, {
+  const data = await writer.from("events").upsert(mapped, {
     ignoreDuplicates: false,
     onConflict: "slug",
     count: "estimated",
@@ -137,4 +138,12 @@ export default async function main() {
   return mapped.length;
 }
 
-// main();
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

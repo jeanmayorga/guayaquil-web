@@ -31,17 +31,19 @@ export const metadata: Metadata = {
       "Guía turística de Guayaquil: atractivos, gastronomía, clima y cómo moverte por la ciudad.",
     url: "https://www.guayaquil.app/sobre-guayaquil",
     type: "article",
-    images: [{ url: "https://www.guayaquil.app/block4.jpg", width: 1120, height: 753 }],
+    images: [
+      { url: "https://www.guayaquil.app/block4.jpg", width: 1120, height: 753 },
+    ],
   },
 };
 
 export default function SobreGuayaquilPage() {
   return (
     <Container>
-      <article>
-        <section className="relative mb-10 h-[260px] overflow-hidden rounded-3xl md:h-[360px]">
+      <article className="!max-w-none">
+        <section className="relative mb-10 h-[290px] overflow-hidden rounded-3xl md:h-[360px]">
           <Image
-            src="/block4.jpg"
+            src="/block2.jpg"
             alt="Guayaquil, Ecuador"
             fill
             priority
@@ -50,23 +52,26 @@ export default function SobreGuayaquilPage() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/20" />
           <div className="relative z-10 flex h-full flex-col justify-end p-8 md:p-12">
-            <span className="mb-3 flex items-center gap-2 text-sm font-medium text-cyan-300">
+            <span className="mb-3 flex items-center gap-2 text-sm font-medium text-orange-200">
               <MapPin className="h-4 w-4" />
               Guayaquil, Ecuador
             </span>
             <h1 className="text-3xl font-bold tracking-tight text-white md:text-5xl">
-              Conoce Guayaquil
+              Guía de Guayaquil
             </h1>
-            <p className="mt-2 text-gray-200">La Perla del Pacífico</p>
+            <p className="mt-2 text-gray-200">
+              Paseos, gastronomía y rutas para recorrer la ciudad
+            </p>
           </div>
         </section>
 
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto max-w-5xl">
           <p className="text-balance text-lg leading-relaxed text-muted-foreground">
             Guayaquil es la ciudad más grande y el principal puerto de Ecuador.
-            Ubicada a orillas del río Guayas, es el motor económico del país y la
-            puerta de entrada a la costa y a las Islas Galápagos. Conocida como
-            la <strong className="text-foreground">Perla del Pacífico</strong>,
+            Ubicada a orillas del río Guayas, es el motor económico del país y
+            la puerta de entrada a la costa y a las Islas Galápagos. Conocida
+            como la{" "}
+            <strong className="text-foreground">Perla del Pacífico</strong>,
             combina una historia portuaria centenaria con malecones modernos,
             barrios coloridos y una vibrante vida cultural.
           </p>
@@ -75,16 +80,20 @@ export default function SobreGuayaquilPage() {
             Qué visitar en Guayaquil
           </h2>
           <p className="mb-6 text-muted-foreground">
-            Estos son algunos de los lugares turísticos imperdibles de la ciudad.
+            Estos son algunos de los lugares turísticos imperdibles de la
+            ciudad.
           </p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {places.map((p) => (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {places.map((p, i) => (
               <Link
                 key={p.slug}
                 href={`/sobre-guayaquil/${p.slug}`}
                 className="group flex flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:border-cyan-500/60"
               >
                 <h3 className="mb-1 font-semibold transition-colors group-hover:text-cyan-600 dark:group-hover:text-cyan-400">
+                  <span className="eyebrow mb-4">
+                    {String(i + 1).padStart(2, "0")} <MapPin size={16} />
+                  </span>
                   {p.name}
                 </h3>
                 <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
@@ -146,9 +155,10 @@ export default function SobreGuayaquilPage() {
           </h2>
           <p className="text-muted-foreground leading-relaxed">
             La cocina guayaquileña gira en torno al mar y al plátano verde.
-            Imperdibles: el <strong className="text-foreground">encebollado</strong>{" "}
-            (considerado plato nacional), el ceviche de camarón o concha, el bolón
-            de verde, el encocado y el cangrejo criollo. Lee nuestra{" "}
+            Imperdibles: el{" "}
+            <strong className="text-foreground">encebollado</strong>{" "}
+            (considerado plato nacional), el ceviche de camarón o concha, el
+            bolón de verde, el encocado y el cangrejo criollo. Lee nuestra{" "}
             <Link
               href="/sobre-guayaquil/gastronomia"
               className="font-medium text-cyan-600 underline dark:text-cyan-400"
@@ -172,10 +182,12 @@ export default function SobreGuayaquilPage() {
             Cómo moverte
           </h2>
           <p className="text-muted-foreground leading-relaxed">
-            La ciudad cuenta con la <strong className="text-foreground">Metrovía</strong>{" "}
-            (buses de tránsito rápido), la <strong className="text-foreground">Aerovía</strong>{" "}
-            (teleférico que cruza el río Guayas) y taxis y apps de transporte. El
-            centro y el Malecón se recorren fácilmente a pie.
+            La ciudad cuenta con la{" "}
+            <strong className="text-foreground">Metrovía</strong> (buses de
+            tránsito rápido), la{" "}
+            <strong className="text-foreground">Aerovía</strong> (teleférico que
+            cruza el río Guayas) y taxis y apps de transporte. El centro y el
+            Malecón se recorren fácilmente a pie.
           </p>
 
           <div className="mt-12 rounded-2xl border border-border bg-muted/40 p-6">

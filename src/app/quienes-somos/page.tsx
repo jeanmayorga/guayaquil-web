@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Landmark, MapPin } from "lucide-react";
@@ -30,11 +31,21 @@ export default function QuienesSomosPage() {
         <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
           Quiénes somos
         </h1>
+        <div className="info-banner">
+          <Image
+            src="/block3.webp"
+            alt="Guayaquil"
+            fill
+            priority
+            sizes="(max-width:850px) 95vw,820px"
+            className="object-cover"
+          />
+        </div>
 
         <div className="mt-8 flex flex-col gap-6 leading-relaxed text-muted-foreground">
           <p className="text-balance text-lg text-foreground">
-            Guayaquil.app nació de una idea sencilla: enterarse de lo que pasa en
-            Guayaquil no debería ser complicado.
+            Guayaquil.app nació de una idea sencilla: enterarse de lo que pasa
+            en Guayaquil no debería ser complicado.
           </p>
           <p>
             La oferta cultural de la ciudad está repartida entre decenas de
@@ -48,26 +59,30 @@ export default function QuienesSomosPage() {
           <p>
             Somos un proyecto independiente hecho en Guayaquil, por y para
             guayaquileños y quienes visitan la Perla del Pacífico. No
-            organizamos eventos ni vendemos entradas: nuestro trabajo es
-            reunir, verificar y presentar la agenda de la ciudad de la forma más
-            clara posible, para que tú solo tengas que decidir a dónde ir.
+            organizamos eventos ni vendemos entradas: nuestro trabajo es reunir,
+            verificar y presentar la agenda de la ciudad de la forma más clara
+            posible, para que tú solo tengas que decidir a dónde ir.
           </p>
 
           <h2 className="mt-4 text-2xl font-semibold tracking-tight text-foreground">
             Qué hacemos
           </h2>
           <p>
-            Cada semana revisamos la cartelera de Guayaquil y actualizamos la
-            agenda con lo nuevo. Para cada evento intentamos ofrecerte lo que
-            realmente importa antes de salir de casa:
+            La agenda reúne las carteleras de TicketShow, Meet2Go, Ticket Éxito,
+            Smarticket, BuenPlan y One More Ticket. Revisamos cada fuente dos
+            veces al día. En las fichas encontrarás los datos que cada
+            organizador publica.
           </p>
           <ul className="ml-5 list-disc space-y-2">
-            <li>Fecha y hora, con una cuenta regresiva para los más próximos.</li>
+            <li>
+              Fecha y hora local de cada función y cuenta regresiva durante las
+              últimas 24 horas.
+            </li>
             <li>Lugar y un mapa para saber exactamente cómo llegar.</li>
             <li>Descripción del evento y tipos de entradas disponibles.</li>
             <li>
-              Un enlace directo al sitio oficial del organizador para comprar con
-              seguridad.
+              Un enlace directo al sitio oficial del organizador para comprar
+              con seguridad.
             </li>
           </ul>
           <p>
@@ -78,20 +93,20 @@ export default function QuienesSomosPage() {
             >
               guía de la ciudad
             </Link>{" "}
-            con los lugares imperdibles de Guayaquil —el Malecón 2000, Las Peñas,
-            el Parque de las Iguanas y más—, pensada tanto para quien visita por
-            primera vez como para quien quiere redescubrir su ciudad.
+            con los lugares imperdibles de Guayaquil —el Malecón 2000, Las
+            Peñas, el Parque de las Iguanas y más—, pensada tanto para quien
+            visita por primera vez como para quien quiere redescubrir su ciudad.
           </p>
 
           <h2 className="mt-4 text-2xl font-semibold tracking-tight text-foreground">
             Nuestro compromiso
           </h2>
           <p>
-            Cuidamos que la información esté al día, pero los planes cambian: por
-            eso siempre te enlazamos a la fuente oficial para que confirmes los
-            detalles y compres tus entradas directamente. Si detectas un dato
-            incorrecto o quieres que sumemos un evento, escríbenos; este proyecto
-            crece con la comunidad.
+            Cuidamos que la información esté al día, pero los planes cambian:
+            por eso siempre te enlazamos a la fuente oficial para que confirmes
+            los detalles y compres tus entradas directamente. Si detectas un
+            dato incorrecto o quieres que sumemos un evento, escríbenos. Este
+            proyecto crece con la comunidad.
           </p>
         </div>
 

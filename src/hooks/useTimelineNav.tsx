@@ -2,39 +2,60 @@
 
 import { useSyncExternalStore } from "react";
 import {
-  Flame, CalendarRange, CalendarDays, CalendarPlus, History, CalendarClock,
-} from "lucide-react";
+  categories,
+  defaults,
+  priceOptions,
+  type Filters,
+} from "@/app/events/discover";
 
-export const TIMELINE_ITEMS = [
-  { key: "all", label: "Todos los próximos", icon: CalendarClock },
-  { key: "today", label: "Hoy", icon: Flame },
-  { key: "this-week", label: "Esta semana", icon: CalendarRange },
-  { key: "this-month", label: "Este mes", icon: CalendarDays },
-  { key: "next-month", label: "Próximo mes", icon: CalendarPlus },
-  { key: "past", label: "Pasados", icon: History },
+const items = [
+  ["all", "Todos los próximos"],
+  ["today", "Hoy"],
+  ["weekend", "Fin de semana"],
+  ["this-week", "Esta semana"],
+  ["this-month", "Este mes"],
+  ["next-month", "Próximo mes"],
+  ["past", "Pasados"],
 ];
-
 function subscribe(notify: () => void) {
-  window.addEventListener("hashchange", notify);
-  window.addEventListener("popstate", notify);
-  return () => {
-    window.removeEventListener("hashchange", notify);
-    window.removeEventListener("popstate", notify);
-  };
+  const events = ["popstate", "hashchange", "agenda-filter"];
+  events.forEach((key) => window.addEventListener(key, notify));
+  return () => events.forEach((key) => window.removeEventListener(key, notify));
 }
-
-function readFilter() {
-  const url = new URL(window.location.href);
-  const tab = url.hash.slice(1) || url.searchParams.get("tab") || "";
-  return TIMELINE_ITEMS.some(x => x.key === tab) || /^20\d\d-(0[1-9]|1[012])$/.test(tab) ? tab : "all";
+function snapshot() {
+  return window.location.search + window.location.hash;
 }
-
-// Se mantienen los enlaces antiguos /events#today y /events?tab=this-week.
 export function useTimelineNav() {
-  const active = useSyncExternalStore(subscribe, readFilter, () => "all");
-  function go(key: string) {
-    window.location.hash = key;
-    window.scrollTo({ top: 0, behavior: "instant" });
+  const search = useSyncExternalStore(subscribe, snapshot, () => "");
+  const url = new URL("/events" + search, "https://www.guayaquil.app");
+  const params = url.searchParams;
+  const tab = url.hash.slice(1) || params.get("tab") || "";
+  const filters: Filters = {
+    tab:
+      items.some((x) => x[0] === tab) || /^20\d\d-(0[1-9]|1[012])$/.test(tab)
+        ? tab
+        : "all",
+    q: (params.get("q") ?? "").slice(0, 120),
+    categoria:
+      Object.keys(categories).find((k) => params.get("categoria") === k) ?? "",
+    precio:
+      Object.keys(priceOptions).find((k) => params.get("precio") === k) ?? "",
+    zona: params.get("zona") ?? "",
+  };
+  function update(change: Partial<Filters>) {
+    const updated = { ...filters, ...change };
+    if (updated.tab === "past")
+      Object.assign(updated, { categoria: "", zona: "", precio: "" });
+    const next = new URLSearchParams();
+    for (const key of Object.keys(defaults) as (keyof Filters)[]) {
+      if (updated[key] !== defaults[key]) next.set(key, updated[key]);
+    }
+    window.history.replaceState(
+      null,
+      "",
+      "/events" + (next.size ? "?" + next : ""),
+    );
+    window.dispatchEvent(new Event("agenda-filter"));
   }
-  return { items: TIMELINE_ITEMS, active, go };
+  return { items, filters, update };
 }

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Clock } from "lucide-react";
@@ -56,7 +57,10 @@ const stops = [
     time: "13:00",
     title: "Almuerzo en el Mercado del Río",
     body: "En el tramo norte del Malecón, este mercado gastronómico reúne decenas de locales: perfecto para probar ceviche, cangrejo o arroz con menestra con vista al río.",
-    link: { href: "/sobre-guayaquil/mercado-del-rio", label: "Mercado del Río" },
+    link: {
+      href: "/sobre-guayaquil/mercado-del-rio",
+      label: "Mercado del Río",
+    },
   },
   {
     time: "15:00",
@@ -71,7 +75,10 @@ const stops = [
     time: "17:30",
     title: "Atardecer en Puerto Santa Ana",
     body: "Baja del cerro y termina la tarde en el paseo de Puerto Santa Ana, con un café o un helado junto al río. Es el mejor punto para ver caer el sol sobre el Guayas.",
-    link: { href: "/sobre-guayaquil/puerto-santa-ana", label: "Puerto Santa Ana" },
+    link: {
+      href: "/sobre-guayaquil/puerto-santa-ana",
+      label: "Puerto Santa Ana",
+    },
   },
   {
     time: "20:00",
@@ -131,6 +138,16 @@ export default function GuayaquilEnUnDiaPage() {
         <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
           Guayaquil en un día
         </h1>
+        <div className="info-banner">
+          <Image
+            src="/block1.webp"
+            alt="Guayaquil"
+            fill
+            priority
+            sizes="(max-width:850px) 95vw,820px"
+            className="object-cover"
+          />
+        </div>
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
           ¿Solo tienes un día en la ciudad? Esta ruta cubre lo esencial de
           Guayaquil a pie, del casco histórico al atardecer junto al río, con

@@ -16,6 +16,7 @@ export default function TerminosPage() {
   return (
     <Container>
       <article className="mx-auto max-w-3xl">
+        <p className="eyebrow mb-3">Guayaquil.app · Información legal</p>
         <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
           Términos y condiciones
         </h1>
@@ -27,17 +28,17 @@ export default function TerminosPage() {
           <p>
             Al acceder y usar{" "}
             <strong className="text-foreground">Guayaquil.app</strong> (el
-            “sitio”) aceptas estos términos y condiciones. Si no estás de acuerdo
-            con ellos, te pedimos que no utilices el sitio.
+            “sitio”) aceptas estos términos y condiciones. Si no estás de
+            acuerdo con ellos, te pedimos que no utilices el sitio.
           </p>
 
           <h2>Sobre el sitio</h2>
           <p>
-            Guayaquil.app es una agenda cultural informativa que reúne y organiza
-            información pública sobre eventos, conciertos y shows en Guayaquil,
-            Ecuador, además de una guía turística de la ciudad. El sitio es
-            gratuito y su propósito es ayudarte a descubrir qué hacer en la
-            ciudad.
+            Guayaquil.app es una agenda cultural informativa que reúne y
+            organiza información pública sobre eventos, conciertos y shows en
+            Guayaquil, Ecuador, además de una guía turística de la ciudad. El
+            sitio es gratuito y su propósito es ayudarte a descubrir qué hacer
+            en la ciudad.
           </p>
 
           <h2>Exactitud de la información</h2>
@@ -47,17 +48,20 @@ export default function TerminosPage() {
             cambiar sin previo aviso por decisión de los organizadores.
             Guayaquil.app no organiza los eventos ni vende entradas: solo enlaza
             a los sitios oficiales de los organizadores o boleterías. Te
-            recomendamos <strong className="text-foreground">confirmar
-            siempre los detalles y comprar tus entradas directamente en la
-            fuente oficial</strong> antes de asistir.
+            recomendamos{" "}
+            <strong className="text-foreground">
+              confirmar siempre los detalles y comprar tus entradas directamente
+              en la fuente oficial
+            </strong>{" "}
+            antes de asistir.
           </p>
 
           <h2>Compra de entradas</h2>
           <p>
             Cualquier compra de entradas se realiza en los sitios de terceros a
             los que enlazamos, bajo sus propios términos y condiciones.
-            Guayaquil.app no participa en esas transacciones ni es responsable de
-            ellas, de su disponibilidad, precios, cargos o políticas de
+            Guayaquil.app no participa en esas transacciones ni es responsable
+            de ellas, de su disponibilidad, precios, cargos o políticas de
             reembolso.
           </p>
 

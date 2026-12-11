@@ -1,15 +1,22 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { GeistSans } from "geist/font/sans";
+import localFont from "next/font/local";
 import "./globals.css";
-import { cn } from "@/lib/utils";
-import { ThemeProvider } from "./theme-provider";
-import { AppSidebar } from "@/components/app-sidebar";
+import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
-import { Logo } from "@/components/Logo";
-import { MobileMenuButton } from "@/components/mobile-menu-button";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import Link from "next/link";
+import { ThemeProvider } from "./theme-provider";
+import { Analytics } from "@/components/analytics";
+
+const body = localFont({
+  src: "../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
+  weight: "100 1000",
+  variable: "--font-body",
+});
+const display = localFont({
+  src: "../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2",
+  weight: "200 800",
+  variable: "--font-display",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.guayaquil.app"),
@@ -32,7 +39,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "es_EC",
     url: "https://www.guayaquil.app",
-    images: [{ url: "/block2.jpg", width: 1120, height: 753 }],
+    images: [{ url: "/portada.jpg", width: 1200, height: 630 }],
   },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
@@ -50,50 +57,55 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={GeistSans.variable}>
-        <body className={cn(GeistSans.className, "min-h-screen antialiased")}>
-          {/* Google tag (gtag.js) - GA4 */}
-          <Script
-            src="https://www.googletagmanager.com/gtag/js?id=G-XZ3LY3G0C7"
-            strategy="afterInteractive"
-          />
-          <Script id="gtag-init" strategy="afterInteractive">
-            {`
+    <html
+      lang="es-EC"
+      className={body.variable + " " + display.variable}
+      suppressHydrationWarning
+    >
+      <body>
+        <a href="#contenido" className="sr-only focus:not-sr-only">
+          Saltar al contenido
+        </a>
+        {process.env.VERCEL_ENV === "production" && (
+          <>
+            {/* Google tag (gtag.js) - GA4 */}
+            <Script
+              src="https://www.googletagmanager.com/gtag/js?id=G-XZ3LY3G0C7"
+              strategy="afterInteractive"
+            />
+            <Script id="gtag-init" strategy="afterInteractive">
+              {`
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
-              gtag('config', 'G-XZ3LY3G0C7');
+              gtag('config', 'G-XZ3LY3G0C7', {
+                page_location: location.origin+location.pathname,
+                page_referrer: document.referrer.split(/[?#]/)[0]
+              });
             `}
-          </Script>
-          {/* Google AdSense */}
-          <Script
-            id="adsbygoogle"
-            src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9957192797804577"
-            strategy="afterInteractive"
-            crossOrigin="anonymous"
-            async
-          />
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            <SidebarProvider>
-              <AppSidebar />
-              <SidebarInset>
-                <header className="flex h-14 shrink-0 items-center justify-between px-4 lg:hidden">
-                  <Link href="/">
-                    <Logo className="h-10 w-auto" />
-                  </Link>
-                  <MobileMenuButton />
-                </header>
-                <div className="pt-2 lg:pt-10">{children}</div>
-                <Footer />
-              </SidebarInset>
-            </SidebarProvider>
-          </ThemeProvider>
-        </body>
+            </Script>
+            {/* Google AdSense */}
+            <Script
+              id="adsbygoogle"
+              src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9957192797804577"
+              strategy="lazyOnload"
+              crossOrigin="anonymous"
+              async
+            />
+          </>
+        )}
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <Analytics />
+          <Header />
+          <main id="contenido">{children}</main>
+          <Footer />
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

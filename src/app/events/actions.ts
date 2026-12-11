@@ -1,3 +1,4 @@
+import { safeEvent } from "./sanitize";
 import { supabase } from "@/lib/supabase";
 import { localNow, period } from "./calendar";
 import type { EventType, EventCard } from "./types";
@@ -11,12 +12,20 @@ interface GetEventsOptions {
 }
 
 export async function getEvents({
-  query, page = 1, limit = 10, tab = "all", now = localNow(),
+  query,
+  page = 1,
+  limit = 10,
+  tab = "all",
+  now = localNow(),
 }: GetEventsOptions): Promise<EventType[]> {
-  let client = supabase.from("events").select("*").neq("sale_status", "inactive");
+  let client = supabase
+    .from("events")
+    .select("*")
+    .neq("sale_status", "inactive");
   if (tab === "past") {
     client = client.lt("end_at", now);
   } else {
+    if (tab !== "all") client = client.neq("sale_status", "postponed");
     const { start, until } = period(tab, now);
     client = client.gte("end_at", start);
     if (until) client = client.lte("start_at", until);
@@ -25,9 +34,11 @@ export async function getEvents({
   const from = (page - 1) * limit;
   const { data, error } = await client
     .order("start_at", { ascending: tab !== "past" })
-    .order("name").order("id").range(from, from + limit - 1);
+    .order("name")
+    .order("id")
+    .range(from, from + limit - 1);
   if (error) throw error;
-  return data as EventType[];
+  return (data as EventType[]).map(safeEvent);
 }
 
 // Usar la misma hora en todas las páginas para que la ventana no cambie
@@ -43,9 +54,32 @@ export async function upcoming(now = localNow()) {
 }
 
 export function cardData(event: EventType): EventCard {
-  const { id, name, slug, location_name, start_at, end_at, cover_image, created_at, sale_status } = event;
+  const {
+    id,
+    name,
+    slug,
+    location_name,
+    start_at,
+    end_at,
+    cover_image,
+    created_at,
+    sale_status,
+  } = event;
   return {
-    id, name, slug, location_name, start_at, end_at, cover_image, created_at, sale_status,
-    tickets: event.tickets?.map(({ price, charges, soldOut }) => ({ price, charges, soldOut })) ?? null,
+    id,
+    name,
+    slug,
+    location_name,
+    start_at,
+    end_at,
+    cover_image,
+    created_at,
+    sale_status,
+    tickets:
+      event.tickets?.map(({ price, charges, soldOut }) => ({
+        price,
+        charges,
+        soldOut,
+      })) ?? null,
   };
 }

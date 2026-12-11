@@ -34,9 +34,9 @@ export function generateMetadata(): Metadata {
       type: "website",
       images: [
         {
-          url: "https://www.guayaquil.app/banner.webp",
-          width: 1120,
-          height: 753,
+          url: "https://www.guayaquil.app/portada.jpg",
+          width: 1200,
+          height: 630,
         },
       ],
     },

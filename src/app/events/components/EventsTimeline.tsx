@@ -1,133 +1,301 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, CalendarDays, CalendarX2 } from "lucide-react";
+import { Search, CalendarX2, Share2, X } from "lucide-react";
 import { useTimelineNav } from "@/hooks/useTimelineNav";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { cn, slugify } from "@/lib/utils";
+import { track } from "@/components/analytics";
 import type { EventCard } from "../types";
 import { eventMonths, monthLabel, period } from "../calendar";
-import { EventItem } from "./EventItem";
+import {
+  categories,
+  defaults,
+  locationOf,
+  matches,
+  priceOptions,
+} from "../discover";
+import { Cards } from "./EventItem";
 import { EventItemSkeleton } from "./EventItemSkeleton";
 
-export function EventsTimeline({ initial, now }: { initial: EventCard[]; now: string }) {
-  const [query, setQuery] = useState("");
-  const { active, items, go } = useTimelineNav();
-  const months = eventMonths(initial, now);
-  const { start, until } = period(active, now);
-  const search = slugify(query);
+export function EventsTimeline({
+  initial,
+  now,
+}: {
+  initial: EventCard[];
+  now: string;
+}) {
+  const { items, filters, update } = useTimelineNav();
+  const [shared, setShared] = useState("");
+  const { q, tab, precio, zona, categoria } = filters;
+  const archive = tab === "past";
+  const live = initial.filter((e) => e.sale_status !== "postponed");
+  const pending =
+    tab === "all"
+      ? initial.filter(
+          (e) => e.sale_status === "postponed" && matches(e, filters),
+        )
+      : [];
+  const months = eventMonths(live, now);
+  if (/^20\d\d-\d\d$/.test(tab) && !months.includes(tab)) {
+    months.push(tab);
+    months.sort();
+  }
+  const cities = [...new Set(initial.map(locationOf))].sort();
+  const { start, until } = period(tab, now);
   const groups = new Map<string, EventCard[]>();
   let total = 0;
-
-  for (const event of initial) {
-    if (event.end_at < start || (until && event.start_at > until)) continue;
-    if (search && !slugify(event.name + " " + event.location_name).includes(search)) continue;
-    const month = (event.start_at < start ? start : event.start_at).slice(0, 7);
+  for (const e of live) {
+    if (
+      e.end_at < start ||
+      (until && e.start_at > until) ||
+      !matches(e, filters)
+    )
+      continue;
+    const month = (e.start_at < start ? start : e.start_at).slice(0, 7);
     if (!groups.has(month)) groups.set(month, []);
-    groups.get(month)!.push(event);
+    groups.get(month)!.push(e);
     total++;
   }
+  const count = total + pending.length;
+  useEffect(() => {
+    if (archive || !(q || categoria || precio || zona || tab !== "all")) return;
+    const timer = setTimeout(() => {
+      const info = {
+        tab,
+        category: categoria,
+        price: precio,
+        has_zone: Number(!!zona),
+        has_query: Number(!!q),
+        result_count: count,
+      };
+      track("agenda_filter", info);
+      if (!count) track("search_no_results", info);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [q, tab, categoria, precio, zona, count, archive]);
 
+  async function share() {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      setShared("Enlace copiado");
+      track("agenda_share");
+    } catch {
+      setShared("Copia la URL del navegador");
+    }
+    setTimeout(() => setShared(""), 2500);
+  }
   return (
     <>
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1">
-          <Search aria-hidden className="absolute left-3.5 top-4 size-4 text-muted-foreground" />
-          <Input type="search" aria-label="Buscar por evento o lugar" maxLength={120}
-            placeholder={active === "past" ? "Buscar eventos pasados" : "Buscar por evento o lugar"}
-            className="h-12 rounded-xl bg-background pl-10 text-base"
-            value={query} onChange={e => setQuery(e.target.value)} />
+      <div className="mb-8 google-auto-adsense-exclude">
+        <nav className="mb-5 flex flex-wrap gap-2" aria-label="Fechas">
+          {items.map(([key, label]) => (
+            <button
+              key={key}
+              className="chip"
+              aria-pressed={tab === key}
+              onClick={() => update({ tab: key })}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1.1fr_1fr_1fr_1fr]">
+          <label className="relative col-span-2 lg:col-span-1">
+            <Search className="absolute left-3.5 top-3.5 size-5 text-muted-foreground" />
+            <input
+              aria-label="Buscar por evento o lugar"
+              type="search"
+              className="field-input pl-11 text-base"
+              placeholder={
+                archive ? "Buscar por nombre" : "Artista, evento o lugar"
+              }
+              maxLength={120}
+              value={q}
+              onChange={(e) => update({ q: e.target.value })}
+            />
+          </label>
+          {!archive && (
+            <>
+              <select
+                className="field-input"
+                aria-label="Filtrar por mes"
+                value={months.includes(tab) ? tab : ""}
+                onChange={(e) => update({ tab: e.target.value || "all" })}
+              >
+                <option value="">Todos los meses</option>
+                {months.map((m) => (
+                  <option key={m} value={m}>
+                    {monthLabel(m)}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="field-input"
+                aria-label="Categoría"
+                value={categoria}
+                onChange={(e) => update({ categoria: e.target.value })}
+              >
+                <option value="">Categoría</option>
+                {Object.entries(categories).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="field-input"
+                aria-label="Localidad"
+                value={zona}
+                onChange={(e) => update({ zona: e.target.value })}
+              >
+                <option value="">Localidad</option>
+                {cities.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+              <select
+                className="field-input"
+                aria-label="Precio"
+                value={precio}
+                onChange={(e) => update({ precio: e.target.value })}
+              >
+                <option value="">Precio</option>
+                {Object.entries(priceOptions).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
         </div>
-        <label className="relative">
-          <CalendarDays aria-hidden className="pointer-events-none absolute left-3.5 top-4 size-4 text-cyan-600" />
-          <select aria-label="Filtrar por mes" value={months.includes(active) ? active : ""}
-            onChange={e => go(e.target.value || "all")}
-            className="h-12 w-full rounded-xl border bg-background pl-10 pr-6 text-sm font-medium sm:min-w-52">
-            <option value="">Ir a un mes</option>
-            {months.map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}
-          </select>
-        </label>
-      </div>
-      <nav aria-label="Fechas" className="mb-8 flex flex-wrap gap-2">
-        {items.map(item => (
-          <button key={item.key} type="button" onClick={() => go(item.key)}
-            aria-pressed={active === item.key}
-            className={cn("rounded-full border px-3.5 py-2 text-sm font-medium transition-colors",
-              active === item.key ? "border-foreground bg-foreground text-background" : "bg-background hover:border-cyan-500")}>
-            {item.label}
+        <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+          {!archive && (
+            <span className="text-muted-foreground" role="status">
+              {total} {total === 1 ? "evento" : "eventos"}
+              {pending.length ? " · " + pending.length + " por confirmar" : ""}
+            </span>
+          )}
+          {(q || categoria || precio || zona || tab !== "all") && (
+            <button className="link-more" onClick={() => update(defaults)}>
+              <X size={15} />
+              Limpiar
+            </button>
+          )}
+          <button className="link-more ml-auto" onClick={share}>
+            <Share2 size={16} />
+            {shared || "Compartir"}
           </button>
-        ))}
-      </nav>
-      {active === "past" ? <Archive key={query} query={query.trim()} /> : (
-        <div className="mb-14 space-y-9">
-          <p className="sr-only" role="status">{total} eventos encontrados</p>
-          {total === 0 && <Empty reset={() => { setQuery(""); go("all"); }} />}
+        </div>
+      </div>
+      {archive ? (
+        <Archive key={q} query={q.trim()} />
+      ) : (
+        <div className="space-y-12">
+          {!count && <Empty reset={() => update(defaults)} />}
           {[...groups].map(([month, rows]) => (
             <section key={month}>
-              <h2 className="mb-4 flex items-center gap-3 text-xl font-semibold tracking-tight">
+              <h2 className="section-title mb-5 flex items-center gap-3">
                 {monthLabel(month)}
-                <span className="rounded-full border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{rows.length}</span>
+                <span className="rounded-full bg-secondary px-3 py-1 text-sm tracking-normal">
+                  {rows.length}
+                </span>
               </h2>
               <Cards rows={rows} />
             </section>
           ))}
+          {!!pending.length && (
+            <section>
+              <h2 className="section-title mb-5">
+                Nuevas fechas por confirmar
+              </h2>
+              <Cards rows={pending} />
+            </section>
+          )}
         </div>
       )}
     </>
   );
 }
 
-function Cards({ rows }: { rows: EventCard[] }) {
-  return <div className="grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-    {rows.map((event, index) => <EventItem key={event.slug} event={event} idx={index % 6} />)}
-  </div>;
-}
-
 function Empty({ reset }: { reset?: () => void }) {
-  return <div className="my-14 flex flex-col items-center gap-4 text-center">
-    <CalendarX2 className="size-8 text-muted-foreground" />
-    <p>No encontramos eventos con estos filtros.</p>
-    {reset && <Button variant="outline" onClick={reset}>Ver todos los próximos</Button>}
-  </div>;
+  return (
+    <div className="my-14 flex flex-col items-center gap-4 text-center">
+      <CalendarX2 className="size-8 text-muted-foreground" />
+      <p>No encontramos eventos con estos filtros.</p>
+      {reset && (
+        <Button variant="outline" onClick={reset}>
+          Ver todos los próximos
+        </Button>
+      )}
+    </div>
+  );
 }
 
 function Archive({ query }: { query: string }) {
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState<EventCard[]>([]);
-  const [status, setStatus] = useState<"loading" | "more" | "end" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "more" | "end" | "error">(
+    "loading",
+  );
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      const params = new URLSearchParams({ tab: "past", page: String(page), limit: "12", query });
-      try {
-        const response = await fetch("/api/events?" + params, { signal: controller.signal });
-        if (!response.ok) throw new Error("Archivo no disponible");
-        const data = await response.json();
-        if (controller.signal.aborted) return;
-        setRows(prev => [...prev, ...data.events]);
-        setStatus(data.events.length === 12 ? "more" : "end");
-      } catch {
-        if (!controller.signal.aborted) setStatus("error");
-      }
-    }, query && page === 1 ? 300 : 0);
-    return () => { controller.abort(); clearTimeout(timer); };
+    const timer = setTimeout(
+      async () => {
+        const params = new URLSearchParams({
+          tab: "past",
+          page: String(page),
+          limit: "12",
+          query,
+        });
+        try {
+          const response = await fetch("/api/events?" + params, {
+            signal: controller.signal,
+          });
+          if (!response.ok) throw new Error("Archivo no disponible");
+          const data = await response.json();
+          if (controller.signal.aborted) return;
+          setRows((prev) => [...prev, ...data.events]);
+          setStatus(data.events.length === 12 ? "more" : "end");
+        } catch {
+          if (!controller.signal.aborted) setStatus("error");
+        }
+      },
+      query && page === 1 ? 300 : 0,
+    );
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [page, query, attempt]);
 
-  return <section className="mb-10">
-    <h2 className="mb-4 text-xl font-semibold">Eventos pasados</h2>
-    <Cards rows={rows} />
-    {status === "loading" && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {[1,2,3].map(i => <EventItemSkeleton key={i} />)}
-    </div>}
-    {status === "end" && !rows.length && <Empty />}
-    {(status === "more" || status === "error") &&
-      <Button className="mx-auto mt-6 block" variant="outline" onClick={() => {
-        setStatus("loading");
-        if (status === "error") setAttempt(n => n + 1);
-        else setPage(n => n + 1);
-      }}>{status === "error" ? "Reintentar" : "Ver más eventos pasados"}</Button>}
-  </section>;
+  return (
+    <section className="mb-10">
+      <h2 className="mb-4 text-xl font-semibold">Eventos pasados</h2>
+      <Cards rows={rows} archived />
+      {status === "loading" && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <EventItemSkeleton key={i} />
+          ))}
+        </div>
+      )}
+      {status === "end" && !rows.length && <Empty />}
+      {(status === "more" || status === "error") && (
+        <Button
+          className="mx-auto mt-6 block"
+          variant="outline"
+          onClick={() => {
+            setStatus("loading");
+            if (status === "error") setAttempt((n) => n + 1);
+            else setPage((n) => n + 1);
+          }}
+        >
+          {status === "error" ? "Reintentar" : "Ver más eventos pasados"}
+        </Button>
+      )}
+    </section>
+  );
 }

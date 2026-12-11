@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "6 de julio de 2026";
+const UPDATED = "11 de diciembre de 2026";
 
 export default function PoliticaDePrivacidadPage() {
   return (
@@ -74,10 +74,17 @@ export default function PoliticaDePrivacidadPage() {
 
           <h2>Google Analytics</h2>
           <p>
+            Medimos el uso de los filtros, las búsquedas sin resultados, los
+            clics hacia cada ticketera y la visibilidad de los espacios
+            publicitarios. Los enlaces compartidos contienen los filtros y el
+            texto de búsqueda. Evita ingresar datos personales en el buscador de
+            la agenda.
+          </p>
+          <p>
             Utilizamos Google Analytics para entender de forma agregada y
             anónima cómo se usa el sitio y así mejorarlo. Google Analytics
-            utiliza cookies para recopilar información de uso. Puedes obtener más
-            información en la{" "}
+            utiliza cookies para recopilar información de uso. Puedes obtener
+            más información en la{" "}
             <a
               href="https://policies.google.com/privacy"
               target="_blank"
@@ -98,8 +105,8 @@ export default function PoliticaDePrivacidadPage() {
 
           <h2>Publicidad de Google (AdSense)</h2>
           <p>
-            Este sitio muestra anuncios a través de Google AdSense. Ten en cuenta
-            lo siguiente:
+            Este sitio muestra anuncios a través de Google AdSense. Ten en
+            cuenta lo siguiente:
           </p>
           <ul>
             <li>
@@ -108,8 +115,8 @@ export default function PoliticaDePrivacidadPage() {
               otros sitios web.
             </li>
             <li>
-              El uso que hace Google de las cookies de publicidad le permite a él
-              y a sus socios mostrar anuncios a los usuarios en función de su
+              El uso que hace Google de las cookies de publicidad le permite a
+              él y a sus socios mostrar anuncios a los usuarios en función de su
               visita a este sitio o a otros sitios de Internet.
             </li>
             <li>
@@ -151,9 +158,13 @@ export default function PoliticaDePrivacidadPage() {
           <p>
             Las fichas de eventos enlazan a los sitios oficiales de sus
             organizadores o boleterías (por ejemplo, para comprar entradas).
-            También incrustamos mapas de Google Maps. No somos responsables de
-            las prácticas de privacidad ni del contenido de esos sitios de
-            terceros; te recomendamos revisar sus propias políticas.
+            También incrustamos mapas de Google Maps y, en la página de consulta
+            de títulos, el portal institucional del Ministerio de Educación,
+            Deporte y Cultura. Los apellidos, números de identificación, códigos
+            CAPTCHA y documentos consultados dentro de ese portal se transmiten
+            directamente al organismo público y no a Guayaquil.app. No somos
+            responsables de las prácticas de privacidad ni del contenido de esos
+            sitios de terceros; te recomendamos revisar sus propias políticas.
           </p>
 
           <h2>Tus derechos</h2>

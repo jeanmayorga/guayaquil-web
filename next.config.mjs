@@ -6,6 +6,9 @@ const nextConfig = {
   },
   images: {
     remotePatterns: [
+      { protocol: "https", hostname: "ticketing-uploads-1.ticketplus.global" },
+      { protocol: "https", hostname: "cdn.buenplan.com.ec" },
+      { protocol: "https", hostname: "dvjdrtibaoelj.cloudfront.net" },
       {
         protocol: "https",
         hostname: "i.imgur.com",

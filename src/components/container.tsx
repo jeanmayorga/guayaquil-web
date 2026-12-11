@@ -5,9 +5,5 @@ interface Props {
   className?: string;
 }
 export function Container({ children, className }: Props) {
-  return (
-    <div className={cn("container mx-auto max-w-6xl px-4 md:px-6", className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn("wrap reading", className)}>{children}</div>;
 }

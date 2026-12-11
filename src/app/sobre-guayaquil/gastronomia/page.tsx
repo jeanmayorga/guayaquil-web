@@ -105,7 +105,7 @@ export default function GastronomiaPage() {
           <UtensilsCrossed className="h-4 w-4" />
           Guía gastronómica
         </span>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
+        <h1 className="page-title mt-5 rounded-3xl bg-secondary p-7">
           Qué comer en Guayaquil
         </h1>
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">

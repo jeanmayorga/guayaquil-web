@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, Navigation, Bus } from "lucide-react";
@@ -48,6 +49,11 @@ export default async function PlacePage(props: Props) {
   const place = getPlace(slug);
   if (!place) notFound();
 
+  const photo: Record<string, string> = {
+    "las-penas-cerro-santa-ana": "/block2.jpg",
+    "puerto-santa-ana": "/block3.webp",
+    "parque-seminario-iguanas": "/block5.jpg",
+  };
   const query = encodeURIComponent(place.mapsQuery);
   const mapEmbed = `https://maps.google.com/maps?q=${query}&z=15&output=embed`;
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${query}`;
@@ -98,6 +104,18 @@ export default async function PlacePage(props: Props) {
         </h1>
         <p className="mt-2 text-lg text-muted-foreground">{place.tagline}</p>
 
+        {photo[place.slug] && (
+          <div className="info-banner">
+            <Image
+              src={photo[place.slug]}
+              alt=""
+              fill
+              priority
+              sizes="(max-width:850px) 94vw,820px"
+              className="object-cover"
+            />
+          </div>
+        )}
         <div className="mt-8 flex flex-col gap-4">
           {place.paragraphs.map((p, i) => (
             <p key={i} className="leading-relaxed text-muted-foreground">
@@ -124,7 +142,10 @@ export default async function PlacePage(props: Props) {
 
           <ul className="mt-5 flex flex-col gap-3">
             {place.howToGet.map((tip, i) => (
-              <li key={i} className="flex items-start gap-2 text-muted-foreground">
+              <li
+                key={i}
+                className="flex items-start gap-2 text-muted-foreground"
+              >
                 <Bus className="mt-1 h-4 w-4 flex-none text-cyan-500" />
                 <span className="leading-relaxed">{tip}</span>
               </li>
