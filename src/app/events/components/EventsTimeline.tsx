@@ -321,7 +321,7 @@ export function EventsTimeline({
             <VenueMap rows={[...[...groups.values()].flat(), ...pending]} />
           )}
           {!count && <Empty reset={() => update(defaults)} />}
-          {[...groups].map(([month, rows]) => (
+          {[...groups].map(([month, rows], index) => (
             <section key={month}>
               <h2 className="section-title mb-5 flex items-center gap-3">
                 {monthLabel(month)}
@@ -329,7 +329,11 @@ export function EventsTimeline({
                   {rows.length}
                 </span>
               </h2>
-              <Cards rows={rows} priceFilter={precio} />
+              <Cards
+                rows={rows}
+                initialPosters={index === 0 ? 2 : 0}
+                priceFilter={precio}
+              />
             </section>
           ))}
           {!!pending.length && (
@@ -337,7 +341,7 @@ export function EventsTimeline({
               <h2 className="section-title mb-5">
                 Nuevas fechas por confirmar
               </h2>
-              <Cards rows={pending} />
+              <Cards rows={pending} initialPosters={total ? 0 : 2} />
             </section>
           )}
         </div>

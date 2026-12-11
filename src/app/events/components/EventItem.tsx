@@ -7,17 +7,21 @@ import Link from "next/link";
 import { categories, classify, heading, priceLabel, venue } from "../discover";
 import { eventDate } from "../calendar";
 import type { EventCard } from "../types";
+import { NearViewport } from "./NearViewport";
 import { Poster } from "./Poster";
 
 export function EventItem({
   event,
+  deferPoster,
   archived = false,
   priceFilter = "",
 }: {
   event: EventCard;
+  deferPoster?: boolean;
   archived?: boolean;
   priceFilter?: string;
 }) {
+  const poster = <Poster src={event.cover_image} />;
   const date = eventDate(event.start_at);
   const postponed = event.sale_status === "postponed";
   const category = categories[classify(event.name, event.slug)[0]] || "Evento";
@@ -36,7 +40,11 @@ export function EventItem({
         className="event-tile"
       >
         <div className="tile-art">
-          <Poster src={event.cover_image} />
+          {deferPoster ? (
+            <NearViewport className="absolute inset-0">{poster}</NearViewport>
+          ) : (
+            poster
+          )}
           {!postponed && (
             <time className="date-tab" dateTime={event.start_at + "-05:00"}>
               <b>{format(date, "dd")}</b>
@@ -75,19 +83,22 @@ export function EventItem({
 }
 export function Cards({
   rows,
+  initialPosters = 2,
   archived = false,
   priceFilter = "",
 }: {
   rows: EventCard[];
+  initialPosters?: number;
   archived?: boolean;
   priceFilter?: string;
 }) {
   return (
     <div className="tile-grid">
-      {rows.map((e) => (
+      {rows.map((e, index) => (
         <EventItem
           key={e.id}
           event={e}
+          deferPoster={index >= initialPosters}
           archived={archived}
           priceFilter={priceFilter}
         />

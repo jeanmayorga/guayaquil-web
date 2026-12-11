@@ -1,3 +1,4 @@
+import { NearViewport } from "../components/NearViewport";
 import { reportUrl } from "@/lib/contact";
 import { getEvent } from "@/app/events/services";
 import { Container } from "@/components/container";
@@ -514,16 +515,18 @@ export default async function Page(props: Props) {
               </section>
               <section id="mapa">
                 <h2 className="mb-4 text-3xl">Cómo llegar</h2>
-                <iframe
-                  title={"Mapa de " + event.location_name}
-                  src={
-                    "https://maps.google.com/maps?q=" +
-                    address +
-                    "&z=15&output=embed"
-                  }
-                  loading="lazy"
-                  className="h-64 w-full rounded-2xl border"
-                />
+                <NearViewport className="block h-64 w-full rounded-2xl bg-muted">
+                  <iframe
+                    title={"Mapa de " + event.location_name}
+                    src={
+                      "https://maps.google.com/maps?q=" +
+                      address +
+                      "&z=15&output=embed"
+                    }
+                    loading="lazy"
+                    className="h-64 w-full rounded-2xl border"
+                  />
+                </NearViewport>
                 <a
                   className="link-more mt-3"
                   target="_blank"
@@ -542,7 +545,7 @@ export default async function Page(props: Props) {
         {!!related.length && (
           <section className="mt-14">
             <h2 className="section-title mb-6">También te puede interesar</h2>
-            <Cards rows={related} />
+            <Cards rows={related} initialPosters={0} />
           </section>
         )}
       </Container>

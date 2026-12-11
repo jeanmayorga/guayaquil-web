@@ -81,7 +81,7 @@ export default async function Home() {
             priority
             fill
             alt="Ilustración del cerro Santa Ana a orillas del río Guayas"
-            sizes="(max-width:640px) 94vw,900px"
+            sizes="(max-width:640px) 91vw, (max-width:1340px) 67vw, 891px"
           />
         </div>
         <div className="hero-copy">
@@ -168,7 +168,7 @@ export default async function Home() {
       {latest.length > 0 && (
         <section id="nuevos" className="mt-14 scroll-mt-6">
           <h2 className="section-title mb-5">Recién añadidos</h2>
-          <Cards rows={latest} />
+          <Cards rows={latest} initialPosters={0} />
         </section>
       )}
       <section className="mt-14">
