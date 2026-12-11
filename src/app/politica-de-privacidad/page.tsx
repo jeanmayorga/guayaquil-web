@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   description:
     "Política de privacidad de Guayaquil.app: qué datos recopilamos, uso de cookies, Google Analytics y Google AdSense, y tus derechos.",
   alternates: { canonical: "/politica-de-privacidad" },
+  openGraph: { url: "/politica-de-privacidad", images: ["/portada.jpg"] },
   robots: { index: true, follow: true },
 };
 
@@ -63,6 +64,23 @@ export default function PoliticaDePrivacidadPage() {
             </li>
           </ul>
 
+          <h2>Mis planes, avisos y ubicación</h2>
+          <p>
+            Los favoritos se guardan en este navegador. Si activas los avisos
+            enviamos al servidor la suscripción de tu navegador, las claves de
+            entrega y las referencias de los eventos guardados para comparar
+            cambios. Puedes desactivar los avisos en{" "}
+            <Link href="/mis-planes">Mis planes</Link>. Al hacerlo eliminamos la
+            suscripción del servidor. El servicio de notificaciones de tu
+            navegador interviene en la entrega.
+          </p>
+          <p>
+            Al abrir el mapa se solicitan imágenes a OpenStreetMap. Si eliges
+            ver recintos cercanos, calculamos la distancia en tu dispositivo. No
+            guardamos tus coordenadas. Al abrir una ruta, compartir por WhatsApp
+            o añadir una fecha a Google Calendar se aplican las condiciones de
+            esos servicios.
+          </p>
           <h2>Cookies y tecnologías similares</h2>
           <p>
             Usamos cookies y tecnologías similares para que el sitio funcione

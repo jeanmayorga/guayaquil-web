@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { deliver } from "@/scripts/alerts";
 import { synchronize } from "@/scripts/sync";
 
 export const dynamic = "force-dynamic";
@@ -12,9 +13,14 @@ export async function GET(request: Request) {
   const result = await synchronize();
   if (result.total) {
     revalidatePath("/");
+    revalidatePath("/mis-planes");
     revalidatePath("/events", "layout");
     revalidatePath("/planes/[slug]", "page");
     revalidatePath("/sitemap.xml");
   }
+  if (result.ok)
+    await deliver().catch(() =>
+      console.error("No se completó la entrega de avisos"),
+    );
   return Response.json(result, { status: result.ok ? 200 : 502 });
 }

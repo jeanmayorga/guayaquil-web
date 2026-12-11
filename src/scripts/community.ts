@@ -1,0 +1,89 @@
+import { writer } from "./writer";
+import { localNow } from "../app/events/calendar";
+
+// Selección editorial. Revalidar fecha, punto de encuentro y tarifa en la fuente antes de publicar.
+const city =
+  "https://guayaquil.gob.ec/guayaquil-agenda-navidena-gratuita-desfiles-conciertos-ferias/";
+const race =
+  "https://runningecuador.com/carreras/the_last_of_the_year_sexta_edicion_2026/";
+const entries = [
+  [
+    "municipio-desfile-guasmo-2026",
+    "Desfile Guayaquil Magia Navideña en el Guasmo",
+    "2026-12-12T17:00:00",
+    "Av. Abdón Calderón y Cacique Tomalá, Guasmo, Guayaquil",
+    "Desfile comunitario de Navidad. El punto anunciado está en el cruce de la avenida Abdón Calderón con la calle Cacique Tomalá.",
+  ],
+  [
+    "municipio-arbol-playita-2026",
+    "Encendido del árbol de Navidad en la Playita",
+    "2026-12-13T18:00:00",
+    "Playita del Guasmo, Guayaquil",
+    "La Playita del Guasmo enciende su árbol al mismo tiempo que el sector de la 38 y la G. Puedes asistir a cualquiera de los dos puntos.",
+  ],
+  [
+    "municipio-arbol-38-2026",
+    "Encendido del árbol de Navidad en la 38 y la G",
+    "2026-12-13T18:00:00",
+    "Calle 38 y la G, Guayaquil",
+    "Encuentro navideño en el suroeste. El encendido se realizará en simultáneo con el de la Playita del Guasmo.",
+  ],
+  [
+    "municipio-desfile-malecon-2026",
+    "Desfile Guayaquil Magia Navideña en el Malecón",
+    "2026-12-20T16:00:00",
+    "Av. Loja y Malecón, Guayaquil",
+    "El recorrido de este desfile comunitario parte de la avenida Loja en el Malecón y continúa hasta la calle República de Guayaquil.",
+  ],
+  [
+    "running-last-of-the-year-2026",
+    "Carrera The Last of the Year · Sexta edición",
+    "2026-12-20T08:00:00",
+    "Estadio Christian Benítez, Parque Samanes, Guayaquil",
+    "Cierre de año en el parque Samanes con distancias de 1, 2, 5 y 10 km. Revisa las categorías, los cupos y la entrega de kits antes de inscribirte.",
+  ],
+];
+const rows = entries
+  .filter(([, , start]) => start.slice(0, 10) >= localNow().slice(0, 10))
+  .map(([slug, name, start_at, location_name, description]) => {
+    const run = slug.startsWith("running-");
+    const date = start_at.slice(0, 10),
+      time = start_at.slice(11);
+    return {
+      slug,
+      name,
+      source_id: slug,
+      location_name,
+      description,
+      information: null,
+      url: run ? race : city,
+      cover_image: run
+        ? "/carrera.svg"
+        : slug.includes("arbol")
+          ? "/encendido.svg"
+          : "/desfile.svg",
+      start_at,
+      end_at: start_at,
+      start_date: date,
+      end_date: date,
+      start_time: time,
+      end_time: time,
+      last_updated: new Date().toISOString(),
+      sale_status: "unknown",
+      tickets: [
+        {
+          title: run ? "Running Ecuador" : "Municipio de Guayaquil",
+          name: run ? "Inscripción" : "Acceso libre",
+          price: run ? 25 : 0,
+          description: run ? "IVA incluido. Sujeto a cupos." : "",
+        },
+      ],
+    };
+  });
+if (rows.length) {
+  const { error } = await writer
+    .from("events")
+    .upsert(rows, { onConflict: "slug" });
+  if (error) throw error;
+  console.log("Actividades actualizadas", rows.length);
+}

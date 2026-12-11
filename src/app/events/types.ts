@@ -33,6 +33,9 @@ export interface EventType {
         price: number;
         charges?: string;
         soldOut?: boolean;
+        session?: string;
+        restricted?: boolean;
+        note?: string;
       }[]
     | null;
 }
@@ -57,7 +60,13 @@ export type EventCard = Pick<
   tickets:
     | Pick<
         NonNullable<EventType["tickets"]>[number],
-        "price" | "charges" | "soldOut"
+        | "price"
+        | "charges"
+        | "soldOut"
+        | "restricted"
+        | "session"
+        | "name"
+        | "note"
       >[]
     | null;
 };

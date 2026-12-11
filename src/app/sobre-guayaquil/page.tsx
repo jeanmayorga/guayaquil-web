@@ -197,12 +197,12 @@ export default function SobreGuayaquilPage() {
             <p className="mt-1 mb-4 text-muted-foreground">
               Descubre los conciertos, obras y shows que se vienen en Guayaquil.
             </p>
-            <Link href="/events">
-              <Button className="rounded-full">
+            <Button asChild className="rounded-full">
+              <Link href="/events">
                 Ver eventos
                 <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         </div>
       </article>

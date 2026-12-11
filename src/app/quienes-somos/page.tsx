@@ -11,6 +11,7 @@ export const metadata: Metadata = {
     "Guayaquil.app es la agenda cultural de Guayaquil: reunimos en un solo lugar los conciertos, obras, exposiciones y shows de la ciudad, más una guía turística.",
   alternates: { canonical: "/quienes-somos" },
   openGraph: {
+    images: ["/portada.jpg"],
     siteName: "Guayaquil App",
     title: "Quiénes somos | Guayaquil.app",
     description:
@@ -148,12 +149,12 @@ export default function QuienesSomosPage() {
           <p className="mt-1 mb-4 text-muted-foreground">
             Nos encantaría saber de ti.
           </p>
-          <Link href="/contacto">
-            <Button className="rounded-full">
+          <Button asChild className="rounded-full">
+            <Link href="/contacto">
               Escríbenos
               <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
       </article>
     </Container>

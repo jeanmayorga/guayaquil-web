@@ -3,26 +3,52 @@
 import Link from "next/link";
 import { Menu, Plus, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useRef, useEffect, useState } from "react";
+import { useSaved } from "@/app/events/components/SavePlan";
 import { Logo } from "./Logo";
 import { ModeToggle } from "./mode-toggle";
 
 const nav = [
   ["/", "Inicio"],
   ["/events", "Eventos"],
+  ["/mis-planes", "Mis planes"],
   ["/sobre-guayaquil", "Guía de la ciudad"],
 ];
 
 export function Header() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const links = useRef<HTMLElement>(null);
+  const saved = useSaved();
+  useEffect(() => {
+    if (!open) return;
+    links.current?.querySelector("a")?.focus();
+    function close(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setOpen(false);
+        toggle.current?.focus();
+      }
+    }
+    function outside(e: Event) {
+      if (
+        e.target instanceof Node &&
+        !links.current?.contains(e.target) &&
+        !toggle.current?.contains(e.target)
+      )
+        setOpen(false);
+    }
+    document.addEventListener("keydown", close);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      document.removeEventListener("keydown", close);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("pointerdown", outside);
+    };
+  }, [open]);
   return (
-    <header
-      className="masthead google-auto-adsense-exclude"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") setOpen(false);
-      }}
-    >
+    <header className="masthead google-auto-adsense-exclude">
       <div className="wrap flex items-center justify-between gap-4">
         <Link
           href="/"
@@ -32,6 +58,7 @@ export function Header() {
           <Logo />
         </Link>
         <nav
+          ref={links}
           id="navigation"
           className={open ? "primary-nav expanded" : "primary-nav"}
           aria-label="Principal"
@@ -50,6 +77,9 @@ export function Header() {
               }
             >
               {title}
+              {url === "/mis-planes" && saved.length > 0
+                ? " (" + saved.length + ")"
+                : ""}
             </Link>
           ))}
           <Link
@@ -71,6 +101,7 @@ export function Header() {
           </Link>
           <button
             className="p-2 lg:hidden"
+            ref={toggle}
             aria-expanded={open}
             aria-controls="navigation"
             aria-label={open ? "Cerrar menú" : "Abrir menú"}

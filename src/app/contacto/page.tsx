@@ -1,3 +1,4 @@
+import { EMAIL } from "@/lib/contact";
 import { Metadata } from "next";
 import Link from "next/link";
 import { Mail, MessageSquare, CalendarPlus } from "lucide-react";
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
     "¿Tienes una consulta, quieres sumar un evento o reportar un dato? Contáctanos. Estamos para ayudarte con la agenda cultural de Guayaquil.",
   alternates: { canonical: "/contacto" },
   openGraph: {
+    images: ["/portada.jpg"],
     siteName: "Guayaquil App",
     title: "Contacto | Guayaquil.app",
     description:
@@ -17,8 +19,6 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
-
-const EMAIL = "jpmayorga@outlook.com";
 
 export default function ContactoPage() {
   return (

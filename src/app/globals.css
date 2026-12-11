@@ -172,11 +172,11 @@
   .reading {
     padding-block: 2.2rem 1rem;
   }
-  .reading article {
+  .reading article:not(.plan-card) {
     max-width: 820px;
     margin-inline: auto;
   }
-  .reading article h1,
+  .reading article:not(.plan-card) h1,
   .page-title,
   .reading section > h1 {
     font-size: clamp(2.25rem, 4.9vw, 4rem);
@@ -185,28 +185,30 @@
     font-weight: 800;
     text-wrap: balance;
   }
-  .reading article h2 {
+  .reading article:not(.plan-card) h2 {
     font-size: clamp(1.42rem, 2.6vw, 2.05rem);
     line-height: 1.13;
   }
-  .reading article p,
-  .reading article li {
+  .reading article:not(.plan-card) p,
+  .reading article:not(.plan-card) li {
     line-height: 1.74;
   }
-  .reading article :is(.text-cyan-600, .text-cyan-500, .text-cyan-400) {
+  .reading
+    article:not(.plan-card)
+    :is(.text-cyan-600, .text-cyan-500, .text-cyan-400) {
     color: var(--sea);
   }
-  .reading article :is(a, div).rounded-2xl.border {
+  .reading article:not(.plan-card) :is(a, div).rounded-2xl.border {
     border-radius: 1.15rem;
     box-shadow: 0 3px 0 #102f3510;
   }
-  .reading article :is(a, div).rounded-2xl.border h2 {
+  .reading article:not(.plan-card) :is(a, div).rounded-2xl.border h2 {
     font-size: 1.35rem;
   }
-  .reading article a.rounded-2xl.border:hover {
+  .reading article:not(.plan-card) a.rounded-2xl.border:hover {
     border-color: var(--sea);
   }
-  .reading article > h1:after {
+  .reading article:not(.plan-card) > h1:after {
     content: "";
     display: block;
     width: 68px;
@@ -215,7 +217,7 @@
     background: #fa683c;
     margin: 1.2rem 0;
   }
-  .reading article .info-banner {
+  .reading article:not(.plan-card) .info-banner {
     margin: 1.5rem 0 2.5rem;
     border-radius: 22px;
     overflow: hidden;
@@ -503,4 +505,24 @@
       aspect-ratio: 1.85;
     }
   }
+}
+
+.venue-pin {
+  display: grid !important;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid white;
+  background-color: #005d57;
+  color: white;
+  box-shadow: 0 2px 8px #04282d66;
+  font: 700 15px system-ui;
+}
+.venue-pin.chosen {
+  background-color: #a63826;
+  z-index: 1000 !important;
+}
+
+.venue-pin.cluster {
+  outline: 4px solid #006c6559;
+  background-color: #093745;
 }

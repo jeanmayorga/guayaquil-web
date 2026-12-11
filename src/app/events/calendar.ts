@@ -78,3 +78,9 @@ export function eventMonths(
   }
   return [...months].sort();
 }
+
+export function visibleUntil(e: { start_at: string; end_at: string }) {
+  return e.start_at === e.end_at
+    ? e.start_at.slice(0, 10) + "T23:59:59"
+    : e.end_at;
+}

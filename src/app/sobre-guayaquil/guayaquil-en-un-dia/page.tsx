@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/sobre-guayaquil/guayaquil-en-un-dia" },
   openGraph: {
+    images: ["/portada.jpg"],
     siteName: "Guayaquil App",
     title: "Guayaquil en un día: itinerario para tu primera visita",
     description:
@@ -235,12 +236,12 @@ export default function GuayaquilEnUnDiaPage() {
           <p className="mt-1 mb-4 text-muted-foreground">
             Revisa la agenda de conciertos, obras y shows de la ciudad.
           </p>
-          <Link href="/events">
-            <Button className="rounded-full">
+          <Button asChild className="rounded-full">
+            <Link href="/events">
               Ver eventos
               <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
       </article>
     </Container>

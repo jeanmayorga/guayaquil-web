@@ -15,22 +15,31 @@ export const categories = {
 type Category = keyof typeof categories;
 const rules: Record<Category, RegExp> = {
   musica:
-    /concierto|musical|musica|banda|festival|tribute|tributo|homenaje|en vivo|da pawn|acustic|keane|salsa|jazz|rock|vallenato|luz pinos|servando|ha ash|tour|shouts|rivera|rels b|don omar|dj |romantico|sinfoni|huevos revueltos/,
+    /concierto|musical|musica|banda|festival|tribute|tributo|homenaje|en vivo|da pawn|acustic|keane|katseye|nsqk|salsa|jazz|rock|vallenato|luz pinos|servando|ha ash|tour|shouts|rivera|rels b|don omar|dj |romantico|sinfoni|huevos revueltos/,
   teatro:
     /teatro|stand up|comedia|obra de|cuento de|cascanue|ballet|danza|giselle|ultimos de la clase|metrica de alcubierre|monologo|reina del cosmo/,
   cultura:
-    /arte |museo|cine|exposicion|feria|budokan|cultura|literatura|danza|cascanue|giselle|gastronom/,
+    /desfile|arbol de navidad|arte |museo|cine|exposicion|feria|budokan|cultura|literatura|danza|cascanue|giselle|gastronom/,
   noche:
     /discoteca|fiesta|party|noche de|dj |rave|salsa|fin de ano|neverland|techno/,
   deportes:
     /futbol|deport|maraton|carrera|ciclismo|running|boxeo|torneo|padel|triathlon|(?:^| )\d+k\b/,
-  familias: /navidad|belen|familia|ninos|infantil|cascanue|kids|budokan/,
+  familias:
+    /(?:concierto|cuento) de navidad|magia navidena|arbol de navidad|belen|familia|ninos|infantil|cascanue|kids|budokan/,
   talleres: /taller|curso |masterclass|workshop|seminario|clase de/,
   conferencias:
     /conferencia|neurodesarrollo|congreso|humanatech|charla|transforma tu mente|convencion|summit/,
 };
 
-export function classify(name: string) {
+// La producción de diciembre de 2026 especifica público mayor de 16 años.
+const editorialCategories: Record<string, Category[]> = {
+  "m2g-uncuentodenavidad11dic": ["teatro"],
+  "m2g-uncuentodenavidad12dic": ["teatro"],
+  "m2g-uncuentodenavidad13dic": ["teatro"],
+};
+export function classify(name: string, slug = "") {
+  if (Object.hasOwn(editorialCategories, slug))
+    return editorialCategories[slug];
   const normalized = slugify(name).replaceAll("-", " ");
   return (Object.keys(rules) as Category[]).filter((key) =>
     rules[key].test(normalized),
@@ -51,6 +60,12 @@ export function venue(e: EventCard) {
     .filter(Boolean);
   const place =
     e.slug.startsWith("m2g-") && parts.length > 1 ? parts.at(-2)! : parts[0];
+  const key = slugify(place || "");
+  if (/^teatro-centro-de-arte(-guayaquil)?$/.test(key))
+    return "Teatro Centro de Arte";
+  if (/^(auditorio-)?(cc-)?alhambra$/.test(key)) return "C. C. Alhambra";
+  if (key.startsWith("arena-park")) return "Arena Park";
+  if (key.includes("sanchez-aguilar")) return "Teatro Sánchez Aguilar";
   return (
     place?.replace(/ - Edificio Las Cámaras.*/i, "").replace(/\s+/g, " ") ||
     "Lugar por confirmar"
@@ -62,6 +77,7 @@ export function prices(e: EventCard) {
     .filter(
       (t) =>
         !t.soldOut &&
+        !t.restricted &&
         t.price != null &&
         String(t.price).trim() !== "" &&
         Number.isFinite(+t.price) &&
@@ -69,18 +85,35 @@ export function prices(e: EventCard) {
     )
     .map((t) => +t.price);
 }
-export function priceLabel(e: EventCard) {
+function inRange(p: number, filter: string) {
+  return (
+    !filter ||
+    (filter === "gratis" && p === 0) ||
+    (filter === "mayor" && p > 50) ||
+    (p > 0 && p <= Number(filter))
+  );
+}
+export function priceLabel(e: EventCard, filter = "") {
   const status = saleLabel(e.sale_status);
   if (status) return status;
-  const values = prices(e);
+  const values = prices(e).filter((p) => inRange(p, filter));
   if (!values.length) return "Precio por confirmar";
   const min = Math.min(...values);
   if (!min) return values.every((v) => !v) ? "Gratis" : "Hay entradas gratis";
+  const ticket = e.tickets?.find(
+    (t) => !t.soldOut && !t.restricted && Number(t.price) === min,
+  );
+  const label =
+    filter && ticket?.name && ticket.name.length < 26
+      ? ticket.name + " · "
+      : Math.max(...values) > min
+        ? "Desde "
+        : "";
   return (
-    (Math.max(...values) > min || e.slug.startsWith("bp-") ? "Desde " : "") +
+    label +
     "$" +
     Number(min.toFixed(2)) +
-    (e.tickets?.some((t) => t.charges) ? " + cargos" : "")
+    (ticket?.charges ? " + cargos" : ticket?.note ? " · Ver condiciones" : "")
   );
 }
 
@@ -90,6 +123,10 @@ export type Filters = {
   categoria: string;
   zona: string;
   precio: string;
+  dia: string;
+  franja: string;
+  vista: string;
+  pagina: string;
 };
 export const defaults: Filters = {
   tab: "all",
@@ -97,6 +134,10 @@ export const defaults: Filters = {
   categoria: "",
   zona: "",
   precio: "",
+  dia: "",
+  franja: "",
+  vista: "lista",
+  pagina: "1",
 };
 export const priceOptions: Record<string, string> = {
   gratis: "Gratis",
@@ -106,25 +147,28 @@ export const priceOptions: Record<string, string> = {
   pendiente: "Por confirmar",
 };
 export function matches(e: EventCard, f: Filters) {
-  const q = slugify(f.q);
-  if (q && !slugify(e.name + " " + e.location_name).includes(q)) return false;
-  if (f.categoria && !classify(e.name).some((k) => k === f.categoria))
+  const compact = (s: string) => slugify(s).replaceAll("-", "");
+  const q = compact(f.q);
+  if (
+    q &&
+    !compact(
+      [e.name, e.location_name, locationOf(e), venue(e)].join(" "),
+    ).includes(q)
+  )
     return false;
-  if (f.zona && locationOf(e) !== f.zona) return false;
+  if (f.categoria && !classify(e.name, e.slug).some((k) => k === f.categoria))
+    return false;
+  if (f.zona && compact(locationOf(e)) !== compact(f.zona)) return false;
   if (!f.precio) return true;
   if (saleLabel(e.sale_status)) return false;
   const values = prices(e);
   if (f.precio === "pendiente") return !values.length;
-  return values.some((p) =>
-    f.precio === "gratis"
-      ? p === 0
-      : f.precio === "mayor"
-        ? p > 50
-        : p > 0 && p <= +f.precio,
-  );
+  return values.some((p) => inRange(p, f.precio));
 }
 
 export const providers: Record<string, string> = {
+  municipio: "Municipio de Guayaquil",
+  running: "Running Ecuador",
   ts: "TicketShow",
   m2g: "Meet2Go",
   exito: "Ticket Éxito",

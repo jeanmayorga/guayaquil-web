@@ -1,7 +1,19 @@
 "use client";
 
 import { useEffect, useState, type ComponentPropsWithoutRef } from "react";
-import { Search, CalendarX2, ChevronDown, Share2, X } from "lucide-react";
+import dynamic from "next/dynamic";
+import { DayPicker } from "./DayPicker";
+import { forPeriod, slots } from "../sessions";
+import {
+  List,
+  CalendarDays,
+  Map as MapIcon,
+  Search,
+  CalendarX2,
+  ChevronDown,
+  Share2,
+  X,
+} from "lucide-react";
 import { useTimelineNav } from "@/hooks/useTimelineNav";
 import { Button } from "@/components/ui/button";
 import { track } from "@/components/analytics";
@@ -17,6 +29,10 @@ import {
 import { Cards } from "./EventItem";
 import { EventItemSkeleton } from "./EventItemSkeleton";
 
+const VenueMap = dynamic(() => import("./VenueMap"), {
+  ssr: false,
+  loading: () => <p>Cargando mapa…</p>,
+});
 function FilterSelect(props: ComponentPropsWithoutRef<"select">) {
   return (
     <div className="relative min-w-0">
@@ -39,13 +55,15 @@ export function EventsTimeline({
   initial: EventCard[];
   now: string;
 }) {
-  const { items, filters, update } = useTimelineNav();
+  const cities = [...new Set(initial.map(locationOf))].sort();
+  const { items, filters, update, invalid } = useTimelineNav(cities, now);
   const [shared, setShared] = useState("");
-  const { q, tab, precio, zona, categoria } = filters;
+  const { q, tab, precio, zona, categoria, dia, franja, vista, pagina } =
+    filters;
   const archive = tab === "past";
   const live = initial.filter((e) => e.sale_status !== "postponed");
   const pending =
-    tab === "all"
+    tab === "all" && !dia && !franja
       ? initial.filter(
           (e) => e.sale_status === "postponed" && matches(e, filters),
         )
@@ -55,17 +73,17 @@ export function EventsTimeline({
     months.push(tab);
     months.sort();
   }
-  const cities = [...new Set(initial.map(locationOf))].sort();
-  const { start, until } = period(tab, now);
+  const { start, until } = dia
+    ? {
+        start: dia === now.slice(0, 10) ? now : dia + "T00:00:00",
+        until: dia + "T23:59:59",
+      }
+    : period(tab, now);
   const groups = new Map<string, EventCard[]>();
   let total = 0;
-  for (const e of live) {
-    if (
-      e.end_at < start ||
-      (until && e.start_at > until) ||
-      !matches(e, filters)
-    )
-      continue;
+  for (const event of live) {
+    const e = forPeriod(event, start, until, franja);
+    if (!e || !matches(e, filters)) continue;
     const month = (e.start_at < start ? start : e.start_at).slice(0, 7);
     if (!groups.has(month)) groups.set(month, []);
     groups.get(month)!.push(e);
@@ -73,7 +91,11 @@ export function EventsTimeline({
   }
   const count = total + pending.length;
   useEffect(() => {
-    if (archive || !(q || categoria || precio || zona || tab !== "all")) return;
+    if (
+      archive ||
+      !(q || categoria || precio || zona || dia || franja || tab !== "all")
+    )
+      return;
     const timer = setTimeout(() => {
       const info = {
         tab,
@@ -81,13 +103,16 @@ export function EventsTimeline({
         price: precio,
         has_zone: Number(!!zona),
         has_query: Number(!!q),
+        day: dia,
+        slot: franja,
+        view: vista,
         result_count: count,
       };
       track("agenda_filter", info);
       if (!count) track("search_no_results", info);
     }, 600);
     return () => clearTimeout(timer);
-  }, [q, tab, categoria, precio, zona, count, archive]);
+  }, [q, tab, categoria, precio, zona, count, archive, dia, franja, vista]);
 
   async function share() {
     try {
@@ -107,7 +132,7 @@ export function EventsTimeline({
             <button
               key={key}
               className="chip"
-              aria-pressed={tab === key}
+              aria-pressed={!dia && tab === key}
               onClick={() => update({ tab: key })}
             >
               {label}
@@ -120,6 +145,8 @@ export function EventsTimeline({
             <input
               aria-label="Buscar por evento o lugar"
               type="search"
+              name="q"
+              autoComplete="off"
               className="field-input pl-11 text-base"
               placeholder={
                 archive ? "Buscar por nombre" : "Artista, evento o lugar"
@@ -180,6 +207,82 @@ export function EventsTimeline({
             </>
           )}
         </div>
+        {invalid && (
+          <p role="status" className="mt-3 text-sm">
+            {invalid}
+          </p>
+        )}
+        {!archive && (
+          <>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div
+                aria-label="Vista de agenda"
+                role="group"
+                className="flex flex-wrap gap-1 rounded-3xl bg-secondary p-1"
+              >
+                {(
+                  [
+                    ["lista", "Lista", List],
+                    ["calendario", "Calendario", CalendarDays],
+                    ["mapa", "Mapa", MapIcon],
+                  ] as const
+                ).map(([key, label, Icon]) => (
+                  <button
+                    key={key}
+                    className="chip !border-transparent !px-3 max-sm:!px-2 max-sm:!text-xs"
+                    aria-pressed={vista === key}
+                    onClick={() => update({ vista: key })}
+                  >
+                    <Icon size={15} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="group"
+                aria-label="Hora de inicio"
+              >
+                <span className="self-center pr-1 text-xs font-bold text-muted-foreground max-sm:sr-only">
+                  Hora de inicio
+                </span>
+                {Object.entries(slots).map(([key, label]) => (
+                  <button
+                    key={key}
+                    className="chip max-sm:!text-xs"
+                    aria-pressed={franja === key}
+                    onClick={() =>
+                      update({ franja: franja === key ? "" : key })
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {vista === "calendario" && (
+              <DayPicker
+                key={dia || tab}
+                events={live}
+                now={now}
+                filters={filters}
+                update={update}
+                start={start}
+              />
+            )}
+            {dia && vista !== "calendario" && (
+              <button className="chip mt-3" onClick={() => update({ dia: "" })}>
+                {dia.split("-").reverse().join("/")} <X size={14} />
+              </button>
+            )}
+            {precio && (
+              <p className="mt-3 text-sm text-muted-foreground">
+                Precio base por persona antes de cargos. Se excluyen localidades
+                agotadas, canjes y tarifas con requisitos especiales.
+              </p>
+            )}
+          </>
+        )}
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
           {!archive && (
             <span className="text-muted-foreground" role="status">
@@ -187,7 +290,13 @@ export function EventsTimeline({
               {pending.length ? " · " + pending.length + " por confirmar" : ""}
             </span>
           )}
-          {(q || categoria || precio || zona || tab !== "all") && (
+          {(q ||
+            categoria ||
+            precio ||
+            zona ||
+            dia ||
+            franja ||
+            tab !== "all") && (
             <button className="link-more" onClick={() => update(defaults)}>
               <X size={15} />
               Limpiar
@@ -195,14 +304,22 @@ export function EventsTimeline({
           )}
           <button className="link-more ml-auto" onClick={share}>
             <Share2 size={16} />
-            {shared || "Compartir"}
+            <span role="status">{shared || "Compartir"}</span>
           </button>
         </div>
       </div>
       {archive ? (
-        <Archive key={q} query={q.trim()} />
+        <Archive
+          key={q}
+          query={q.trim()}
+          page={Number(pagina)}
+          setPage={(n) => update({ pagina: String(n) })}
+        />
       ) : (
         <div className="space-y-12">
+          {vista === "mapa" && !!count && (
+            <VenueMap rows={[...[...groups.values()].flat(), ...pending]} />
+          )}
           {!count && <Empty reset={() => update(defaults)} />}
           {[...groups].map(([month, rows]) => (
             <section key={month}>
@@ -212,7 +329,7 @@ export function EventsTimeline({
                   {rows.length}
                 </span>
               </h2>
-              <Cards rows={rows} />
+              <Cards rows={rows} priceFilter={precio} />
             </section>
           ))}
           {!!pending.length && (
@@ -243,21 +360,31 @@ function Empty({ reset }: { reset?: () => void }) {
   );
 }
 
-function Archive({ query }: { query: string }) {
-  const [page, setPage] = useState(1);
+function Archive({
+  query,
+  page,
+  setPage,
+}: {
+  query: string;
+  page: number;
+  setPage: (page: number) => void;
+}) {
   const [rows, setRows] = useState<EventCard[]>([]);
   const [status, setStatus] = useState<"loading" | "more" | "end" | "error">(
     "loading",
   );
   const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(
       async () => {
+        if (loaded === page) return;
+        const next = loaded < page ? loaded + 1 : 1;
         const params = new URLSearchParams({
           tab: "past",
-          page: String(page),
+          page: String(next),
           limit: "12",
           query,
         });
@@ -268,7 +395,11 @@ function Archive({ query }: { query: string }) {
           if (!response.ok) throw new Error("Archivo no disponible");
           const data = await response.json();
           if (controller.signal.aborted) return;
-          setRows((prev) => [...prev, ...data.events]);
+          setRows((prev) => [...(next === 1 ? [] : prev), ...data.events]);
+          if (data.events.length === 12) {
+            setLoaded(next);
+            if (next < page) return;
+          }
           setStatus(data.events.length === 12 ? "more" : "end");
         } catch {
           if (!controller.signal.aborted) setStatus("error");
@@ -280,7 +411,7 @@ function Archive({ query }: { query: string }) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [page, query, attempt]);
+  }, [page, query, attempt, loaded]);
 
   return (
     <section className="mb-10">
@@ -301,7 +432,7 @@ function Archive({ query }: { query: string }) {
           onClick={() => {
             setStatus("loading");
             if (status === "error") setAttempt((n) => n + 1);
-            else setPage((n) => n + 1);
+            else setPage(page + 1);
           }}
         >
           {status === "error" ? "Reintentar" : "Ver más eventos pasados"}

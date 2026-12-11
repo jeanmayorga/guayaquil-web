@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   description:
     "Términos y condiciones de uso de Guayaquil.app: naturaleza del sitio, exactitud de la información de eventos, propiedad intelectual y responsabilidad.",
   alternates: { canonical: "/terminos" },
+  openGraph: { url: "/terminos", images: ["/portada.jpg"] },
   robots: { index: true, follow: true },
 };
 

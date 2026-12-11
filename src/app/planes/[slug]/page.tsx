@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, MapPin } from "lucide-react";
 import { GuideCards } from "@/components/GuideCards";
 import { cardData, upcoming } from "../../events/actions";
-import { localNow, period } from "../../events/calendar";
+import { visibleUntil, localNow, period } from "../../events/calendar";
 import { venue, defaults, matches } from "../../events/discover";
 import { Cards } from "../../events/components/EventItem";
 import { pages, type Plan } from "../pages";
@@ -42,7 +42,7 @@ export default async function Page({ params }: Props) {
   );
   const result = rows.filter(
     (e) =>
-      e.end_at >= start &&
+      visibleUntil(e) >= start &&
       (!until || e.start_at <= until) &&
       matches(e, {
         ...defaults,
@@ -104,14 +104,25 @@ export default async function Page({ params }: Props) {
               <section key={key}>
                 <h2 className="mb-5 flex items-center gap-2 text-2xl">
                   <MapPin className="sea" />
-                  {venue(events[0])}
+                  <Link
+                    className="hover:underline"
+                    href={
+                      "/events?vista=mapa&q=" +
+                      encodeURIComponent(venue(events[0]))
+                    }
+                  >
+                    {venue(events[0])}
+                  </Link>
                 </h2>
                 <Cards rows={events} />
               </section>
             ))}
         </div>
       ) : (
-        <Cards rows={result} />
+        <section>
+          <h2 className="sr-only">Eventos de esta selección</h2>
+          <Cards rows={result} />
+        </section>
       )}
       <section className="mt-12">
         <h2 className="section-title mb-5">

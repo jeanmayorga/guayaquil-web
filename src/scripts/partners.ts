@@ -3,7 +3,7 @@ import { format } from "date-fns";
 import { TZDate } from "@date-fns/tz";
 import { z } from "zod";
 import type { EventType, SaleStatus } from "../app/events/types";
-import { localNow, zone } from "../app/events/calendar";
+import { localNow, zone, visibleUntil } from "../app/events/calendar";
 import { slugify } from "../lib/utils";
 import { writer } from "./writer";
 
@@ -21,9 +21,9 @@ const postponed =
   /será reprogramad[oa]|fecha por confirmar|evento (?:ha sido )?(?:postergado|suspendido)/i;
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
-async function page(url: string) {
+async function page(url: string, signal: AbortSignal) {
   const res = await fetch(url, {
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
     cache: "no-store",
     redirect: "error",
   });
@@ -163,6 +163,49 @@ export function spanishDate(value: string, time: string) {
   return d;
 }
 
+export function omtPrices(text: string): Offer[] {
+  const tickets: Offer[] = [];
+  const pattern =
+    /(General|VIP|Golden|Box|Congress Pass\s*·\s*Precio por persona)\s*\$\s*(\d+(?:[.,]\d{1,2})?)\s*(\+ impuestos y gastos de gestión|\(incluidos gastos de gestión e IVA\))?/gi;
+  for (const [, name, amount, detail] of text.matchAll(pattern)) {
+    const price = Number(amount.replace(",", "."));
+    if (!price || tickets.some((t) => t.name === name && t.price === price))
+      continue;
+    tickets.push({
+      title: "One More Ticket",
+      name,
+      price,
+      description: "",
+      ...(detail?.startsWith("+")
+        ? { charges: detail }
+        : {
+            note: "Confirma en la ticketera si incluye IVA y gastos de gestión.",
+          }),
+    });
+  }
+  return tickets;
+}
+export function buenPlanPrices($: CheerioAPI): Offer[] {
+  const tickets: Offer[] = [];
+  $("div,li").each((_, el) => {
+    const match = clean($(el).text()).match(
+      /^(Agotado)?\s*([^$]{1,55}?)\s*-\s*Localidad por aforo\.\s*\$\s*(\d+(?:[.,]\d{1,2})?)\s*(\+\s*\$\s*[\d.,]+\s*IVA)?$/i,
+    );
+    if (!match) return;
+    const name = match[2].trim(),
+      price = Number(match[3].replace(",", "."));
+    if (!price || tickets.some((t) => t.name === name)) return;
+    tickets.push({
+      title: "BuenPlan",
+      name,
+      price,
+      description: "Por aforo",
+      soldOut: !!match[1],
+      charges: match[4],
+    });
+  });
+  return tickets;
+}
 function buenPlan(url: string, $: CheerioAPI) {
   const name = clean($("h1").first().text());
   const info = clean(
@@ -180,6 +223,7 @@ function buenPlan(url: string, $: CheerioAPI) {
     /Entradas desde\s*\$\s*([\d.,]+)(\s*\+\s*\$\s*[\d.,]+\s*IVA)?/i,
   );
   const amount = Number(price?.[1].replace(",", "."));
+  const prices = buenPlanPrices($);
   return row(
     "bp",
     url,
@@ -188,25 +232,28 @@ function buenPlan(url: string, $: CheerioAPI) {
     $('meta[property="og:image"]').attr("content") ?? "",
     start,
     start,
-    amount > 0
-      ? [
-          {
-            title: "BuenPlan",
-            name: "Desde",
-            price: amount,
-            charges: price?.[2]?.trim(),
-            description: "",
-          },
-        ]
-      : [],
+    prices.length
+      ? prices
+      : amount > 0
+        ? [
+            {
+              title: "BuenPlan",
+              name: "Desde",
+              price: amount,
+              charges: price?.[2]?.trim(),
+              description: "",
+            },
+          ]
+        : [],
     postponed.test(info) ? "postponed" : "unknown",
   );
 }
 
-async function collect(provider: Partner) {
+async function collect(provider: Partner, pending: string[]) {
+  const signal = AbortSignal.timeout(21000);
   const origin = "https://" + hosts[provider];
   if (provider === "omt") {
-    const $ = await page(origin + "/boletos/es/eventList");
+    const $ = await page(origin + "/boletos/es/eventList", signal);
     const rows: Row[] = [];
     const cards = $(".event-card").toArray();
     if (!cards.length) throw Error("Cartelera de One More Ticket vacía");
@@ -223,37 +270,42 @@ async function collect(provider: Partner) {
         !url.pathname.startsWith("/boletos/")
       )
         continue;
-      const detail = await page(url.href);
-      const text = clean(
-        detail("body").clone().find("script,style").remove().end().text(),
-      );
-      const date =
-        text.match(
-          /(?:Fecha\s+\w+\s+)?\d{1,2} de \w+ (?:de )?20\d\d.{0,36}/i,
-        )?.[0] ?? "";
-      const time =
-        text.match(/inicio del evento:?\s*\d\d?[:h]\d\d/i)?.[0] ?? date;
-      const start = spanishDate(date, time);
-      if (!start) continue;
-      const end = time.match(/\ba (\d{1,2}[:h]\d{2})/)?.[1];
-      rows.push(
-        row(
-          provider,
-          url.href,
-          name,
-          venue.trim() + (/alhambra/i.test(venue) ? ", Samborondón" : ""),
-          $(card).find("img").first().attr("src") ?? "",
-          start,
-          (end && spanishDate(date, end)) || start,
-          [],
-          postponed.test(text) ? "postponed" : "unknown",
-        ),
-      );
+      try {
+        const detail = await page(url.href, signal);
+        const text = clean(
+          detail("body").clone().find("script,style").remove().end().text(),
+        );
+        const date =
+          text.match(
+            /(?:Fecha\s+\w+\s+)?\d{1,2} de \w+ (?:de )?20\d\d.{0,36}/i,
+          )?.[0] ?? "";
+        const time =
+          text.match(/inicio del evento:?\s*\d\d?[:h]\d\d/i)?.[0] ?? date;
+        const start = spanishDate(date, time);
+        if (!start) throw Error("Fecha sin verificar");
+        const end = time.match(/\ba (\d{1,2}[:h]\d{2})/)?.[1];
+        rows.push(
+          row(
+            provider,
+            url.href,
+            name,
+            venue.trim() + (/alhambra/i.test(venue) ? ", Samborondón" : ""),
+            $(card).find("img").first().attr("src") ?? "",
+            start,
+            (end && spanishDate(date, end)) || start,
+            omtPrices(text),
+            postponed.test(text) ? "postponed" : "unknown",
+          ),
+        );
+      } catch {
+        pending.push(url.pathname);
+      }
     }
     return rows;
   }
   const $ = await page(
     provider === "bp" ? origin + "/" : "https://ticketplus.com/ec/events",
+    signal,
   );
   const links = new Set<string>();
   for (const a of $("a[href]").toArray()) {
@@ -266,12 +318,16 @@ async function collect(provider: Partner) {
   }
   const rows: Row[] = [];
   for (const link of links) {
-    const doc = await page(link);
-    const event =
-      provider === "bp"
-        ? buenPlan(link, doc)
-        : ticketplusDetail(provider, link, doc);
-    if (event) rows.push(event);
+    try {
+      const doc = await page(link, signal);
+      const event =
+        provider === "bp"
+          ? buenPlan(link, doc)
+          : ticketplusDetail(provider, link, doc);
+      if (event) rows.push(event);
+    } catch {
+      pending.push(new URL(link).pathname);
+    }
   }
   return rows;
 }
@@ -294,14 +350,26 @@ export function sameShow(
   );
 }
 
-export async function syncPartner(provider: Partner, dry = false) {
-  const rows = (await collect(provider)).filter((r) => r.end_at >= localNow());
+export async function preparePartner(provider: Partner) {
+  const pending: string[] = [];
+  const rows = (await collect(provider, pending)).filter(
+    (r) => visibleUntil(r) >= localNow(),
+  );
   if (!rows.length)
     throw Error("Sin eventos locales confirmados en " + provider);
+  return { rows, pending };
+}
+
+export async function syncPartner(
+  provider: Partner,
+  dry = false,
+  prepared?: Awaited<ReturnType<typeof preparePartner>>,
+) {
+  const { rows, pending } = prepared ?? (await preparePartner(provider));
   const { data, error } = await writer
     .from("events")
     .select("name,slug,start_at,location_name")
-    .gte("end_at", localNow())
+    .gte("visible_until", localNow())
     .neq("sale_status", "inactive");
   if (error) throw error;
   const incoming = rows.filter(
@@ -325,6 +393,7 @@ export async function syncPartner(provider: Partner, dry = false) {
   }
   return {
     imported: incoming.length,
+    pending,
     duplicates: rows.length - incoming.length,
   };
 }

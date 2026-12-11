@@ -35,6 +35,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     ],
     alternates: { canonical: `/sobre-guayaquil/${place.slug}` },
     openGraph: {
+      images: ["/portada.jpg"],
       siteName: "Guayaquil App",
       title,
       description: place.summary,
@@ -152,12 +153,12 @@ export default async function PlacePage(props: Props) {
             ))}
           </ul>
 
-          <a href={directions} target="_blank" rel="noopener noreferrer">
-            <Button className="mt-6 rounded-full">
+          <Button asChild className="mt-6 rounded-full">
+            <a href={directions} target="_blank" rel="noopener noreferrer">
               <Navigation className="mr-2 h-4 w-4" />
               Cómo llegar en Google Maps
-            </Button>
-          </a>
+            </a>
+          </Button>
         </section>
 
         <div className="mt-12 rounded-2xl border border-border bg-muted/40 p-6">
@@ -167,11 +168,9 @@ export default async function PlacePage(props: Props) {
           <p className="mt-1 mb-4 text-muted-foreground">
             Mira los eventos, conciertos y shows de la ciudad.
           </p>
-          <Link href="/events">
-            <Button variant="outline" className="rounded-full">
-              Ver eventos
-            </Button>
-          </Link>
+          <Button asChild variant="outline" className="rounded-full">
+            <Link href="/events">Ver eventos</Link>
+          </Button>
         </div>
       </article>
     </Container>

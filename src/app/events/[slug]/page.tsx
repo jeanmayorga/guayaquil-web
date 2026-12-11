@@ -1,3 +1,4 @@
+import { reportUrl } from "@/lib/contact";
 import { getEvent } from "@/app/events/services";
 import { Container } from "@/components/container";
 
@@ -9,7 +10,11 @@ import { notFound } from "next/navigation";
 import { format } from "date-fns";
 import { es } from "date-fns/locale/es";
 import { saleLabel, ticketAvailability } from "../sales";
-import { eventDate } from "../calendar";
+import { BackLink, PlanActions } from "../components/PlanActions";
+import { practicalLine, practical } from "../editorial";
+import { sessionLabel, sessions } from "../sessions";
+import { TZDate } from "@date-fns/tz";
+import { localNow, visibleUntil, zone, eventDate } from "../calendar";
 import Link from "next/link";
 
 import { Cards } from "../components/EventItem";
@@ -93,29 +98,65 @@ export default async function Page(props: Props) {
     return notFound();
   }
 
-  const startAt = event.start_at;
+  const now = localNow();
+  const times = sessions(event);
+  const upcomingTimes = times.filter((t) => t >= now);
+  const startAt = upcomingTimes[0] || event.start_at;
+  const info = practical[slug] || {};
+  const municipal = event.slug.startsWith("municipio-");
+  const race = event.slug.startsWith("running-");
+  const duration = Math.round(
+    (+eventDate(event.end_at) - +eventDate(event.start_at)) / 60000,
+  );
+  const durationLabel =
+    duration > 0 && !times.length && duration < 24 * 60
+      ? (duration >= 60 ? Math.floor(duration / 60) + " h " : "") +
+        (duration % 60 ? (duration % 60) + " min" : "")
+      : null;
+  const facts = [event.description, event.information].join("\n");
+  const age =
+    info.age ||
+    practicalLine(
+      facts,
+      /niños a partir de|edad mínima|mayores de \d|evento \+18/i,
+    );
+  const access =
+    info.access ||
+    practicalLine(facts, /accesibilidad|silla(s)? de ruedas|acceso adaptado/i);
+  const parking =
+    info.parking || practicalLine(facts, /parqueo|estacionamiento/i);
+  const published = (value: string | undefined) =>
+    value || "Sin información publicada";
+
   const endAt = event.end_at;
   const status = saleLabel(event.sale_status);
   const postponed = event.sale_status === "postponed";
-  const ended = !postponed && +eventDate(endAt) < Date.now();
+  const ended = !postponed && visibleUntil(event) < now;
   const canBuy = !status && !ended && Boolean(event.url);
   const hasCharges = event.tickets?.some((t) => t.charges);
-  const multiDay = (startAt || "").slice(0, 10) !== (endAt || "").slice(0, 10);
+  const multiDay =
+    !times.length &&
+    (startAt || "").slice(0, 10) !== (endAt || "").slice(0, 10);
 
   const url = `https://www.guayaquil.app/events/${event.slug}`;
   const eventLd = {
     "@context": "https://schema.org",
     "@type": "Event",
     name: event.name,
-    startDate: startAt + "-05:00",
-    endDate: endAt === startAt ? undefined : endAt + "-05:00",
+    startDate: postponed ? undefined : startAt + "-05:00",
+    endDate:
+      postponed || times.length || endAt === startAt
+        ? undefined
+        : endAt + "-05:00",
     eventStatus:
       event.sale_status === "postponed"
         ? "https://schema.org/EventPostponed"
         : "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     url,
-    image: event.cover_image ? [event.cover_image] : undefined,
+    image: event.cover_image
+      ? [new URL(event.cover_image, url).href]
+      : undefined,
     description: (event.description || "")
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ")
@@ -138,14 +179,18 @@ export default async function Page(props: Props) {
       event.sale_status !== "exchange" &&
       event.sale_status !== "postponed" &&
       event.tickets?.length
-        ? event.tickets.map((t) => ({
-            "@type": "Offer",
-            name: t.name || t.title,
-            price: t.price,
-            priceCurrency: "USD",
-            url: event.url,
-            availability: ticketAvailability(event.sale_status, t.soldOut),
-          }))
+        ? event.tickets
+            .filter((t) => !t.restricted && (!t.session || t.session >= now))
+            .map((t) => ({
+              "@type": "Offer",
+              name:
+                (t.name || t.title) +
+                (t.session ? " · " + sessionLabel(t.session) : ""),
+              price: t.price,
+              priceCurrency: "USD",
+              url: event.url,
+              availability: ticketAvailability(event.sale_status, t.soldOut),
+            }))
         : undefined,
   };
   const breadcrumbLd = {
@@ -162,7 +207,7 @@ export default async function Page(props: Props) {
     ],
   };
 
-  const topics = classify(event.name);
+  const topics = classify(event.name, event.slug);
   const related = (await upcoming())
     .filter(
       (e) =>
@@ -171,9 +216,9 @@ export default async function Page(props: Props) {
         e.sale_status !== "sold_out",
     )
     .sort((a, b) => {
-      const score = (name: string) =>
-        Number(classify(name).some((k) => topics.includes(k)));
-      return score(b.name) - score(a.name);
+      const score = (e: typeof a) =>
+        Number(classify(e.name, e.slug).some((k) => topics.includes(k)));
+      return score(b) - score(a);
     })
     .slice(0, 4)
     .map(cardData);
@@ -191,9 +236,7 @@ export default async function Page(props: Props) {
       <JsonLd data={eventLd} />
       <JsonLd data={breadcrumbLd} />
       <Container>
-        <Link className="link-more mb-6" href="/events">
-          <ArrowRight size={17} className="rotate-180" /> Agenda de eventos
-        </Link>
+        <BackLink slug={slug} />
         <div className="grid gap-8 lg:grid-cols-[1.12fr_1fr] lg:gap-12">
           <div className="relative isolate aspect-video self-start overflow-hidden rounded-3xl bg-[#0b303c]">
             <Poster src={event.cover_image} alt={event.name} detail />
@@ -221,6 +264,12 @@ export default async function Page(props: Props) {
               <CalendarIcon className="sea shrink-0" size={21} />
               {postponed ? (
                 <p>Nueva fecha por confirmar</p>
+              ) : times.length ? (
+                <p>
+                  {ended
+                    ? "Funciones finalizadas"
+                    : upcomingTimes.length + " funciones · Hora de Ecuador"}
+                </p>
               ) : (
                 <div>
                   <p className="font-bold first-letter:uppercase">
@@ -238,6 +287,8 @@ export default async function Page(props: Props) {
               )}
             </div>
             {!ended &&
+              !times.length &&
+              startAt !== endAt &&
               !postponed &&
               +eventDate(startAt) - Date.now() < 86400000 && (
                 <div className="mt-3">
@@ -250,12 +301,31 @@ export default async function Page(props: Props) {
                 {event.location_name}
               </a>
             )}
+            <PlanActions event={cardData(event)} now={now} ended={ended} />
             <div className="paper mt-6 p-5">
               <p className="mb-1 text-xl font-bold">
-                {ended ? "Evento finalizado" : priceLabel(event)}
+                {ended
+                  ? "Evento finalizado"
+                  : times.length
+                    ? "Entradas por función"
+                    : priceLabel(event)}
               </p>
               {!ended && event.sale_status === "sold_out" && (
                 <p>No hay entradas disponibles.</p>
+              )}
+              {!ended &&
+                !postponed &&
+                event.sale_status === "unknown" &&
+                !municipal && (
+                  <p className="text-sm text-muted-foreground">
+                    Disponibilidad por confirmar con {provider}.
+                  </p>
+                )}
+              {canBuy && event.tickets?.some((t) => t.note) && (
+                <p className="text-sm text-muted-foreground">
+                  La fuente publica valores o condiciones diferentes. Confirma
+                  el total antes de pagar.
+                </p>
               )}
               {hasCharges && canBuy && (
                 <p className="text-sm text-muted-foreground">
@@ -264,13 +334,17 @@ export default async function Page(props: Props) {
               )}
               {event.url && !ended && event.sale_status !== "sold_out" && (
                 <a {...attrs} className="pill mt-4">
-                  {postponed
-                    ? "Ver comunicado"
-                    : event.sale_status === "exchange"
-                      ? "Consultar canje"
-                      : event.tickets?.length
-                        ? "Comprar entradas"
-                        : "Consultar en " + provider}
+                  {municipal
+                    ? "Ver programa municipal"
+                    : race
+                      ? "Consultar inscripción"
+                      : postponed
+                        ? "Ver comunicado"
+                        : event.sale_status === "exchange"
+                          ? "Consultar canje"
+                          : event.tickets?.length
+                            ? "Comprar entradas"
+                            : "Consultar en " + provider}
                   <ArrowRight size={18} />
                 </a>
               )}
@@ -298,51 +372,79 @@ export default async function Page(props: Props) {
                   </p>
                 )}
                 <div className="space-y-2">
-                  {event.tickets.map((ticket, index) => {
-                    const content = (
-                      <>
-                        <span className="min-w-0 flex-1 break-words">
-                          <b>{ticket.name || ticket.title || "Entrada"}</b>
-                          {ticket.description && (
-                            <small className="block text-muted-foreground">
-                              {ticket.description}
-                            </small>
-                          )}
-                        </span>
-                        <span className="text-right font-bold">
-                          {ticket.soldOut
-                            ? "Agotado"
-                            : Number(ticket.price) === 0
-                              ? "Gratis"
-                              : "$" + Number(ticket.price).toFixed(2)}
-                          {!ticket.soldOut && ticket.charges && (
-                            <small className="block font-normal text-muted-foreground">
-                              {ticket.charges}
-                            </small>
-                          )}
-                        </span>
-                      </>
-                    );
-                    const style =
-                      "flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4";
-                    return ticket.soldOut ? (
-                      <div
-                        key={index}
-                        className={style + " text-muted-foreground"}
-                      >
-                        {content}
-                      </div>
-                    ) : (
-                      <a
-                        key={index}
-                        {...attrs}
-                        className={style + " hover:border-[var(--sea)]"}
-                      >
-                        {content}
-                        <ArrowRight className="sea hidden sm:block" size={18} />
-                      </a>
-                    );
-                  })}
+                  {(times.length ? upcomingTimes : [""]).map((time) => (
+                    <div key={time} className="space-y-2">
+                      {time && (
+                        <h3 className="pt-4 text-lg first-letter:uppercase">
+                          {sessionLabel(time)}
+                        </h3>
+                      )}
+                      {event
+                        .tickets!.filter((t) => !time || t.session === time)
+                        .sort((a, b) => a.price - b.price)
+                        .map((ticket, index) => {
+                          const content = (
+                            <>
+                              <span className="min-w-0 flex-1 break-words">
+                                <b>
+                                  {ticket.name || ticket.title || "Entrada"}
+                                </b>
+                                {ticket.restricted && (
+                                  <small className="sea block font-bold">
+                                    Tarifa con requisitos · {ticket.title}
+                                  </small>
+                                )}
+                                {ticket.note && (
+                                  <small className="block text-muted-foreground">
+                                    {ticket.note}
+                                  </small>
+                                )}
+                                {ticket.description &&
+                                  ticket.description !== "." && (
+                                    <small className="block text-muted-foreground">
+                                      {ticket.description}
+                                    </small>
+                                  )}
+                              </span>
+                              <span className="text-right font-bold">
+                                {ticket.soldOut
+                                  ? "Agotado"
+                                  : Number(ticket.price) === 0
+                                    ? "Gratis"
+                                    : "$" + Number(ticket.price).toFixed(2)}
+                                {!ticket.soldOut && ticket.charges && (
+                                  <small className="block font-normal text-muted-foreground">
+                                    {ticket.charges}
+                                  </small>
+                                )}
+                              </span>
+                            </>
+                          );
+                          const style =
+                            "flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4";
+                          return ticket.soldOut ? (
+                            <div
+                              key={index}
+                              className={style + " text-muted-foreground"}
+                            >
+                              {content}
+                            </div>
+                          ) : (
+                            <a
+                              key={index}
+                              {...attrs}
+                              className={style + " hover:border-[var(--sea)]"}
+                            >
+                              {content}
+                              <ArrowRight
+                                className="sea hidden sm:block"
+                                size={18}
+                              />
+                            </a>
+                          );
+                        })}
+                    </div>
+                  ))}
                 </div>
               </section>
             )}
@@ -353,30 +455,88 @@ export default async function Page(props: Props) {
             )}
           </div>
           {event.location_name && (
-            <section id="mapa">
-              <h2 className="mb-4 text-3xl">Cómo llegar</h2>
-              <iframe
-                title={"Mapa de " + event.location_name}
-                src={
-                  "https://maps.google.com/maps?q=" +
-                  address +
-                  "&z=15&output=embed"
-                }
-                loading="lazy"
-                className="h-64 w-full rounded-2xl border"
-              />
-              <a
-                className="link-more mt-3"
-                target="_blank"
-                rel="noopener noreferrer"
-                href={
-                  "https://www.google.com/maps/dir/?api=1&destination=" +
-                  address
-                }
-              >
-                Ver ruta en Google Maps <ArrowRight size={18} />
-              </a>
-            </section>
+            <div>
+              <section className="paper mb-8 p-5">
+                <h2 className="mb-4 text-2xl">Antes de ir</h2>
+                <dl className="space-y-3 text-sm">
+                  {[
+                    ["Edad", published(age)],
+                    [
+                      "Apertura de puertas",
+                      municipal ? "Espacio público" : published(info.doors),
+                    ],
+                    [
+                      "Duración",
+                      postponed
+                        ? "Por confirmar"
+                        : durationLabel ||
+                          (!times.length && duration > 0
+                            ? "Hasta el " + sessionLabel(endAt)
+                            : "Hora de cierre sin confirmar"),
+                    ],
+                    ["Accesibilidad", published(access)],
+                    ["Estacionamiento", published(parking)],
+                    [
+                      "Cargos",
+                      municipal
+                        ? "Entrada libre"
+                        : race
+                          ? "IVA incluido"
+                          : hasCharges
+                            ? "Ver detalle por localidad"
+                            : "Confirmar con la fuente",
+                    ],
+                  ].map(([key, value]) => (
+                    <div
+                      key={key}
+                      className="flex flex-wrap justify-between gap-2 border-b pb-2"
+                    >
+                      <dt className="font-bold">{key}</dt>
+                      <dd className="text-muted-foreground">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Fuente consultada · {provider} ·{" "}
+                  {format(
+                    new TZDate(event.last_updated, zone),
+                    "d MMM yyyy, HH:mm",
+                    { locale: es },
+                  )}{" "}
+                  (Ecuador)
+                </p>
+                <a
+                  className="link-more mt-3 text-sm"
+                  href={reportUrl(event.name, url)}
+                >
+                  Reportar un dato por correo <ArrowRight size={16} />
+                </a>
+              </section>
+              <section id="mapa">
+                <h2 className="mb-4 text-3xl">Cómo llegar</h2>
+                <iframe
+                  title={"Mapa de " + event.location_name}
+                  src={
+                    "https://maps.google.com/maps?q=" +
+                    address +
+                    "&z=15&output=embed"
+                  }
+                  loading="lazy"
+                  className="h-64 w-full rounded-2xl border"
+                />
+                <a
+                  className="link-more mt-3"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={
+                    "https://www.google.com/maps/dir/?api=1&destination=" +
+                    address
+                  }
+                >
+                  Ver ruta en Google Maps <ArrowRight size={18} />
+                </a>
+              </section>
+            </div>
           )}
         </div>
         {!!related.length && (

@@ -30,6 +30,7 @@ export function generateMetadata(): Metadata {
     ],
     robots: "index, follow",
     openGraph: {
+      url: "/events",
       siteName: "Guayaquil",
       type: "website",
       images: [

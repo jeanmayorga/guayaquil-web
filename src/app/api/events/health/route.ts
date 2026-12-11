@@ -6,7 +6,7 @@ export async function GET() {
   const { data, error } = await writer
     .from("agenda_runs")
     .select(
-      "provider,created_at,ok,imported,added,missing_prices,duplicates,duration_ms",
+      "provider,created_at,ok,imported,added,missing_prices,duplicates,duration_ms,failed,quality_warnings",
     )
     .order("created_at", { ascending: false })
     .limit(48);

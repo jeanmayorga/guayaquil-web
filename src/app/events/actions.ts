@@ -23,11 +23,11 @@ export async function getEvents({
     .select("*")
     .neq("sale_status", "inactive");
   if (tab === "past") {
-    client = client.lt("end_at", now);
+    client = client.lt("visible_until", now);
   } else {
     if (tab !== "all") client = client.neq("sale_status", "postponed");
     const { start, until } = period(tab, now);
-    client = client.gte("end_at", start);
+    client = client.gte("visible_until", start);
     if (until) client = client.lte("start_at", until);
   }
   if (query) client = client.ilike("name", "%" + query + "%");
@@ -76,10 +76,16 @@ export function cardData(event: EventType): EventCard {
     created_at,
     sale_status,
     tickets:
-      event.tickets?.map(({ price, charges, soldOut }) => ({
-        price,
-        charges,
-        soldOut,
-      })) ?? null,
+      event.tickets?.map(
+        ({ price, charges, soldOut, session, restricted, name, note }) => ({
+          price,
+          charges,
+          soldOut,
+          session,
+          restricted,
+          name,
+          note,
+        }),
+      ) ?? null,
   };
 }

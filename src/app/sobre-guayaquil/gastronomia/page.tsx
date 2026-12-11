@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/sobre-guayaquil/gastronomia" },
   openGraph: {
+    images: ["/portada.jpg"],
     siteName: "Guayaquil App",
     title: "Qué comer en Guayaquil: guía gastronómica",
     description:
@@ -213,17 +214,15 @@ export default function GastronomiaPage() {
             eventos.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/sobre-guayaquil/guayaquil-en-un-dia">
-              <Button className="rounded-full">
+            <Button asChild className="rounded-full">
+              <Link href="/sobre-guayaquil/guayaquil-en-un-dia">
                 Guayaquil en un día
                 <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
-            <Link href="/events">
-              <Button variant="outline" className="rounded-full">
-                Ver eventos
-              </Button>
-            </Link>
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="rounded-full">
+              <Link href="/events">Ver eventos</Link>
+            </Button>
           </div>
         </div>
       </article>

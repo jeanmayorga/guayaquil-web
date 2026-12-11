@@ -18,6 +18,21 @@ export function track(
 export function Analytics() {
   useEffect(() => {
     function click(e: MouseEvent) {
+      const anchor = (e.target as Element)?.closest<HTMLAnchorElement>(
+        "a.event-tile,a[data-plan]",
+      );
+      if (anchor) {
+        const slug = new URL(anchor.href).pathname.split("/").pop();
+        if (["/events", "/mis-planes"].includes(location.pathname)) {
+          try {
+            sessionStorage.setItem(
+              "return:" + slug,
+              location.pathname + location.search + location.hash,
+            );
+          } catch {}
+          track(location.pathname === "/events" ? "agenda_open" : "saved_open");
+        }
+      }
       const link = (e.target as Element)?.closest<HTMLAnchorElement>(
         "a[data-provider]",
       );
