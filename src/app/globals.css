@@ -56,8 +56,7 @@
   h1,
   h2,
   h3,
-  .display,
-  .brand {
+  .display {
     font-family: var(--font-display), sans-serif;
     letter-spacing: -0.035em;
     line-height: 1.1;
@@ -97,20 +96,19 @@
     min-height: 84px;
   }
   .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 1.68rem;
-    letter-spacing: -0.043em;
-    font-weight: 800;
+    --brand-teal: #007f74;
+    --brand-coral: #f75e29;
+    display: block;
+    width: 244px;
+    max-width: 100%;
+    height: auto;
   }
-  .brand .accent,
+  .dark .brand {
+    --brand-teal: #55e4cb;
+    --brand-coral: #ff7843;
+  }
   .sea {
     color: var(--sea);
-  }
-  .brand svg {
-    width: 44px;
-    height: auto;
   }
   .primary-nav {
     display: flex;
@@ -443,11 +441,7 @@
       min-height: 70px;
     }
     .brand {
-      font-size: 1.42rem;
-      gap: 6px;
-    }
-    .brand svg {
-      width: 36px;
+      width: min(210px, 58vw);
     }
   }
   @media (max-width: 640px) {
