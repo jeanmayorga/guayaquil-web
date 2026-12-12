@@ -1,7 +1,7 @@
 import { slugify } from "@/lib/utils";
 import type { Idea } from "./catalog";
 import { cinemaPoints } from "./locations";
-import { fullCinema, posterUrl, type SuperTicket } from "./cinema-links";
+import { chain, fullCinema, posterUrl, type SuperTicket } from "./cinema-links";
 import { z } from "zod";
 
 export const theatres: Record<string, string> = {
@@ -82,6 +82,7 @@ export const show = z.strictObject({
 });
 export type Showing = z.infer<typeof show> & {
   super?: SuperTicket;
+  sourceTitle?: string;
   poster?: string;
   previousPrice?: boolean;
 };
@@ -192,26 +193,54 @@ export function movieIdeas(shows: Showing[], now: string): Idea[] {
     }));
 }
 
+export type CinemaFilters = {
+  pelicula?: string;
+  sala?: string;
+  q?: string;
+  desde?: string;
+  cadena?: string;
+};
+export function selectedChain(value?: string) {
+  const name = typeof value === "string" ? value.toLowerCase() : "";
+  return name === "supercines" || name === "multicines" ? name : "";
+}
+export function matchingShows(
+  shows: Showing[],
+  now: string,
+  filters: CinemaFilters,
+) {
+  const title = typeof filters.pelicula === "string" ? filters.pelicula : "";
+  const query =
+    typeof filters.q === "string"
+      ? slugify(filters.q).split("-").filter(Boolean)
+      : [];
+  const sala = typeof filters.sala === "string" ? filters.sala : "";
+  const desde = typeof filters.desde === "string" ? filters.desde : "";
+  const cadena = selectedChain(filters.cadena);
+  // Buscar el título de cualquiera de las dos cadenas conserva todas las salas.
+  const aliases = new Map<string, string>();
+  if (!title && query.length)
+    for (const s of shows)
+      if (s.sourceTitle && upcoming(s, now))
+        aliases.set(s.title, s.sourceTitle);
+  return shows.filter((film) => {
+    if (!upcoming(film, now)) return false;
+    if (cadena && chain(film.cinema).toLowerCase() !== cadena) return false;
+    if ((sala && film.cinema !== sala) || film.time.slice(11, 16) < desde)
+      return false;
+    if (title) return film.title === title;
+    if (!query.length) return true;
+    const slug = slugify(film.title + " " + (aliases.get(film.title) ?? ""));
+    return query.every((word) => slug.includes(word));
+  });
+}
 export function cartelera(
   shows: Showing[],
   now: string,
-  filters: { pelicula?: string; sala?: string; q?: string; desde?: string },
+  filters: CinemaFilters,
 ) {
   const movies = new Map<string, Map<string, Showing[]>>();
-  const title = typeof filters.pelicula === "string" ? filters.pelicula : "";
-  const query =
-    typeof filters.q === "string" ? slugify(filters.q).split("-") : [];
-  const sala = typeof filters.sala === "string" ? filters.sala : "";
-  const desde = typeof filters.desde === "string" ? filters.desde : "";
-  for (const film of shows) {
-    if (!upcoming(film, now)) continue;
-    if ((sala && film.cinema !== sala) || film.time.slice(11, 16) < desde)
-      continue;
-    const slug = slugify(film.title);
-    if (
-      title ? film.title !== title : !query.every((word) => slug.includes(word))
-    )
-      continue;
+  for (const film of matchingShows(shows, now, filters)) {
     if (!movies.has(film.title)) movies.set(film.title, new Map());
     const groups = movies.get(film.title)!;
     const key = [film.cinema, film.format, film.room]

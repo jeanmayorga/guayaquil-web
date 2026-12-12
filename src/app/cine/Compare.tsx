@@ -18,7 +18,28 @@ export type Option = {
   special?: number;
   format: string;
   url: string;
+  vipUrl?: string;
+  screen?: number;
 };
+type Quote = { price: number; vip: number };
+function tariffLabel(s: Option, q?: Quote) {
+  if (q)
+    return [
+      q.price && (s.vipUrl ? "Estándar " : "") + amount(q.price),
+      q.vip && "VIP " + amount(q.vip),
+      "tu dato",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  if (s.price)
+    return amount(s.price) + (s.previous ? " · referencia anterior" : "");
+  if (s.vipUrl) return "Estándar y VIP";
+  if (chain(s.cinema) === "Supercines")
+    return s.format.includes("VIP") ? "" : "Estándar";
+  return s.special
+    ? "Especial " + amount(s.special) + " · confirma condiciones"
+    : "Consultar precio";
+}
 function amount(n: number) {
   return "$" + (n / 100).toFixed(2).replace(".", ",");
 }
@@ -38,15 +59,20 @@ export function Compare({
     [format, setFormat] = useState(""),
     [origin, setOrigin] = useState<Origin>();
   const [picked, pick] = useState(""),
-    [quotes, quote] = useState<Record<string, number>>({});
-  const filtered = rows
-    .filter(
-      (s) =>
-        s.time >= clock &&
-        (!filter || chain(s.cinema) === filter) &&
-        (!format || s.format === format),
-    )
-    .map((s) => (quotes[s.id] ? { ...s, price: quotes[s.id] } : s));
+    [quotes, quote] = useState<Record<string, Quote>>({});
+  const upcoming = rows.filter((s) => s.time >= clock);
+  const chains = new Set(upcoming.map((s) => chain(s.cinema)));
+  const available = upcoming.filter(
+    (s) => !filter || chain(s.cinema) === filter,
+  );
+  const filtered = available
+    .filter((s) => !format || s.format === format)
+    .map((s) => {
+      const q = quotes[s.id];
+      return q
+        ? { ...s, price: Math.min(q.price || Infinity, q.vip || Infinity) }
+        : s;
+    });
   const groups = [...Map.groupBy(filtered, (s) => s.cinema)]
     .map(([cinema, times]) => ({
       cinema,
@@ -65,17 +91,22 @@ export function Compare({
   const min = lowest(filtered);
   return (
     <div className="grid gap-3">
-      <div className="grid grid-cols-2 gap-2 text-sm">
-        <select
-          className="field-input"
-          value={filter}
-          aria-label="Cadena"
-          onChange={(e) => setFilter(e.target.value)}
-        >
-          <option value="">Ambas cadenas</option>
-          <option>Multicines</option>
-          <option>Supercines</option>
-        </select>
+      <div className="flex gap-2 text-sm">
+        {(chains.size > 1 || filter) && (
+          <select
+            className="field-input"
+            value={filter}
+            aria-label="Cadena"
+            onChange={(e) => {
+              setFilter(e.target.value);
+              setFormat("");
+            }}
+          >
+            <option value="">Ambas cadenas</option>
+            <option>Multicines</option>
+            <option>Supercines</option>
+          </select>
+        )}
         <select
           className="field-input"
           value={format}
@@ -83,7 +114,7 @@ export function Compare({
           onChange={(e) => setFormat(e.target.value)}
         >
           <option value="">Idioma y formato</option>
-          {[...new Set(rows.map((s) => s.format))].map((f) => (
+          {[...new Set(available.map((s) => s.format))].map((f) => (
             <option key={f}>{f}</option>
           ))}
         </select>
@@ -131,21 +162,7 @@ export function Compare({
         const label = active.time.slice(11, 16);
         const metrics = { "data-title": title, "data-cinema": name };
         const byFormat = Map.groupBy(times, (s) =>
-          [
-            s.format,
-            s.price
-              ? amount(s.price) +
-                (quotes[s.id]
-                  ? " · tu dato"
-                  : s.previous
-                    ? " · referencia anterior"
-                    : "")
-              : chain(cinema) === "Supercines"
-                ? "Precio al iniciar sesión"
-                : s.special
-                  ? "Especial " + amount(s.special) + " · confirma condiciones"
-                  : "Consultar precio",
-          ].join(" · "),
+          [s.format, tariffLabel(s, quotes[s.id])].filter(Boolean).join(" · "),
         );
         return (
           <article className="paper grid min-w-0 gap-3 p-4 sm:p-5" key={cinema}>
@@ -194,8 +211,21 @@ export function Compare({
               </div>
             ))}
             <div className="flex flex-wrap items-center gap-3 border-t pt-3 text-sm">
+              {chain(cinema) === "Supercines" && (
+                <p className="basis-full text-muted-foreground">
+                  {active.screen && "Sala " + active.screen + " · "}
+                  {active.vipUrl
+                    ? "Elige el tipo de entrada"
+                    : "Compra en Supercines"}
+                </p>
+              )}
               <a
                 className="pill"
+                aria-label={
+                  active.vipUrl
+                    ? "Comprar entrada estándar a las " + label
+                    : undefined
+                }
                 data-action="cine_buy"
                 {...metrics}
                 href={active.url}
@@ -203,8 +233,22 @@ export function Compare({
                 rel="noopener noreferrer"
               >
                 <Ticket size={16} />
-                Comprar entradas · {label}
+                {active.vipUrl ? "Estándar" : "Comprar entradas"} · {label}
               </a>
+              {active.vipUrl && (
+                <a
+                  className="pill bg-[#ffdb96] text-[#0b3441]"
+                  aria-label={"Comprar entrada VIP a las " + label}
+                  data-action="cine_buy"
+                  {...metrics}
+                  href={active.vipUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Ticket size={16} />
+                  VIP · {label}
+                </a>
+              )}
               <Link
                 prefetch={false}
                 data-action="cine_add"
@@ -235,26 +279,43 @@ export function Compare({
                   className="mt-2 flex flex-wrap gap-2"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    const n = Number(
-                      new FormData(e.currentTarget).get("price"),
-                    );
-                    quote({ ...quotes, [active.id]: Math.round(n * 100) });
+                    const form = new FormData(e.currentTarget);
+                    const price = Math.round(Number(form.get("price")) * 100);
+                    const vip = Math.round(Number(form.get("vip")) * 100);
+                    const next = { ...quotes };
+                    if (price || vip) next[active.id] = { price, vip };
+                    else delete next[active.id];
+                    quote(next);
                     setSort("precio");
                     pick(active.id);
                   }}
                 >
-                  <input
-                    aria-label="Precio por entrada en dólares"
-                    className="field-input !w-40"
-                    type="number"
-                    placeholder="USD por persona"
-                    name="price"
-                    min="0.01"
-                    max="100"
-                    step=".01"
-                    defaultValue={active.price ? active.price / 100 : ""}
-                  />
-                  <button className="chip">Comparar</button>
+                  {(["price", "vip"] as const).map((field) => {
+                    if (field === "vip" && !active.vipUrl) return null;
+                    const label =
+                      field === "vip"
+                        ? "VIP"
+                        : active.vipUrl
+                          ? "Estándar"
+                          : "Entrada";
+                    const cents = quotes[active.id]?.[field];
+                    return (
+                      <label key={field} className="grid gap-1">
+                        {label} (USD)
+                        <input
+                          className="field-input !w-32"
+                          type="number"
+                          placeholder="Por persona"
+                          name={field}
+                          min="0.01"
+                          max="100"
+                          step=".01"
+                          defaultValue={cents ? cents / 100 : ""}
+                        />
+                      </label>
+                    );
+                  })}
+                  <button className="chip self-end">Comparar</button>
                   <p className="basis-full text-muted-foreground">
                     Solo para esta función y mientras tengas abierta esta
                     página. Deja vacío para borrar.

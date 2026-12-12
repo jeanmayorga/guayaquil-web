@@ -36,6 +36,7 @@ const format = z.object({
 });
 const session = z.object({
   SessionId: z.int().positive(),
+  Room: z.int().positive().optional().catch(undefined),
   Time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   AvailableShowtime: z.literal(true),
   AvailableSold: z.literal(true),
@@ -65,22 +66,39 @@ export function superShows(input: unknown, id: number, day: string): Showing[] {
     for (const t of movie.Tecnologies) {
       const group = format.safeParse(t).data;
       if (!group) continue;
+      const description = [
+        group.Format,
+        group.Language,
+        ...(group.MovieFormats ?? []).map((f) => f.Name),
+      ].join(" ");
       for (const s of group.Schedules) {
         const row = session.safeParse(s).data;
         if (!row) continue;
-        // Una misma sala puede vender butacas estándar y VIP para la misma sesión.
+        // Se cuenta una sola función aunque se vendan dos tipos de butaca.
         const old = shows.get(row.SessionId);
-        if (old?.super?.category === "standard") continue;
+        const time = day + "T" + row.Time + ":00";
+        if (old?.super) {
+          if (
+            old.super.movieId === group.MovieId &&
+            old.super.key === movie.Id &&
+            old.time === time &&
+            old.format === description &&
+            old.super.screen === row.Room &&
+            old.super.category !== group.Category
+          ) {
+            old.super.category = "standard";
+            old.super.alsoVip = true;
+            old.room = undefined;
+          }
+          continue;
+        }
         shows.set(row.SessionId, {
           title: titles[group.MovieId] ?? movie.Title.toUpperCase(),
+          sourceTitle: movie.Title,
           cinema,
           poster: movie.Image,
-          time: day + "T" + row.Time + ":00",
-          format: [
-            group.Format,
-            group.Language,
-            ...(group.MovieFormats ?? []).map((f) => f.Name),
-          ].join(" "),
+          time,
+          format: description,
           room: group.Category === "vip" ? "VIP" : undefined,
           genre: movie.Genre,
           synopsis: movie.Synopsis?.replace(/\s+/g, " ").trim().slice(0, 250),
@@ -92,6 +110,7 @@ export function superShows(input: unknown, id: number, day: string): Showing[] {
             movieId: group.MovieId,
             sessionId: row.SessionId,
             category: group.Category,
+            screen: row.Room,
             key: movie.Id,
           },
         });

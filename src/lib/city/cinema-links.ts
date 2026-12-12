@@ -20,12 +20,23 @@ export type SuperTicket = {
   movieId: string;
   sessionId: number;
   category: "standard" | "vip";
+  alsoVip?: boolean;
+  screen?: number;
   key: string;
 };
 export const chain = (cinema: string) =>
   cinema.startsWith("Supercines ") ? "Supercines" : "Multicines";
 export const fullCinema = (name: string) =>
   chain(name) === "Supercines" ? name : "Multicines " + cinemaName(name);
+export function vipBookingUrl(film: {
+  title: string;
+  cinema: string;
+  time: string;
+  super?: SuperTicket;
+}) {
+  if (!film.super?.alsoVip) return;
+  return bookingUrl({ ...film, super: { ...film.super, category: "vip" } });
+}
 export function bookingUrl(film: {
   title: string;
   cinema: string;

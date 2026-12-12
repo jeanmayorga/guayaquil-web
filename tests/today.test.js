@@ -1,7 +1,8 @@
 import { test, expect } from "bun:test";
 import { superShows, combineShows } from "../src/lib/city/supercines";
 import { coverage } from "../src/lib/city/coverage";
-import { bookingUrl } from "../src/lib/city/cinema-links";
+import { bookingUrl, vipBookingUrl } from "../src/lib/city/cinema-links";
+import { matchingShows, showKey } from "../src/lib/city/cinema";
 import { directory } from "../src/lib/city/catalog";
 import { deals } from "../src/lib/city/dining";
 import { readPlan, combinations, nearNow, shift } from "../src/lib/city/today";
@@ -68,6 +69,81 @@ test("Supercines conserva la sesión y el formato vendible sin duplicar butacas 
     "login",
   );
   expect(combineShows([base], list, "2026-12-13")).toBeEmpty();
+});
+test("Supercines conserva las dos boleterías de una misma función en cualquier orden", () => {
+  const standard = { ...format, Schedules: [{ ...slot, Room: 12 }] };
+  const vip = { ...standard, Category: "vip" };
+  const read = (...Tecnologies) =>
+    superShows(
+      { ResponseType: "Data", Content: [{ ...movie, Tecnologies }] },
+      213,
+      day,
+    );
+  for (const groups of [
+    [standard, vip, vip],
+    [vip, standard, standard],
+  ]) {
+    const list = read(...groups);
+    expect(list).toHaveLength(1);
+    const [s] = list;
+    expect(s.super).toMatchObject({
+      category: "standard",
+      alsoVip: true,
+      screen: 12,
+    });
+    expect(showKey(s)).toBe(showKey(read(standard)[0]));
+    expect(bookingUrl(s)).toContain("/567/standard/");
+    expect(vipBookingUrl(s)).toBe(bookingUrl(read(vip)[0]));
+    expect(vipBookingUrl(s)).toContain("/567/vip/");
+  }
+  expect(read(vip)[0].room).toBe("VIP");
+  expect(vipBookingUrl(read(vip)[0])).toBeUndefined();
+  for (const other of [
+    { ...vip, MovieId: "HO00001235" },
+    { ...vip, Language: "Subtitulada" },
+    { ...vip, Schedules: [{ ...slot, Room: 12, AvailableSold: false }] },
+    { ...vip, Schedules: [{ ...slot, Room: 13 }] },
+    { ...vip, Schedules: [{ ...slot, Room: 12, Time: "13:30" }] },
+    { ...vip, Schedules: [{ ...slot, Room: 12, SessionId: 568 }] },
+  ]) {
+    expect(vipBookingUrl(read(standard, other)[0])).toBeUndefined();
+  }
+});
+test("la cartelera filtra por cadena, hora y complejo y encuentra el título de Supercines", () => {
+  const [supercine] = superShows(
+    {
+      ResponseType: "Data",
+      Content: [
+        {
+          ...movie,
+          Title: "Los Juegos: Amanecer en la cosecha",
+          Tecnologies: [{ ...format, MovieId: "HO00005477" }],
+        },
+      ],
+    },
+    213,
+    day,
+  );
+  const multi = {
+    cinema: "San Marino",
+    time: day + "T13:00:00",
+    title: "LOS JUEGOS DEL HAMBRE 6",
+    format: "2D ESP",
+    priceCents: 600,
+  };
+  const rows = combineShows([multi], [supercine], day);
+  const find = (filters) => matchingShows(rows, now, filters);
+  expect(find({ q: "Amanecer cosecha" })).toEqual(rows);
+  expect(
+    find({ cadena: "supercines", q: "hambre", sala: "Supercines Ceibos" }),
+  ).toEqual([supercine]);
+  expect(find({ cadena: "Supercines", desde: "12:01" })).toBeEmpty();
+  expect(find({ cadena: "multicines", pelicula: multi.title })).toEqual([
+    multi,
+  ]);
+  expect(find({ cadena: "multicines", sala: supercine.cinema })).toBeEmpty();
+  expect(find({ cadena: ["multicines", "supercines"] })).toEqual(rows);
+  expect(find({ cadena: "desconocida" })).toEqual(rows);
 });
 const point = sectors["San Marino"];
 const params = readPlan(
