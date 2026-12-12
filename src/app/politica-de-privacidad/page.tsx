@@ -64,6 +64,15 @@ export default function PoliticaDePrivacidadPage() {
             </li>
           </ul>
 
+          <h2>Conteos de uso del sitio</h2>
+          <p>
+            Guayaquil.app cuenta vistas y acciones por día y sección en las
+            páginas públicas. Estos totales internos no incluyen tu identidad,
+            textos de búsqueda, dirección IP ni coordenadas. Respetamos las
+            señales de privacidad del navegador Do Not Track y Global Privacy
+            Control para estos conteos. El servidor limita el exceso de
+            solicitudes con una huella temporal que cambia cada minuto.
+          </p>
           <h2>Cuentas de organizadores</h2>
           <p>
             Si decides <Link href="/publicar">publicar un evento</Link>, usamos

@@ -1,11 +1,34 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+import { actions, sectionFor } from "@/lib/city/metrics";
+
+function record(action: string) {
+  if (
+    !["www.guayaquil.app", "guayaquil.app"].includes(location.hostname) ||
+    navigator.doNotTrack === "1" ||
+    (navigator as Navigator & { globalPrivacyControl?: boolean })
+      .globalPrivacyControl
+  )
+    return;
+  const section = sectionFor(location.pathname);
+  if (!section) return;
+  void fetch("/api/metricas", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    referrerPolicy: "strict-origin",
+    credentials: "omit",
+    keepalive: true,
+    body: JSON.stringify({ section, action }),
+  }).catch(() => {});
+}
 
 export function track(
   event: string,
   props: Record<string, string | number> = {},
 ) {
+  if (Object.hasOwn(actions, event)) record(event);
   const client = window as Window & {
     gtag?: (command: string, event: string, props: object) => void;
   };
@@ -16,6 +39,19 @@ export function track(
 }
 
 export function Analytics() {
+  const pathname = usePathname();
+  const last = useRef("");
+  useEffect(() => {
+    function visible() {
+      if (document.visibilityState === "visible" && last.current !== pathname) {
+        last.current = pathname;
+        record("view");
+      }
+    }
+    visible();
+    document.addEventListener("visibilitychange", visible);
+    return () => document.removeEventListener("visibilitychange", visible);
+  }, [pathname]);
   useEffect(() => {
     function click(e: MouseEvent) {
       const action = (e.target as Element)?.closest<HTMLElement>(

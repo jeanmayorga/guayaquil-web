@@ -30,8 +30,18 @@ export function Access({ team = false }: { team?: boolean }) {
         email: String(form.get("email")).trim(),
         password: form.get("password"),
       });
+      const admin =
+        window.location.pathname === "/login" &&
+        new URLSearchParams(window.location.search).get("volver") ===
+          "administracion";
       window.location.replace(
-        result.confirm ? "/cuenta" : team ? "/tickets/revision" : "/publicar",
+        result.confirm
+          ? "/cuenta"
+          : team
+            ? "/tickets/revision"
+            : admin
+              ? "/administracion"
+              : "/publicar",
       );
     } catch (err) {
       setError((err as Error).message);

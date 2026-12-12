@@ -99,3 +99,11 @@ La dirección canónica es `https://www.guayaquil.app/sitemap.xml`. Se regenera 
 El campo de información recoge el crédito público del organizador y cada localidad puede incluir su propia fecha de venta (`validFrom`). La importación conserva la hora de Ecuador para Meet2Go y la zona explícita para Ticket Éxito y Smarticket. En `src/app/events/event-seo.ts` se mantienen los repartos corroborados por ficha. Al reutilizar un slug, revisar el reparto y el tipo de organizador. Las fichas de canje, las que carecen de tarifa confirmada y las reprogramadas sin nueva fecha omiten las ofertas. El archivo mantiene sus fichas accesibles, fuera del sitemap de próximos eventos.
 
 Probar con `bun test tests/seo.test.js` y verificar en las fichas que los créditos visibles coincidan con el JSON-LD. Las redirecciones permanentes en `next.config.mjs` requieren un destino equivalente confirmado. Las rutas inexistentes sin sustituto conservan el 404.
+
+### Administración y métricas del sitio
+
+Aplica `supabase/migrations/20261212194500_editor_metrics.sql` después de la migración de ciudad. La ruta `/administracion?seccion=metricas` requiere una cuenta editorial confirmada. Los contadores de revisión de tickets también requieren pertenecer a `ticket_team`. La consulta es privada y no se guarda en caché.
+
+En producción, `/api/metricas` acumula las vistas y acciones admitidas por `src/lib/city/metrics.ts` en el día local de Guayaquil. Los filtros y el CSV cubren hasta 28 días. Un clic hacia una boletería indica una salida del sitio. Los conteos no identifican visitantes únicos ni confirman compras.
+
+Los informes de Google son opcionales y estáticos. Para actualizarlos, valida el nuevo corte con el tipo `GoogleReport` y actualiza solo la columna `google` de la fila única de `agenda_private.site_reports` desde una sesión administrativa. Cada par diario de Search Console contiene los clics y las impresiones en orden cronológico desde la fecha inicial inclusive. Mantén los datos privados fuera del repositorio y conserva la fecha de inicio de los contadores propios. Con `google` en `null` solo se muestran los datos internos.

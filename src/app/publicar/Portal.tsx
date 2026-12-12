@@ -147,7 +147,7 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
               Mis negocios y publicidad
             </Link>
             <Link href="/administracion" className="link-more text-sm">
-              Equipo
+              Administración
             </Link>
             <button
               className="link-more text-sm"
