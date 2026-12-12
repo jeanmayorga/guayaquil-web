@@ -1,6 +1,7 @@
 import { isMatch } from "../futbol/clubs";
 import { normalizeTicket } from "./sessions";
 import { safeCover, safeEvent } from "./sanitize";
+import { organizerFor } from "./event-seo";
 import { supabase } from "@/lib/supabase";
 import { localNow, period } from "./calendar";
 import type { AlertEvent, EventType, EventCard } from "./types";
@@ -84,6 +85,19 @@ async function allPages<T>(fields: string, now = localNow()) {
 }
 
 export const upcomingIndex = () => allPages<EventIndex>("slug");
+// La boletería no siempre es quien organiza. No enviar la información
+// completa del proveedor en cada tarjeta de la agenda.
+export async function upcomingOrganizers() {
+  const rows = await allPages<Parameters<typeof organizerFor>[0]>(
+    "slug,organizer,url,information",
+  );
+  return Object.fromEntries(
+    rows.flatMap((row) => {
+      const name = organizerFor(row)?.name;
+      return name ? [[row.slug, name]] : [];
+    }),
+  );
+}
 export async function readUpcomingCards(now = localNow()) {
   return (await allPages<CardRow>(cardFields, now)).map(toCard);
 }

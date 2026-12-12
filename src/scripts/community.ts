@@ -60,7 +60,7 @@ const rows = entries
       cover_image: run
         ? "/carrera.svg"
         : slug.includes("arbol")
-          ? "/encendido.svg"
+          ? "/encendido-navidad.webp"
           : "/desfile.svg",
       start_at,
       end_at: start_at,

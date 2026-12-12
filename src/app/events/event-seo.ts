@@ -85,7 +85,9 @@ function plainText(value: string | null) {
     .trim();
 }
 
-function organizerFor(event: EventType) {
+export function organizerFor(
+  event: Pick<EventType, "organizer" | "slug" | "url" | "information">,
+) {
   if (event.organizer)
     return { "@type": "Organization", name: event.organizer };
   if (

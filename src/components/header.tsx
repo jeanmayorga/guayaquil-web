@@ -20,6 +20,7 @@ const nav = [
 
 export function Header() {
   const path = usePathname();
+  const eventDetail = /^\/events\/[^/]+\/?$/.test(path);
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const links = useRef<HTMLElement>(null);
@@ -116,13 +117,19 @@ export function Header() {
           </Link>
           <Link
             href="/publicar"
-            className="pill max-sm:size-10 max-sm:min-h-10 max-sm:p-0"
+            className={
+              "pill max-sm:size-10 max-sm:min-h-10 max-sm:p-0" +
+              (eventDetail
+                ? " border bg-card text-foreground hover:border-[var(--sea)]"
+                : "")
+            }
             title="Publicar mi evento"
             onClick={() => setOpen(false)}
           >
             <Plus size={17} strokeWidth={2.5} aria-hidden />
             <span className="max-sm:sr-only">
-              Publicar<span className="lg:max-[1160px]:sr-only"> mi evento</span>
+              Publicar
+              <span className="lg:max-[1160px]:sr-only"> mi evento</span>
             </span>
           </Link>
           <button
