@@ -1,3 +1,4 @@
+import { saleStart, withOrganizer } from "../lib/event-source";
 import { load, type CheerioAPI } from "cheerio";
 import { format } from "date-fns";
 import { TZDate } from "@date-fns/tz";
@@ -42,6 +43,7 @@ function row(
   tickets: Offer[],
   status: SaleStatus,
   description = "",
+  organizer?: string,
 ): Row {
   if (!name || !location || !cover || !(end >= start))
     throw Error("Ficha incompleta de " + provider);
@@ -66,7 +68,7 @@ function row(
     end_time: end_at.slice(11),
     last_updated: new Date().toISOString(),
     description: description ? clean(description) : null,
-    information: null,
+    information: withOrganizer(null, organizer),
   };
 }
 
@@ -76,11 +78,13 @@ const ldSchema = z.object({
   endDate: z.string().optional(),
   image: z.string(),
   eventStatus: z.string().optional(),
+  organizer: z.object({ name: z.string() }).optional().catch(undefined),
   location: z.object({ address: z.object({ addressLocality: z.string() }) }),
   offers: z
     .object({
       lowPrice: z.coerce.number().optional(),
       highPrice: z.coerce.number().optional(),
+      validFrom: z.unknown().optional(),
       availability: z.string().optional(),
     })
     .optional(),
@@ -136,8 +140,11 @@ export function ticketplusDetail(
           price,
           description: "",
           name: i ? "Precio máximo" : "Desde",
+          validFrom: saleStart(event.offers?.validFrom),
         })),
     state,
+    "",
+    event.organizer?.name,
   );
 }
 
@@ -246,6 +253,8 @@ function buenPlan(url: string, $: CheerioAPI) {
           ]
         : [],
     postponed.test(info) ? "postponed" : "unknown",
+    "",
+    info.match(/Organizado por\s*(.{1,120}?)\s*Detalles del evento/i)?.[1],
   );
 }
 

@@ -51,10 +51,18 @@ Las acciones de la interfaz usan `plan_save`, `plan_remove`, `saved_open`, `agen
 
 ## Rendimiento de la agenda
 
-- Next.js genera la portada y las páginas de eventos con una vigencia de cinco minutos. La lista de tarjetas públicas usa la etiqueta `agenda-cards-v1` y se invalida tras cada sincronización con resultados. El sitemap solo solicita identificadores y fechas de actualización. Las alertas leen la base directamente.
+- Next.js genera la portada y las páginas de eventos con una vigencia de cinco minutos. La lista de tarjetas públicas usa la etiqueta `agenda-cards-v1` y se invalida tras cada sincronización con resultados. El sitemap solo solicita los identificadores de las fichas vigentes. Las alertas leen la base directamente.
 - `GET /api/events?tab=past&page=1&limit=12&view=cards` devuelve las tarjetas del archivo. Sin `view` conserva la respuesta completa. Vercel conserva el archivo público sin búsqueda durante cinco minutos y puede servir la versión previa hasta un minuto mientras lo actualiza. Las consultas con texto y las de próximos eventos no usan esta caché compartida.
 - Para verificar la caché, hacer dos lecturas GET de la misma página del archivo y revisar `x-vercel-cache` y `age`. Probar también con `query` y confirmar `Cache-Control: private, no-store`. Vercel consume la cabecera específica de la CDN antes de enviar la respuesta al visitante.
 - La negociación de imágenes ofrece AVIF y WebP según el navegador. Comparar el mismo ancho, calidad y URL con ambas cabeceras Accept. Separar el tiempo de la primera transformación de las lecturas desde caché. Las imágenes vectoriales conservan su formato.
 - Los accesos secundarios de portada, cabecera y pie se preparan al recibir el foco o el puntero. La ruta principal de la agenda mantiene la precarga automática desde el inicio.
 
 En producción, el evento de GA4 `web_vital` recoge `metric_name` (LCP, INP, CLS, FCP o TTFB), `metric_value`, `metric_unit`, `metric_rating` y `navigation_type`. CLS se expresa como puntuación y las demás medidas en milisegundos. La URL del evento excluye filtros y fragmentos. Para verificarlo localmente, compilar con `VERCEL_ENV=production bun run build`, ejecutar `bun run start` e inspeccionar la cola `dataLayer` tras interactuar y cambiar de pestaña. En GA4 se puede comprobar el evento en Tiempo real y registrar los parámetros como definiciones personalizadas para informes. Para interpretar el rendimiento real, comparar el percentil 75 por métrica, dispositivo y página usando datos de visitantes.
+
+## Rastreo de la agenda
+
+La dirección canónica es `https://www.guayaquil.app/sitemap.xml`. Se regenera cada cinco minutos y tras la sincronización. Se omite `lastmod` porque la base registra la hora de consulta de la fuente, que puede seguir mostrando el mismo contenido. Verificar la lectura en la propiedad de dominio de Search Console después de cambios importantes.
+
+El campo de información recoge el crédito público del organizador y cada localidad puede incluir su propia fecha de venta (`validFrom`). La importación conserva la hora de Ecuador para Meet2Go y la zona explícita para Ticket Éxito y Smarticket. En `src/app/events/event-seo.ts` se mantienen los repartos corroborados por ficha. Al reutilizar un slug, revisar el reparto y el tipo de organizador. Las fichas de canje, las que carecen de tarifa confirmada y las reprogramadas sin nueva fecha omiten las ofertas. El archivo mantiene sus fichas accesibles, fuera del sitemap de próximos eventos.
+
+Probar con `bun test tests/seo.test.js` y verificar en las fichas que los créditos visibles coincidan con el JSON-LD. Las redirecciones permanentes en `next.config.mjs` requieren un destino equivalente confirmado. Las rutas inexistentes sin sustituto conservan el 404.

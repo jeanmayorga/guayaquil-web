@@ -31,6 +31,7 @@ export interface EventType {
         name?: string;
         description: string;
         price: number;
+        validFrom?: string;
         charges?: string;
         soldOut?: boolean;
         session?: string;

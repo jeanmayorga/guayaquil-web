@@ -19,7 +19,7 @@ export const eventFields =
   ",source_id,url,start_date,start_time,end_date,end_time,last_updated,description,information,visible_until";
 
 type CardRow = Omit<EventCard, "tickets"> & Pick<EventType, "tickets">;
-type EventIndex = Pick<EventType, "slug" | "last_updated">;
+type EventIndex = Pick<EventType, "slug">;
 
 async function pageOf<T>(
   fields: string,
@@ -82,7 +82,7 @@ async function allPages<T>(fields: string, now = localNow()) {
   }
 }
 
-export const upcomingIndex = () => allPages<EventIndex>("slug,last_updated");
+export const upcomingIndex = () => allPages<EventIndex>("slug");
 export async function readUpcomingCards(now = localNow()) {
   return (await allPages<CardRow>(cardFields, now)).map(toCard);
 }

@@ -4,6 +4,22 @@ const nextConfig = {
   turbopack: {
     root: import.meta.dirname,
   },
+  // Solo rutas antiguas con una ficha o un recurso equivalente comprobado.
+  async redirects() {
+    return [
+      {
+        source: "/eventos/november-fest",
+        destination: "/events/ts-november-fest-santana-garden-guayaquil-2026",
+        permanent: true,
+      },
+      {
+        source: "/eventos/la-reina-del-flow-daule",
+        destination: "/events/ts-la-reina-del-flow-daule-2026",
+        permanent: true,
+      },
+      { source: "/favicon.ico", destination: "/icon.svg", permanent: true },
+    ];
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [

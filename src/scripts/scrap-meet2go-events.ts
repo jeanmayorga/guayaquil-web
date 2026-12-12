@@ -1,3 +1,4 @@
+import { saleStart, withOrganizer } from "../lib/event-source";
 import { pathToFileURL } from "node:url";
 import { writer } from "./writer";
 
@@ -6,6 +7,7 @@ interface Response {
     slug: string;
     name: string;
     cover_image: string;
+    organizer?: { name?: string } | null;
     start_date: string;
     end_date: string;
     start_time: string;
@@ -19,6 +21,7 @@ interface Response {
       address: string; //
     };
     tickets: {
+      start_selling_date?: string | null;
       sale_price: number;
       sale_price_name: string;
       name: string | undefined;
@@ -38,7 +41,7 @@ async function getEventsFromCity(
 
   const queryParams = new URLSearchParams({
     fields:
-      "slug,name,cover_image,start_date,end_date,start_time,end_time,venue.name,venue.city,venue.address,description,information,important_information,tickets.sale_price,tickets.sale_price_name,tickets.description,tickets.name",
+      "slug,name,cover_image,start_date,end_date,start_time,end_time,venue.name,venue.city,venue.address,description,information,important_information,tickets.sale_price,tickets.sale_price_name,tickets.description,tickets.name,tickets.start_selling_date,organizer.name",
     limit: "50",
     sort: "start_date,slug",
     page: String(page),
@@ -74,7 +77,7 @@ async function getEventsFromCity(
   return response.data;
 }
 
-export default async function main(dry = false) {
+export async function collectMeet2Go() {
   const signal = AbortSignal.timeout(80000);
   const events: Response["data"] = [];
   const seen = new Set<string>();
@@ -104,6 +107,7 @@ export default async function main(dry = false) {
       return {
         title: ticket.sale_price_name,
         price: ticket.sale_price,
+        validFrom: saleStart(ticket.start_selling_date, true),
         name: ticket.name,
         description: ticket.description,
       };
@@ -122,7 +126,12 @@ export default async function main(dry = false) {
       end_at: `${m2gEvent.end_date} ${m2gEvent.end_time}`,
       location_name: `${m2gEvent.venue.address}, ${m2gEvent.venue.name}, ${m2gEvent.venue.city}`,
       description: m2gEvent.description,
-      information: `${m2gEvent.information ? `${m2gEvent.information}\n` : ""}${m2gEvent.important_information}`,
+      information: withOrganizer(
+        [m2gEvent.information, m2gEvent.important_information]
+          .filter(Boolean)
+          .join("\n") || null,
+        m2gEvent.organizer?.name,
+      ),
       tickets,
       last_updated: new Date().toISOString(),
     };
@@ -130,6 +139,11 @@ export default async function main(dry = false) {
 
   if (!mapped.length) throw new Error("Meet2Go no devolvió eventos");
 
+  return mapped;
+}
+
+export default async function main(dry = false) {
+  const mapped = await collectMeet2Go();
   if (dry) return mapped.length;
   const data = await writer.from("events").upsert(mapped, {
     ignoreDuplicates: false,
@@ -141,7 +155,7 @@ export default async function main(dry = false) {
     throw data.error;
   }
 
-  console.log(`meet2go: scrap ${events.length} upsert ${data.count}`);
+  console.log(`meet2go: scrap ${mapped.length} upsert ${data.count}`);
 
   return mapped.length;
 }

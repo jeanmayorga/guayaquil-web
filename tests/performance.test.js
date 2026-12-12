@@ -88,9 +88,7 @@ test("las vistas reducidas mantienen sesiones, condiciones, preventas y enlaces 
     restricted: true,
   });
   expect(cards[0].cover_image).toBe("");
-  expect(await upcomingIndex()).toEqual([
-    { slug: row.slug, last_updated: row.last_updated },
-  ]);
+  expect(await upcomingIndex()).toEqual([{ slug: row.slug }]);
   expect(snapshot(await alertEvents())).toEqual(snapshot([full]));
   for (const fields of projections) {
     expect(fields).not.toContain("description");

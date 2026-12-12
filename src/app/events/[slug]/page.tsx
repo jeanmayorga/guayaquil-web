@@ -10,7 +10,8 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { format } from "date-fns";
 import { es } from "date-fns/locale/es";
-import { saleLabel, ticketAvailability } from "../sales";
+import { saleLabel } from "../sales";
+import { eventDescription, eventSchema } from "../event-seo";
 import { BackLink, PlanActions } from "../components/PlanActions";
 import { practicalLine, practical } from "../editorial";
 import { sessionLabel, sessions } from "../sessions";
@@ -21,13 +22,7 @@ import Link from "next/link";
 import { Cards } from "../components/EventItem";
 import { Poster } from "../components/Poster";
 import { CountdownText } from "../components/CountdownText";
-import {
-  classify,
-  categories,
-  priceLabel,
-  providers,
-  locationOf,
-} from "../discover";
+import { classify, categories, priceLabel, providers } from "../discover";
 import { upcomingCards } from "../listing";
 import { cardData, upcomingIndex } from "../actions";
 
@@ -51,12 +46,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     return notFound();
   }
 
-  const description =
-    (event.description || "")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 200) || `${event.name} en Guayaquil.`;
+  const description = eventDescription(event).slice(0, 200);
   const url = `https://www.guayaquil.app/events/${event.slug}`;
 
   return {
@@ -141,60 +131,7 @@ export default async function Page(props: Props) {
     (startAt || "").slice(0, 10) !== (endAt || "").slice(0, 10);
 
   const url = `https://www.guayaquil.app/events/${event.slug}`;
-  const eventLd = {
-    "@context": "https://schema.org",
-    "@type": "Event",
-    name: event.name,
-    startDate: postponed ? undefined : startAt + "-05:00",
-    endDate:
-      postponed || times.length || endAt === startAt
-        ? undefined
-        : endAt + "-05:00",
-    eventStatus:
-      event.sale_status === "postponed"
-        ? "https://schema.org/EventPostponed"
-        : "https://schema.org/EventScheduled",
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    url,
-    image: event.cover_image
-      ? [new URL(event.cover_image, url).href]
-      : undefined,
-    description: (event.description || "")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim(),
-    location: event.location_name
-      ? {
-          "@type": "Place",
-          name: event.location_name,
-          address: {
-            "@type": "PostalAddress",
-            streetAddress: event.location_name,
-            addressLocality: locationOf(event),
-            addressCountry: "EC",
-          },
-        }
-      : undefined,
-    offers:
-      event.url &&
-      !ended &&
-      event.sale_status !== "exchange" &&
-      event.sale_status !== "postponed" &&
-      event.tickets?.length
-        ? event.tickets
-            .filter((t) => !t.restricted && (!t.session || t.session >= now))
-            .map((t) => ({
-              "@type": "Offer",
-              name:
-                (t.name || t.title) +
-                (t.session ? " · " + sessionLabel(t.session) : ""),
-              price: t.price,
-              priceCurrency: "USD",
-              url: event.url,
-              availability: ticketAvailability(event.sale_status, t.soldOut),
-            }))
-        : undefined,
-  };
+  const eventLd = eventSchema(event, now);
   const breadcrumbLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -264,7 +201,15 @@ export default async function Page(props: Props) {
             <div className="flex gap-3">
               <CalendarIcon className="sea shrink-0" size={21} />
               {postponed ? (
-                <p>Nueva fecha por confirmar</p>
+                <div>
+                  <p>Nueva fecha por confirmar</p>
+                  <p className="text-sm text-muted-foreground">
+                    Fecha original ·{" "}
+                    {format(eventDate(event.start_at), "d MMM yyyy, HH:mm", {
+                      locale: es,
+                    })}
+                  </p>
+                </div>
               ) : times.length ? (
                 <p>
                   {ended
@@ -354,15 +299,30 @@ export default async function Page(props: Props) {
         </div>
         <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1.12fr_1fr] lg:gap-12">
           <div className="space-y-9">
-            {event.description && (
-              <section>
-                <h2 className="mb-4 text-3xl">Sobre el evento</h2>
+            <section>
+              <h2 className="mb-4 text-3xl">Sobre el evento</h2>
+              {event.description?.replace(/<[^>]+>/g, "").trim() ? (
                 <div
                   className="break-words leading-relaxed text-muted-foreground [&_p]:mb-3"
                   dangerouslySetInnerHTML={{ __html: event.description }}
                 />
-              </section>
-            )}
+              ) : (
+                <p className="break-words leading-relaxed text-muted-foreground">
+                  {eventLd.description}
+                </p>
+              )}
+              {eventLd.performer && (
+                <p className="mt-3 break-words">
+                  <strong>En escena</strong> ·{" "}
+                  {eventLd.performer.map((p) => p.name).join(", ")}
+                </p>
+              )}
+              {eventLd.organizer && (
+                <p className="mt-2 break-words">
+                  <strong>Organiza</strong> · {eventLd.organizer.name}
+                </p>
+              )}
+            </section>
             {canBuy && event.tickets && event.tickets.length > 0 && (
               <section className="google-auto-adsense-exclude">
                 <h2 className="mb-3 text-3xl">Entradas</h2>

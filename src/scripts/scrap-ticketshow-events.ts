@@ -1,3 +1,4 @@
+import { withOrganizer } from "../lib/event-source";
 import { format } from "date-fns";
 import { pathToFileURL } from "node:url";
 import { TZDate } from "@date-fns/tz";
@@ -39,6 +40,7 @@ const listing = identity.extend({
 });
 const detail = identity.extend({
   infotextoplano: text,
+  organizador: z.unknown().optional(),
   localidad: z
     .array(
       z.object({
@@ -183,7 +185,7 @@ async function mapShow(
     location_name: [show.lugar, show.ciudad].filter(Boolean).join(", "),
     last_updated: new Date().toISOString(),
     description: show.description,
-    information:
+    information: withOrganizer(
       info.infotextoplano
         .split(/\r?\n/)
         .map((s) => s.trim())
@@ -193,6 +195,8 @@ async function mapShow(
             /años|menores|puertas|parqueo|accesibilidad/i.test(s),
         )
         .join("\n") || null,
+      info.organizador,
+    ),
   };
 }
 
