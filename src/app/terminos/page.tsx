@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "6 de julio de 2026";
+const UPDATED = "11 de diciembre de 2026";
 
 export default function TerminosPage() {
   return (
@@ -46,10 +46,9 @@ export default function TerminosPage() {
           <p>
             Procuramos que la información de los eventos (fechas, horarios,
             lugares y precios) sea correcta y esté actualizada, pero puede
-            cambiar sin previo aviso por decisión de los organizadores.
-            Guayaquil.app no organiza los eventos ni vende entradas: solo enlaza
-            a los sitios oficiales de los organizadores o boleterías. Te
-            recomendamos{" "}
+            cambiar sin previo aviso por decisión de los organizadores. Las
+            fichas de la agenda incluyen enlaces a las páginas de los
+            organizadores o boleterías. Te recomendamos{" "}
             <strong className="text-foreground">
               confirmar siempre los detalles y comprar tus entradas directamente
               en la fuente oficial
@@ -59,11 +58,21 @@ export default function TerminosPage() {
 
           <h2>Compra de entradas</h2>
           <p>
-            Cualquier compra de entradas se realiza en los sitios de terceros a
-            los que enlazamos, bajo sus propios términos y condiciones.
-            Guayaquil.app no participa en esas transacciones ni es responsable
-            de ellas, de su disponibilidad, precios, cargos o políticas de
-            reembolso.
+            Las compras en boleterías externas se rigen por los términos y
+            condiciones de cada proveedor. Guayaquil.app no participa en esas
+            transacciones ni es responsable de ellas, de su disponibilidad,
+            precios, cargos o políticas de reembolso.
+          </p>
+
+          <h2>Tickets de particulares</h2>
+          <p>
+            En <Link href="/tickets">Tickets</Link> puedes ofrecer entradas
+            propias que la boletería permita transferir. El equipo revisa cada
+            solicitud antes de publicarla, recibe las consultas y coordina el
+            contacto por WhatsApp. Una consulta no reserva entradas. La revisión
+            no garantiza la autenticidad ni el acceso al evento. Comprueba la
+            transferencia con la boletería antes de pagar. Guayaquil.app no
+            procesa pagos.
           </p>
 
           <h2>Propiedad intelectual</h2>

@@ -323,7 +323,7 @@ export default async function Page(props: Props) {
                     : priceLabel(event)}
               </p>
               {!ended && event.sale_status === "sold_out" && (
-                <p>No hay entradas disponibles.</p>
+                <p>Entradas agotadas en la boletería oficial.</p>
               )}
               {!ended &&
                 !postponed &&

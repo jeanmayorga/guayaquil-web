@@ -10,6 +10,7 @@ import {
   MessageCircle,
   Download,
 } from "lucide-react";
+import { ticketTimes } from "@/lib/tickets/catalog";
 import { track } from "@/components/analytics";
 import { eventDate } from "../calendar";
 import { isMatch } from "../../futbol/clubs";
@@ -190,6 +191,29 @@ export function PlanActions({
             <Download size={17} />
             Apple / Outlook (.ics)
           </button>
+        </div>
+      )}
+      {!ended && ticketTimes(event, now).includes(time) && (
+        <div className="flex flex-wrap gap-x-5 gap-y-2 border-t pt-4">
+          <Link
+            href={"/tickets?evento=" + encodeURIComponent(event.slug)}
+            className="link-more"
+            prefetch={false}
+          >
+            Tickets de particulares
+          </Link>
+          <Link
+            href={
+              "/tickets/vender?evento=" +
+              encodeURIComponent(event.slug) +
+              "&funcion=" +
+              encodeURIComponent(time)
+            }
+            className="link-more"
+            prefetch={false}
+          >
+            Vender mis tickets
+          </Link>
         </div>
       )}
       <p className="break-all text-sm" role="status">

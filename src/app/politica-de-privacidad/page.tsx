@@ -79,6 +79,16 @@ export default function PoliticaDePrivacidadPage() {
             Para pedir la eliminación de tu cuenta, usa la página de{" "}
             <Link href="/contacto">contacto</Link>.
           </p>
+          <h2 id="tickets">Venta y consulta de tickets</h2>
+          <p>
+            Cuando ofreces tickets o consultas un anuncio, guardamos en Supabase
+            tu nombre, WhatsApp y los datos de la solicitud. El equipo
+            autorizado usa estos datos para revisar anuncios y coordinar la
+            venta. Solo publicamos el evento, la función, la localidad, la
+            cantidad y el precio tras aprobar el anuncio. Para actualizar o
+            retirar una solicitud, <Link href="/contacto">escríbenos</Link> con
+            tu referencia.
+          </p>
           <h2>Mis planes, avisos y ubicación</h2>
           <p>
             Los favoritos se guardan en este navegador. Si activas los avisos

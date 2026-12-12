@@ -11,6 +11,8 @@ const columns = [
       ["/planes/gratis", "Planes gratis"],
       ["/planes/conciertos", "Conciertos"],
       ["/futbol", "Fútbol"],
+      ["/tickets", "Tickets en venta"],
+      ["/tickets/vender", "Vender mis tickets"],
     ],
   },
   {

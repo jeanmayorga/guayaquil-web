@@ -12,8 +12,8 @@ import {
 } from "lucide-react";
 import { request } from "./client";
 
-export function Access() {
-  const register = usePathname() !== "/login";
+export function Access({ team = false }: { team?: boolean }) {
+  const register = usePathname() !== "/login" && !team;
   const [visible, setVisible] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -30,7 +30,7 @@ export function Access() {
         email: String(form.get("email")).trim(),
         password: form.get("password"),
       });
-      window.location.replace("/publicar");
+      window.location.replace(team ? "/tickets/revision" : "/publicar");
     } catch (err) {
       setError((err as Error).message);
       setPending(false);
@@ -43,12 +43,16 @@ export function Access() {
         <div className="relative isolate flex flex-col overflow-hidden bg-[#ffe8b7] text-[#0b303c]">
           <div className="px-6 pt-7 sm:px-10 sm:pt-10 lg:px-14 lg:pt-14">
             <p className="eyebrow !text-[#075851]">
-              <CalendarPlus size={17} /> Para organizadores
+              <CalendarPlus size={17} />{" "}
+              {team ? "Equipo de Guayaquil.app" : "Para organizadores"}
             </p>
-            <h1 className="page-title mt-4">Publica tu evento</h1>
+            <h1 className="page-title mt-4">
+              {team ? "Revisión de tickets" : "Publica tu evento"}
+            </h1>
             <p className="mt-4 max-w-sm text-pretty leading-relaxed md:text-lg">
-              Suma tu plan a la agenda de Guayaquil. Puedes guardar un borrador,
-              agregar fotos y cambiar los detalles cuando quieras.
+              {team
+                ? "Acceso privado para revisar anuncios y coordinar las consultas de compra."
+                : "Suma tu plan a la agenda de Guayaquil. Puedes guardar un borrador, agregar fotos y cambiar los detalles cuando quieras."}
             </p>
           </div>
           <div className="relative mt-3 aspect-[3.2] w-full flex-1 max-md:max-h-36 md:aspect-[2.16]">
@@ -64,23 +68,25 @@ export function Access() {
         </div>
         <div className="flex min-w-0 flex-col justify-center p-6 sm:p-10 lg:p-16">
           <form method="post" onSubmit={enter}>
-            <h2 className="text-3xl font-extrabold">
+            <h2 className="mb-2 text-3xl font-extrabold">
               {register ? "Crea tu cuenta" : "Inicia sesión"}
             </h2>
-            <p className="mb-6 mt-2 text-muted-foreground">
-              {register ? "¿Ya tienes cuenta?" : "¿Primera vez aquí?"}{" "}
-              <Link
-                href={register ? "/login" : "/publicar"}
-                scroll={false}
-                replace
-                className="sea font-bold underline underline-offset-4"
-                onNavigate={(event) => {
-                  if (pending) event.preventDefault();
-                }}
-              >
-                {register ? "Iniciar sesión" : "Crear cuenta"}
-              </Link>
-            </p>
+            {!team && (
+              <p className="mb-6 mt-2 text-muted-foreground">
+                {register ? "¿Ya tienes cuenta?" : "¿Primera vez aquí?"}{" "}
+                <Link
+                  href={register ? "/login" : "/publicar"}
+                  scroll={false}
+                  replace
+                  className="sea font-bold underline underline-offset-4"
+                  onNavigate={(event) => {
+                    if (pending) event.preventDefault();
+                  }}
+                >
+                  {register ? "Iniciar sesión" : "Crear cuenta"}
+                </Link>
+              </p>
+            )}
             <label className="block text-sm font-bold" htmlFor="email">
               Correo electrónico
             </label>
@@ -176,10 +182,12 @@ export function Access() {
         </div>
       </div>
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        ¿Necesitas ayuda para publicar?{" "}
+        {team
+          ? "¿Necesitas ayuda con el acceso?"
+          : "¿Necesitas ayuda para publicar?"}{" "}
         <Link
           className="sea font-bold hover:underline"
-          href="/contacto#publicar"
+          href={team ? "/contacto" : "/contacto#publicar"}
         >
           Escríbenos
         </Link>

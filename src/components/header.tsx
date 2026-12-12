@@ -13,6 +13,7 @@ const nav = [
   ["/", "Inicio"],
   ["/events", "Eventos"],
   ["/futbol", "Fútbol"],
+  ["/tickets", "Tickets"],
   ["/mis-planes", "Mis planes"],
   ["/sobre-guayaquil", "Guía de la ciudad"],
 ];
@@ -121,7 +122,7 @@ export function Header() {
           >
             <Plus size={17} strokeWidth={2.5} aria-hidden />
             <span className="max-sm:sr-only">
-              Publicar<span className="lg:max-[1100px]:sr-only"> mi evento</span>
+              Publicar<span className="lg:max-[1160px]:sr-only"> mi evento</span>
             </span>
           </Link>
           <button

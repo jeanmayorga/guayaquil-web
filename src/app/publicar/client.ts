@@ -7,8 +7,16 @@ export async function request<T>(
   data?: object,
   method = data ? "POST" : "GET",
 ): Promise<T> {
+  return requestApi<T>("/api/organizador" + path, data, method);
+}
+
+export async function requestApi<T>(
+  url: string,
+  data?: object,
+  method = data ? "POST" : "GET",
+): Promise<T> {
   const file = data instanceof File;
-  const response = await fetch("/api/organizador" + path, {
+  const response = await fetch(url, {
     method,
     body: file ? data : data ? JSON.stringify(data) : undefined,
     headers: data && !file ? { "Content-Type": "application/json" } : {},

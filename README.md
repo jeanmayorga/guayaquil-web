@@ -21,6 +21,24 @@ El borrador vive en `agenda_private.organizer_events`. Publicar inserta o actual
 
 Para probar el aislamiento usa `tests/organizers.sql` exclusivamente sobre una copia de prueba con el esquema instalado. El ensayo crea dos identidades y revierte la transacción al terminar. Comprueba en dos navegadores que al publicar, editar y retirar cambian la lista, la ficha, el sitemap y las fotos, y que el segundo usuario solo ve su propio panel.
 
+## Tickets de particulares
+
+En `/tickets/vender` puedes enviar un anuncio sin crear una cuenta. El formulario toma las funciones futuras de la agenda, admite entre 1 y 20 tickets y guarda el precio unitario en centavos de dólar. El nombre y el celular de Ecuador quedan en la bandeja privada del equipo. El formulario no admite fotos, archivos ni códigos QR. Una solicitud de venta queda pendiente hasta que el equipo la apruebe.
+
+Para habilitar la sección aplica `supabase/migrations/20261212050000_ticket_market.sql` después de la migración de organizadores. Se reutilizan Supabase Auth, el token de escritura y la clave pública de la agenda. En una sesión administrativa concede acceso con el UUID de una cuenta del equipo cuya identidad hayas comprobado. El registro actual no verifica la titularidad del correo. Reemplaza el parámetro por el UUID correspondiente.
+
+```sql
+insert into agenda_private.ticket_team(user_id) values ($1::uuid);
+```
+
+Para revocar ese acceso ejecuta `delete from agenda_private.ticket_team where user_id = $1::uuid`. La bandeja comprueba el permiso en cada petición.
+
+1. Entra a `/tickets/revision` con la cuenta autorizada. En **Por revisar**, contacta al vendedor, verifica que se permita la transferencia y comprueba que la localidad solo contenga datos aptos para publicar. Aprueba o rechaza el anuncio.
+2. Los anuncios aprobados aparecen en `/tickets`. **Me interesa** envía la consulta al equipo y entrega una referencia al comprador. Las consultas no reservan unidades. El equipo abre WhatsApp desde la bandeja y coordina la venta de forma manual. El sitio no envía mensajes ni procesa pagos.
+3. En **Consultas**, marca cada conversación atendida. En **Publicados**, registra la cantidad vendida o retira el anuncio. La última venta lo saca del listado. Las funciones vencidas, reprogramadas o retiradas se ocultan automáticamente. La referencia sirve para localizar una solicitud. Confirma cualquier cambio con el titular antes de actuar.
+
+Para verificar los permisos, las consultas y la venta parcial, ejecuta `tests/tickets.sql` solo sobre una base de prueba migrada. La transacción se revierte al terminar. Las validaciones de los formularios se prueban con `bun test tests/tickets.test.js`.
+
 ## Importación
 
 Aplica las migraciones en orden sobre la base que contiene public.events. Al configurar o rotar el acceso, genera un token aleatorio de al menos 32 bytes y guarda solo su hash en agenda_private.writer. Ejecuta esta sentencia con un parámetro privado en una sesión administrativa.
