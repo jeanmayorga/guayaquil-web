@@ -1,3 +1,4 @@
+import { clubs, photo } from "../futbol/clubs";
 import { normalizeTicket } from "./sessions";
 import { summaries } from "./editorial";
 import sanitize from "sanitize-html";
@@ -5,6 +6,9 @@ import type { EventType } from "./types";
 
 const domains = new Set([
   "guayaquil.gob.ec",
+  "ligapro.ec",
+  "www.barcelonasc.com.ec",
+  ...clubs.map((c) => new URL(c.ticketUrl).host),
   "runningecuador.com",
   "www.meet2go.com",
   "www.ticketshow.com.ec",
@@ -29,7 +33,12 @@ export function safeCover(value: string) {
     !cover.username &&
     !cover.password
     ? cover.href
-    : ["/desfile.svg", "/encendido.svg", "/carrera.svg"].includes(value)
+    : [
+          "/desfile.svg",
+          "/encendido.svg",
+          "/carrera.svg",
+          ...clubs.map(photo),
+        ].includes(value)
       ? value
       : "";
 }

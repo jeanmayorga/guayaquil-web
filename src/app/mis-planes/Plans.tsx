@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Bell, Heart } from "lucide-react";
 import { SavePlan, useSaved } from "../events/components/SavePlan";
+import { clubs, followsMatch } from "../futbol/clubs";
 import { Cards } from "../events/components/EventItem";
 import { track } from "@/components/analytics";
 import {
@@ -16,8 +17,13 @@ import type { EventCard } from "../events/types";
 
 export function Plans({ events }: { events: EventCard[] }) {
   const saved = useSaved();
-  const rows = events.filter((e) => saved.includes(e.slug));
-  const other = saved.filter((s) => !rows.some((e) => e.slug === s));
+  const teams = clubs.filter((c) => saved.includes(c.key));
+  const rows = events.filter(
+    (e) => saved.includes(e.slug) || followsMatch(e, saved),
+  );
+  const other = saved.filter(
+    (s) => !teams.some((c) => c.key === s) && !rows.some((e) => e.slug === s),
+  );
   const [active, setActive] = useState(false);
   const [news, setNews] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -71,16 +77,20 @@ export function Plans({ events }: { events: EventCard[] }) {
   }
   return (
     <>
-      <section className="paper my-8 flex flex-wrap items-center justify-between gap-4 p-5 md:p-7">
+      <section
+        id="avisos"
+        className="paper my-8 flex flex-wrap items-center justify-between gap-4 p-5 md:p-7"
+      >
         <div className="max-w-xl">
           <h2 className="flex items-center gap-2 text-xl">
             <Bell size={20} className="sea" />
             Avisos {active ? "activados" : "de tus planes"}
           </h2>
           <p className="my-2 text-sm text-muted-foreground">
-            Si activas los avisos compartiremos tus favoritos con el servidor
-            para informarte de cambios de fecha, nuevas funciones y novedades de
-            venta. Revisamos la agenda dos veces al día.
+            Si activas los avisos compartiremos tus favoritos y equipos con el
+            servidor. Te avisaremos de nuevos partidos en Guayaquil de los
+            equipos que sigues, cambios de fecha y novedades de venta. Revisamos
+            la agenda dos veces al día.
           </p>
           <label className="inline-flex items-center gap-2 text-sm font-bold">
             <input
@@ -112,6 +122,34 @@ export function Plans({ events }: { events: EventCard[] }) {
             </button>
           )}
         </div>
+      </section>
+      <section className="mb-8">
+        <h2 className="mb-3 text-xl">Mis equipos</h2>
+        <div className="flex flex-wrap gap-3">
+          {clubs.map((club) => (
+            <div
+              className="flex flex-wrap items-center gap-3 rounded-2xl border p-3"
+              key={club.key}
+            >
+              <Link
+                className="font-bold hover:underline"
+                href={"/futbol/" + club.slug}
+              >
+                {club.team}
+              </Link>
+              <SavePlan slug={club.key} name={club.team} team />
+            </div>
+          ))}
+          <Link href="/futbol" className="link-more">
+            Ver fútbol en Guayaquil
+          </Link>
+        </div>
+        {!!teams.length && !rows.some((e) => followsMatch(e, saved)) && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Aquí aparecerán los próximos partidos en la ciudad de los equipos
+            que sigues.
+          </p>
+        )}
       </section>
       {!saved.length ? (
         <div className="my-16 text-center">

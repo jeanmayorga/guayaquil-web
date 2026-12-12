@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ComponentPropsWithoutRef } from "react";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { DayPicker } from "./DayPicker";
 import { forPeriod, slots } from "../sessions";
@@ -127,6 +128,11 @@ export function EventsTimeline({
   return (
     <>
       <div className="mb-8 google-auto-adsense-exclude">
+        {categoria === "deportes" && !archive && (
+          <Link className="link-more mb-4" href="/futbol">
+            Fútbol en Guayaquil · Estadios y entradas
+          </Link>
+        )}
         <nav className="mb-5 flex flex-wrap gap-2" aria-label="Fechas">
           {items.map(([key, label]) => (
             <button

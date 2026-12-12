@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { upcomingIndex } from "./events/actions";
+import { clubs } from "./futbol/clubs";
 import { pages } from "./planes/pages";
 import { places } from "./sobre-guayaquil/places";
 
@@ -15,6 +16,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const paths = [
     "/",
     "/events",
+    "/futbol",
+    ...clubs.map(({ slug }) => "/futbol/" + slug),
     "/sobre-guayaquil",
     "/sobre-guayaquil/gastronomia",
     "/sobre-guayaquil/guayaquil-en-un-dia",

@@ -403,6 +403,15 @@
     border: 1px solid hsl(var(--border));
     border-radius: 20px;
   }
+  @media (min-width: 1024px) and (max-width: 1160px) {
+    .masthead .brand {
+      width: 202px;
+    }
+    .primary-nav {
+      gap: 1rem;
+      font-size: 0.9rem;
+    }
+  }
   @media (max-width: 1023px) {
     .primary-nav {
       display: none;

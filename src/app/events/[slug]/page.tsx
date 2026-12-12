@@ -1,3 +1,5 @@
+import { calendarUrl, clubFor, isMatch, stadiumFor } from "../../futbol/clubs";
+import { PhotoCredit } from "../../futbol/Fixtures";
 import { NearViewport } from "../components/NearViewport";
 import { reportUrl } from "@/lib/contact";
 import { getEvent } from "@/app/events/services";
@@ -50,16 +52,16 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const url = `https://www.guayaquil.app/events/${event.slug}`;
 
   return {
-    title: event.name,
+    title: isMatch(slug) ? event.name + " · Horario y entradas" : event.name,
     applicationName: "Guayaquil",
     description,
     keywords: [
       event?.name,
       event.location_name,
       "eventos Guayaquil",
-      "shows Guayaquil",
-      "conciertos Guayaquil",
-      "teatro Guayaquil",
+      ...(isMatch(slug)
+        ? ["LigaPro", "fútbol en Guayaquil", "entradas"]
+        : ["shows Guayaquil", "conciertos Guayaquil", "teatro Guayaquil"]),
     ],
     authors: [{ name: "Jean Paul Mayorga", url: "https://jeanmayorga.com" }],
     alternates: { canonical: `/events/${event.slug}` },
@@ -95,6 +97,12 @@ export default async function Page(props: Props) {
   const upcomingTimes = times.filter((t) => t >= now);
   const startAt = upcomingTimes[0] || event.start_at;
   const info = practical[slug] || {};
+  const stadium = stadiumFor(event.location_name || "");
+  const football = isMatch(slug);
+  const [home] = event.name.split(" vs. ");
+  const host = football ? clubFor(home) : undefined;
+  const announcement =
+    football && event.url.startsWith("https://www.barcelonasc.com.ec/");
   const municipal = event.slug.startsWith("municipio-");
   const race = event.slug.startsWith("running-");
   const duration = Math.round(
@@ -123,7 +131,8 @@ export default async function Page(props: Props) {
   const endAt = event.end_at;
   const status = saleLabel(event.sale_status);
   const postponed = event.sale_status === "postponed";
-  const ended = !postponed && visibleUntil(event) < now;
+  const started = football && !postponed && startAt <= now;
+  const ended = !postponed && (started || visibleUntil(event) < now);
   const canBuy = !status && !ended && Boolean(event.url);
   const hasCharges = event.tickets?.some((t) => t.charges);
   const multiDay =
@@ -161,8 +170,24 @@ export default async function Page(props: Props) {
     })
     .slice(0, 4);
   const provider = providers[event.slug.split("-")[0]] || "Organizador";
+  const ticketAction = () => {
+    if (football) {
+      if (postponed || event.url === calendarUrl)
+        return "Ver calendario de LigaPro";
+      if (announcement) return "Ver venta y precios del club";
+      if (event.sale_status === "available") return "Comprar entradas";
+      return "Consultar entradas en " + (host?.team ?? "el club");
+    }
+    if (municipal) return "Ver programa municipal";
+    if (race) return "Consultar inscripción";
+    if (postponed) return "Ver comunicado";
+    if (event.sale_status === "exchange") return "Consultar canje";
+    return event.tickets?.length
+      ? "Comprar entradas"
+      : "Consultar en " + provider;
+  };
   const attrs = {
-    "data-provider": provider,
+    "data-provider": host?.team ?? provider,
     "data-event": event.slug,
     href: event.url,
     target: "_blank",
@@ -176,8 +201,15 @@ export default async function Page(props: Props) {
       <Container>
         <BackLink slug={slug} />
         <div className="grid gap-8 lg:grid-cols-[1.12fr_1fr] lg:gap-12">
-          <div className="relative isolate aspect-video self-start overflow-hidden rounded-3xl bg-[#0b303c]">
-            <Poster src={event.cover_image} alt={event.name} detail />
+          <div>
+            <div className="relative isolate aspect-video self-start overflow-hidden rounded-3xl bg-[#0b303c]">
+              <Poster
+                src={event.cover_image}
+                alt={football && stadium ? stadium.stadium : event.name}
+                detail
+              />
+            </div>
+            {football && stadium && <PhotoCredit club={stadium} />}
           </div>
           <section className="google-auto-adsense-exclude">
             <div className="eyebrow mb-4 flex-wrap">
@@ -192,7 +224,13 @@ export default async function Page(props: Props) {
               ))}
               <span>
                 {topics.length ? "· " : ""}
-                {provider}
+                {football ? (
+                  <Link href="/futbol" className="hover:underline">
+                    Fútbol · LigaPro
+                  </Link>
+                ) : (
+                  provider
+                )}
               </span>
             </div>
             <h1 className="mb-6 text-balance text-4xl md:text-5xl">
@@ -247,11 +285,18 @@ export default async function Page(props: Props) {
                 {event.location_name}
               </a>
             )}
+            {stadium && (
+              <Link href={"/futbol/" + stadium.slug} className="link-more mt-3">
+                Guía del estadio y próximos eventos <ArrowRight size={16} />
+              </Link>
+            )}
             <PlanActions event={cardData(event)} now={now} ended={ended} />
             <div className="paper mt-6 p-5">
               <p className="mb-1 text-xl font-bold">
                 {ended
-                  ? "Evento finalizado"
+                  ? started && visibleUntil(event) >= now
+                    ? "Ya pasó la hora de inicio"
+                    : "Evento finalizado"
                   : times.length
                     ? "Entradas por función"
                     : priceLabel(event)}
@@ -264,7 +309,9 @@ export default async function Page(props: Props) {
                 event.sale_status === "unknown" &&
                 !municipal && (
                   <p className="text-sm text-muted-foreground">
-                    Disponibilidad por confirmar con {provider}.
+                    {football
+                      ? "Consulta los precios y la disponibilidad con el club local."
+                      : "Disponibilidad por confirmar con " + provider + "."}
                   </p>
                 )}
               {canBuy && event.tickets?.some((t) => t.note) && (
@@ -280,19 +327,20 @@ export default async function Page(props: Props) {
               )}
               {event.url && !ended && event.sale_status !== "sold_out" && (
                 <a {...attrs} className="pill mt-4">
-                  {municipal
-                    ? "Ver programa municipal"
-                    : race
-                      ? "Consultar inscripción"
-                      : postponed
-                        ? "Ver comunicado"
-                        : event.sale_status === "exchange"
-                          ? "Consultar canje"
-                          : event.tickets?.length
-                            ? "Comprar entradas"
-                            : "Consultar en " + provider}
+                  {ticketAction()}
                   <ArrowRight size={18} />
                 </a>
+              )}
+              {announcement && host && !ended && !status && (
+                <div>
+                  <a
+                    {...attrs}
+                    href={host.ticketUrl}
+                    className="link-more mt-3"
+                  >
+                    {host.ticketLabel} <ArrowRight size={16} />
+                  </a>
+                </div>
               )}
             </div>
           </section>
@@ -300,7 +348,9 @@ export default async function Page(props: Props) {
         <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1.12fr_1fr] lg:gap-12">
           <div className="space-y-9">
             <section>
-              <h2 className="mb-4 text-3xl">Sobre el evento</h2>
+              <h2 className="mb-4 text-3xl">
+                {football ? "Sobre el partido" : "Sobre el evento"}
+              </h2>
               {event.description?.replace(/<[^>]+>/g, "").trim() ? (
                 <div
                   className="break-words leading-relaxed text-muted-foreground [&_p]:mb-3"
@@ -310,6 +360,16 @@ export default async function Page(props: Props) {
                 <p className="break-words leading-relaxed text-muted-foreground">
                   {eventLd.description}
                 </p>
+              )}
+              {football && (
+                <a
+                  className="link-more"
+                  href={calendarUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Horario oficial de LigaPro <ArrowRight size={16} />
+                </a>
               )}
               {eventLd.performer && (
                 <p className="mt-3 break-words">
@@ -424,7 +484,16 @@ export default async function Page(props: Props) {
                     ["Edad", published(age)],
                     [
                       "Apertura de puertas",
-                      municipal ? "Espacio público" : published(info.doors),
+                      municipal
+                        ? "Espacio público"
+                        : published(
+                            info.doors ??
+                              (football
+                                ? event.information?.match(
+                                    /Apertura de puertas (\d{1,2}:\d{2})/,
+                                  )?.[1]
+                                : undefined),
+                          ),
                     ],
                     [
                       "Duración",

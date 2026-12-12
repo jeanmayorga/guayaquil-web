@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { es } from "date-fns/locale/es";
+import { isMatch } from "../futbol/clubs";
 import { saleStart } from "@/lib/event-source";
 import { eventDate, visibleUntil } from "./calendar";
 import { locationOf, venue } from "./discover";
@@ -131,9 +132,12 @@ export function eventSchema(event: EventType, now: string) {
   const start = postponed
     ? event.start_at
     : (times.find((time) => time >= now) ?? event.start_at);
+  const football = isMatch(event.slug);
+  const [home, away] = event.name.split(" vs. ");
   const offers =
     !event.url ||
     visibleUntil(event) < now ||
+    (football && start <= now) ||
     postponed ||
     event.sale_status === "exchange" ||
     event.sale_status === "inactive"
@@ -165,7 +169,8 @@ export function eventSchema(event: EventType, now: string) {
               url: event.url,
               validFrom,
               availability:
-                validFrom && Date.parse(validFrom) > +eventDate(now)
+                football ||
+                (validFrom && Date.parse(validFrom) > +eventDate(now))
                   ? undefined
                   : ticketAvailability(event.sale_status, t.soldOut),
             },
@@ -173,7 +178,12 @@ export function eventSchema(event: EventType, now: string) {
         });
   return {
     "@context": "https://schema.org",
-    "@type": "Event",
+    "@type": football ? "SportsEvent" : "Event",
+    ...(football && {
+      sport: "Fútbol",
+      homeTeam: { "@type": "SportsTeam", name: home },
+      awayTeam: { "@type": "SportsTeam", name: away },
+    }),
     name: event.name,
     startDate: start + "-05:00",
     endDate:

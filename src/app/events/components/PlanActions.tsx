@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { track } from "@/components/analytics";
 import { eventDate } from "../calendar";
+import { isMatch } from "../../futbol/clubs";
 import { priceLabel } from "../discover";
 import { eventUrl, invitation } from "../invite";
 import { sessionLabel, sessions } from "../sessions";
@@ -32,7 +33,10 @@ export function BackLink({ slug }: { slug: string }) {
     () => {
       try {
         const value = sessionStorage.getItem("return:" + slug);
-        if (value && /^\/(events|mis-planes)(?:[?#]|$)/.test(value))
+        if (
+          value &&
+          /^\/(events|mis-planes|futbol(?:\/[a-z-]+)?)(?:[?#]|$)/.test(value)
+        )
           return value;
       } catch {}
       return "";
@@ -44,9 +48,11 @@ export function BackLink({ slug }: { slug: string }) {
       <ArrowLeft size={17} />
       {path === "/mis-planes"
         ? "Volver a Mis planes"
-        : path
-          ? "Volver a resultados"
-          : "Agenda de eventos"}
+        : path.startsWith("/futbol")
+          ? "Volver a fútbol"
+          : path
+            ? "Volver a resultados"
+            : "Agenda de eventos"}
     </Link>
   );
 }
@@ -90,7 +96,11 @@ export function PlanActions({
     event.name,
     when,
     event.location_name,
-    ended ? "Evento finalizado" : price,
+    ended
+      ? isMatch(event.slug)
+        ? "Ya pasó la hora de inicio"
+        : "Evento finalizado"
+      : price,
     url,
   ].join("\n");
   const [message, setMessage] = useState("");
