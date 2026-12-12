@@ -114,14 +114,14 @@ export default async function Page({ params }: Props) {
                     {venue(events[0])}
                   </Link>
                 </h2>
-                <Cards rows={events} />
+                <Cards now={now} rows={events} />
               </section>
             ))}
         </div>
       ) : (
         <section>
           <h2 className="sr-only">Eventos de esta selección</h2>
-          <Cards rows={result} />
+          <Cards now={now} rows={result} />
         </section>
       )}
       <section className="mt-12">
@@ -153,7 +153,7 @@ export default async function Page({ params }: Props) {
       {!result.length && !!rows.length && (
         <section className="mt-12">
           <h2 className="section-title mb-5">Próximos eventos en la ciudad</h2>
-          <Cards rows={rows.slice(0, 4)} />
+          <Cards now={now} rows={rows.slice(0, 4)} />
         </section>
       )}
     </div>

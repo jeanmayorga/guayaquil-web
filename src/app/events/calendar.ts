@@ -13,6 +13,16 @@ export function eventDate(value: string) {
   return new TZDate(value.replace(" ", "T") + "-05:00", zone);
 }
 
+export function cardTiming(start: string, end: string, now: string) {
+  if (start <= now && now < end) return "live";
+  if (end > start && now >= end) return null;
+  const day = start.slice(0, 10);
+  if (day === now.slice(0, 10)) return "today";
+  if (day === format(addDays(eventDate(now), 1), "yyyy-MM-dd"))
+    return "tomorrow";
+  return null;
+}
+
 export function monthLabel(month: string) {
   const date = eventDate(month + "-01T00:00:00");
   const label = format(date, "MMMM yyyy", { locale: es });

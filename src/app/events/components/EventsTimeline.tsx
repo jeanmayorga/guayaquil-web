@@ -29,6 +29,7 @@ import {
 } from "../discover";
 import { Cards } from "./EventItem";
 import { EventItemSkeleton } from "./EventItemSkeleton";
+import { useAgendaClock } from "./useAgendaClock";
 
 const VenueMap = dynamic(() => import("./VenueMap"), {
   ssr: false,
@@ -51,11 +52,12 @@ function FilterSelect(props: ComponentPropsWithoutRef<"select">) {
 
 export function EventsTimeline({
   initial,
-  now,
+  now: initialNow,
 }: {
   initial: EventCard[];
   now: string;
 }) {
+  const now = useAgendaClock(initialNow);
   const cities = [...new Set(initial.map(locationOf))].sort();
   const { items, filters, update, invalid } = useTimelineNav(cities, now);
   const [shared, setShared] = useState("");
@@ -336,6 +338,7 @@ export function EventsTimeline({
                 </span>
               </h2>
               <Cards
+                now={now}
                 rows={rows}
                 initialPosters={index === 0 ? 2 : 0}
                 priceFilter={precio}

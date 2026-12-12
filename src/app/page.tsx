@@ -143,7 +143,7 @@ export default async function Home() {
           </Link>
         </div>
         {featured.length ? (
-          <Cards rows={featured} />
+          <Cards now={now} rows={featured} />
         ) : (
           <Link className="link-more" href="/sobre-guayaquil">
             Descubre sitios para visitar esta semana <ArrowRight size={18} />
@@ -171,7 +171,7 @@ export default async function Home() {
       {latest.length > 0 && (
         <section id="nuevos" className="mt-14 scroll-mt-6">
           <h2 className="section-title mb-5">Recién añadidos</h2>
-          <Cards rows={latest} initialPosters={0} />
+          <Cards now={now} rows={latest} initialPosters={0} />
         </section>
       )}
       <section className="mt-14">

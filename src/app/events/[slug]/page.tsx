@@ -601,7 +601,7 @@ export default async function Page(props: Props) {
         {!!related.length && (
           <section className="mt-14">
             <h2 className="section-title mb-6">También te puede interesar</h2>
-            <Cards rows={related} initialPosters={0} />
+            <Cards now={now} rows={related} initialPosters={0} />
           </section>
         )}
       </Container>

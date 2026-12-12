@@ -11,6 +11,7 @@ import {
 import { Container } from "@/components/container";
 import { JsonLd } from "@/components/json-ld";
 import { recentResults } from "@/lib/ligapro";
+import { localNow } from "../../events/calendar";
 import { upcomingCards } from "../../events/listing";
 import { venue } from "../../events/discover";
 import { Cards } from "../../events/components/EventItem";
@@ -47,8 +48,9 @@ export async function generateMetadata(props: Props) {
 }
 export default async function Page(props: Props) {
   const club = await stadium(props);
+  const now = localNow();
   const [events, results] = await Promise.all([
-    upcomingCards(),
+    upcomingCards(now),
     recentResults(),
   ]);
   const here = events.filter((e) => venue(e) === club.stadium);
@@ -131,7 +133,7 @@ export default async function Page(props: Props) {
       {!!other.length && (
         <section className="mt-10">
           <h2 className="section-title mb-5">Otros eventos en el estadio</h2>
-          <Cards rows={other} />
+          <Cards now={now} rows={other} />
         </section>
       )}
       <section
