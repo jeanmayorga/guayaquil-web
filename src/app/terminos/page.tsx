@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "11 de diciembre de 2026";
+const UPDATED = "12 de diciembre de 2026";
 
 export default function TerminosPage() {
   return (
@@ -75,6 +75,20 @@ export default function TerminosPage() {
             procesa pagos.
           </p>
 
+          <h2>Publicaciones y promoción</h2>
+          <p>
+            Verifica tu correo y envía los cambios al equipo editorial. Al
+            proponer una ficha declaras que tienes permiso para compartir sus
+            datos e imágenes. Podemos devolver o retirar contenido incorrecto.
+            Las campañas llevan una indicación de publicidad. Solicitar una
+            propuesta no genera cobros.
+          </p>
+          <h2>Rutas, cine y gastronomía</h2>
+          <p>
+            Los presupuestos son orientativos. Confirma precios, disponibilidad,
+            horarios, reservas y tiempos de traslado con cada establecimiento.
+            Compartir una ruta o votar no reserva servicios.
+          </p>
           <h2>Propiedad intelectual</h2>
           <p>
             El diseño, los textos originales (como la guía de la ciudad) y la

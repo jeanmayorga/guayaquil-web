@@ -25,12 +25,14 @@ export function Access({ team = false }: { team?: boolean }) {
     setPending(true);
     setError("");
     try {
-      await request("/acceso", {
+      const result = await request<{ confirm?: boolean }>("/acceso", {
         action: register ? "register" : "login",
         email: String(form.get("email")).trim(),
         password: form.get("password"),
       });
-      window.location.replace(team ? "/tickets/revision" : "/publicar");
+      window.location.replace(
+        result.confirm ? "/cuenta" : team ? "/tickets/revision" : "/publicar",
+      );
     } catch (err) {
       setError((err as Error).message);
       setPending(false);
@@ -144,10 +146,16 @@ export function Access({ team = false }: { team?: boolean }) {
             </div>
             {register && (
               <p className="mb-4 text-sm text-muted-foreground">
-                Entras al instante, sin confirmar tu correo. Guarda tu
-                contraseña para volver a entrar.
+                Puedes preparar borradores. Confirma tu correo antes de enviar
+                eventos o negocios a revisión.
               </p>
             )}
+            <Link
+              href={register ? "/cuenta" : "/cuenta?recuperar=1"}
+              className="link-more mb-4 text-sm"
+            >
+              {register ? "Confirmar mi correo" : "Olvidé mi contraseña"}
+            </Link>
             {error && (
               <p
                 role="alert"

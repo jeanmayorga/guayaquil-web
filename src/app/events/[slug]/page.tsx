@@ -1,3 +1,8 @@
+import { Report } from "../components/Report";
+import { SavePlan } from "../components/SavePlan";
+import { performers } from "../event-seo";
+import { venue } from "../discover";
+import { slugify } from "@/lib/utils";
 import { calendarUrl, clubFor, isMatch, stadiumFor } from "../../futbol/clubs";
 import { PhotoCredit } from "../../futbol/Fixtures";
 import { NearViewport } from "../components/NearViewport";
@@ -17,6 +22,7 @@ import { eventDescription, eventSchema } from "../event-seo";
 import {
   BackLink,
   EventTicketBanner,
+  RouteLink,
   PlanActions,
 } from "../components/PlanActions";
 import { ticketTimes } from "@/lib/tickets/catalog";
@@ -518,7 +524,7 @@ export default async function Page(props: Props) {
                     ["Edad", published(age)],
                     [
                       "Apertura de puertas",
-                      municipal
+                      municipal && !event.slug.startsWith("municipio-cacao-")
                         ? "Espacio público"
                         : published(
                             info.doors ??
@@ -542,7 +548,7 @@ export default async function Page(props: Props) {
                     ["Estacionamiento", published(parking)],
                     [
                       "Cargos",
-                      municipal
+                      municipal && event.tickets?.some((t) => t.price === 0)
                         ? "Entrada libre"
                         : race
                           ? "IVA incluido"
@@ -572,6 +578,7 @@ export default async function Page(props: Props) {
                   )}{" "}
                   (Ecuador)
                 </p>
+                <Report target={event.slug} />
                 <a
                   className="link-more mt-3 text-sm"
                   href={reportUrl(event.name, url)}
@@ -579,6 +586,41 @@ export default async function Page(props: Props) {
                   Reportar un dato por correo <ArrowRight size={16} />
                 </a>
               </section>
+              {!ended && (
+                <section className="paper p-5">
+                  <h2 className="text-xl">Completa tu salida</h2>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    {!postponed && <RouteLink event={card} now={now} />}
+                    <Link className="chip" href="/comer">
+                      Dónde comer
+                    </Link>
+                  </div>
+                  <h3 className="mt-5 text-lg">Seguir en Mis planes</h3>
+                  {[
+                    ...new Set([
+                      venue(card),
+                      event.organizer ||
+                        event.information?.match(/^Organiza ([^\r\n]+)/)?.[1],
+                      ...(performers.get(event.slug) || []).map((p) => p.name),
+                    ]),
+                  ].map(
+                    (n) =>
+                      n && (
+                        <div
+                          key={n}
+                          className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm"
+                        >
+                          {n}
+                          <SavePlan
+                            team
+                            name={n}
+                            slug={"seguir-" + slugify(n).slice(0, 200)}
+                          />
+                        </div>
+                      ),
+                  )}
+                </section>
+              )}
               <section id="mapa">
                 <h2 className="mb-4 text-3xl">Cómo llegar</h2>
                 <NearViewport className="block h-64 w-full rounded-2xl bg-muted">

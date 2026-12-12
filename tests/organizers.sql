@@ -5,6 +5,9 @@ insert into auth.users(id,email_confirmed_at) values
   ('10000000-0000-4000-8000-000000000002',now());
 insert into agenda_private.writer(singleton,digest) values(true,sha256(convert_to('prueba','UTF8')))
   on conflict(singleton) do update set digest=excluded.digest;
+update auth.users set email='prueba-ciudad@example.invalid' where id='10000000-0000-4000-8000-000000000001';
+insert into auth.users(id,email_confirmed_at) values('10000000-0000-4000-8000-000000000003',now());
+insert into agenda_private.editors values('10000000-0000-4000-8000-000000000003');
 set local role authenticated;
 set local request.jwt.claim.sub='10000000-0000-4000-8000-000000000001';
 do $$
@@ -37,7 +40,21 @@ begin
     raise exception 'Aceptó foto ajena';
   exception when sqlstate 'PT422' then null; end;
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+  begin
+    perform public.save_my_event(id1,1,'publish',content,array[picture],'otro');
+    raise exception 'Un correo sin verificar pudo enviar un evento';
+  exception when sqlstate 'PT403' then null; end;
+  perform public.city_member('{"action":"confirmed","email":"prueba-ciudad@example.invalid"}');
   result := public.save_my_event(id1,1,'publish',content,array[picture],'otro');
+  assert result->>'review'='pending';
+  assert not exists(select from public.events where slug=result->>'slug');
+  assert public.my_events()->0->>'review'='pending';
+  begin
+   perform public.city_member('{"action":"desk"}');
+   raise exception 'El dueño pudo abrir la bandeja';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+  perform public.city_member(jsonb_build_object('action','approve','id',public.city_member('{"action":"desk"}')->'rows'->0->>'id','reason','Revisado'));
   assert (select visible_until='2030-03-05T23:59:59' and tickets->0->>'price'='0'
     and cover_image='/api/afiches/'||picture from public.events where slug=result->>'slug');
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
@@ -45,7 +62,7 @@ begin
   delete from storage.objects where name=picture;
   assert not found;
   begin
-    perform public.save_my_event(id1,2,'unpublish',null,null,null);
+    perform public.save_my_event(id1,3,'unpublish',null,null,null);
     raise exception 'Aceptó retiro ajeno';
   exception when sqlstate 'PT404' then null; end;
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
@@ -53,18 +70,28 @@ begin
     perform public.save_my_event(id1,1,'publish',content,'{}','recital');
     raise exception 'Aceptó una edición obsoleta';
   exception when sqlstate 'PT409' then null; end;
-  perform public.save_my_event(id1,2,'unpublish',null,null,null);
+  perform public.save_my_event(id1,3,'unpublish',null,null,null);
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
   perform set_config('request.headers','{}',true);
   assert not exists(select 1 from storage.objects where name=picture);
   assert not exists(select 1 from public.events where slug=result->>'slug');
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
   perform set_config('request.headers','{"x-agenda-token":"prueba"}',true);
-  perform public.save_my_event(id1,3,'publish',content || '{"name":"Concierto"}','{}','otro');
+  perform public.save_my_event(id1,4,'publish',content || '{"name":"Concierto"}','{}','otro');
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+  perform public.city_member(jsonb_build_object('action','approve','id',public.city_member('{"action":"desk"}')->'rows'->0->>'id','reason','Revisado'));
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
   assert (select count(*)=1 and bool_and(name='Concierto' and cover_image='')
     from public.events where slug=result->>'slug');
   assert (select count(*)=1 from public.discarded_event_images());
   delete from storage.objects where name=picture;
   assert found;
+  result:=public.save_my_event(id1,6,'publish',content,'{}','otro');
+  assert (select name='Concierto' from public.events where slug=result->>'slug');
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+  perform public.city_member(jsonb_build_object('action','reject','id',public.city_member('{"action":"desk"}')->'rows'->0->>'id','reason','Duplicado'));
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+  assert public.my_events()->0->>'reason'='Duplicado';
+  assert (select name='Concierto' from public.events where slug=result->>'slug');
 end $$;
 rollback;

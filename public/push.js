@@ -1,6 +1,10 @@
 self.addEventListener("push", (event) => {
-  const { title, body, slug } = event.data.json();
-  const url = slug && /^[\w-]+$/.test(slug) ? "/events/" + slug : "/events";
+  const { title, body, slug, weekend } = event.data.json();
+  const url = weekend
+    ? "/planes/fin-de-semana"
+    : slug && /^[\w-]+$/.test(slug)
+      ? "/events/" + slug
+      : "/events";
   event.waitUntil(
     self.registration.showNotification(title, {
       body,

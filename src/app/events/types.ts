@@ -46,12 +46,20 @@ export interface EventType {
 
 export type AlertEvent = Pick<
   EventType,
-  "name" | "slug" | "start_at" | "sale_status" | "tickets"
+  | "name"
+  | "slug"
+  | "start_at"
+  | "sale_status"
+  | "tickets"
+  | "organizer"
+  | "location_name"
+  | "information"
 >;
 export type EventCard = Pick<
   EventType,
   | "id"
   | "category"
+  | "organizer"
   | "name"
   | "slug"
   | "location_name"
@@ -61,6 +69,7 @@ export type EventCard = Pick<
   | "created_at"
   | "sale_status"
 > & {
+  locationPin?: { sector: string; point: [number, number] };
   tickets:
     | Pick<
         NonNullable<EventType["tickets"]>[number],

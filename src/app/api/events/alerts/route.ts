@@ -19,6 +19,7 @@ const plans = owner.extend({
 });
 const subscription = plans.extend({
   news: z.boolean(),
+  weekly: z.boolean().default(false),
   subscription: z.object({
     endpoint: z.string().max(2048).refine(validEndpoint),
     keys: z.object({
@@ -86,6 +87,7 @@ async function update(request: Request) {
       owner_hash,
       ...sub,
       news,
+      weekly: input.data.weekly,
       saved,
       updated_at,
       snapshot: snapshot(await alertEvents()),

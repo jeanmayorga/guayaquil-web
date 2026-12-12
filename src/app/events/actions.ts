@@ -14,10 +14,10 @@ interface GetEventsOptions {
 }
 
 const cardFields =
-  "id,name,slug,category,location_name,start_at,end_at,cover_image,created_at,sale_status,tickets";
+  "id,name,slug,category,organizer,location_name,start_at,end_at,cover_image,created_at,sale_status,tickets";
 export const eventFields =
   cardFields +
-  ",source_id,url,start_date,start_time,end_date,end_time,last_updated,description,information,visible_until,organizer,gallery";
+  ",source_id,url,start_date,start_time,end_date,end_time,last_updated,description,information,visible_until,gallery";
 
 type CardRow = Omit<EventCard, "tickets"> & Pick<EventType, "tickets">;
 type EventIndex = Pick<EventType, "slug">;
@@ -91,7 +91,7 @@ export async function readUpcomingCards(now = localNow()) {
 export async function alertEvents() {
   const now = localNow();
   const rows = await allPages<AlertEvent>(
-    "slug,name,start_at,sale_status,tickets",
+    "slug,name,start_at,sale_status,tickets,location_name,organizer",
     now,
   );
   return rows
@@ -108,6 +108,7 @@ export function cardData(event: CardRow): EventCard {
     name,
     slug,
     category,
+    organizer,
     location_name,
     start_at,
     end_at,
@@ -120,6 +121,7 @@ export function cardData(event: CardRow): EventCard {
     name,
     slug,
     category,
+    organizer,
     location_name,
     start_at,
     end_at,

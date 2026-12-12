@@ -1,0 +1,353 @@
+"use client";
+import Link from "next/link";
+import { useState, useEffect } from "react";
+import { community } from "@/lib/city/social";
+import { topics, type Business } from "@/lib/city/catalog";
+import {
+  kindList,
+  products,
+  hoursPattern,
+  businessInput,
+  type Product,
+} from "@/lib/city/input";
+type Entry = {
+  id: string;
+  target: string;
+  kind: "business" | "campaign";
+  status: string;
+  details: Business & { title: string; product: Product };
+  reason: string;
+  expires_at: string;
+};
+type Account = { verified: boolean; rows: Entry[] };
+const status: Record<string, string> = {
+  pending: "En revisión",
+  approved: "Aprobado",
+  rejected: "Devuelto",
+  closed: "Retirado",
+};
+export function BusinessPortal({
+  events,
+}: {
+  events: { id: string; name: string }[];
+}) {
+  const [mine, setMine] = useState<Account>(),
+    [editing, setEditing] = useState<Entry>(),
+    [message, setMessage] = useState(""),
+    [busy, setBusy] = useState(false),
+    [product, setProduct] = useState<Product>("featured"),
+    [mode, setMode] = useState<"business" | "campaign">("business");
+  useEffect(() => {
+    community<Account>({ action: "mine" })
+      .then(setMine)
+      .catch((e) => setMessage(e.message));
+  }, []);
+  const b = editing?.details;
+  async function send(input: object) {
+    setBusy(true);
+    setMessage("");
+    try {
+      await community(input);
+      setMine(await community<Account>({ action: "mine" }));
+      setEditing(undefined);
+      setMessage("Solicitud registrada. Revisa el estado en Mis solicitudes.");
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!mine?.verified)
+    return (
+      <div className="paper mt-6 p-6">
+        <h2 className="text-2xl">Gestiona tus publicaciones</h2>
+        <p className="my-3">
+          {message ||
+            "Usa tu cuenta de organizador y confirma tu correo para continuar."}
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <Link className="pill" href="/login">
+            Iniciar sesión
+          </Link>
+          <Link className="link-more" href="/publicar">
+            Crear cuenta
+          </Link>
+          <Link className="link-more" href="/cuenta">
+            Confirmar correo
+          </Link>
+        </div>
+      </div>
+    );
+  const targets =
+    product === "sponsor"
+      ? Object.entries(topics).map(([id, name]) => ({ id, name }))
+      : ["premium", "promo"].includes(product)
+        ? mine.rows
+            .filter((i) => i.kind === "business" && i.status === "approved")
+            .map((i) => ({ id: i.target, name: i.details.name }))
+        : events;
+  return (
+    <div className="mt-7 grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
+      <section className="paper min-w-0 p-5 sm:p-7" id="editor">
+        <div className="mb-5 flex flex-wrap gap-2">
+          <button
+            className="chip"
+            aria-pressed={mode === "business"}
+            onClick={() => {
+              setMode("business");
+              setEditing(undefined);
+            }}
+          >
+            Nuevo local
+          </button>
+          <button
+            className="chip"
+            aria-pressed={mode === "campaign"}
+            onClick={() => setMode("campaign")}
+          >
+            Solicitar campaña
+          </button>
+        </div>
+        {mode === "business" ? (
+          <form
+            className="grid gap-4"
+            key={editing?.id || "new"}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              const hours = fd.getAll("day");
+              fd.delete("day");
+              const parsed = businessInput.safeParse({
+                ...Object.fromEntries(fd),
+                price: Number(fd.get("price")),
+                hours,
+              });
+              if (!parsed.success) {
+                setMessage(
+                  "Revisa la ficha. Las promociones necesitan fecha de cierre y los enlaces deben usar HTTPS.",
+                );
+                return;
+              }
+              void send({
+                action: "business",
+                target: editing?.target || "",
+                details: parsed.data,
+              });
+            }}
+          >
+            <h2 className="text-2xl">
+              {b ? "Editar ficha" : "Datos del local"}
+            </h2>
+            <label>
+              Tipo
+              <select
+                className="field-input"
+                name="kind"
+                defaultValue={b?.kind}
+              >
+                {kindList.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            {(
+              [
+                ["name", "Nombre", 80],
+                ["zone", "Sector", 60],
+                ["address", "Dirección", 150],
+                ["info", "Especialidades y ambiente", 300],
+                ["price", "Consumo promedio en USD por persona", 6],
+                ["menu", "Enlace al menú", 550],
+                ["cuisine", "Tipo de cocina", 40],
+                ["photo", "Enlace a foto autorizada", 550],
+                ["phone", "WhatsApp de reservas · 5939XXXXXXXX", 12],
+                ["promo", "Promoción o happy hour", 120],
+                ["until", "Fin de la promoción", 10],
+              ] as const
+            ).map(([field, name, size], n) => (
+              <label key={field}>
+                {name}
+                {n > 5 ? " (opcional)" : ""}
+                <input
+                  name={field}
+                  defaultValue={b?.[field]}
+                  className="field-input"
+                  maxLength={size}
+                  required={n <= 5}
+                  type={
+                    field === "until"
+                      ? "date"
+                      : field === "menu" || field === "photo"
+                        ? "url"
+                        : field === "price"
+                          ? "number"
+                          : "text"
+                  }
+                  step={field === "price" ? "0.01" : undefined}
+                  min={field === "price" ? 0.01 : undefined}
+                  pattern={field === "phone" ? "5939[0-9]{8}" : undefined}
+                />
+              </label>
+            ))}
+            <fieldset>
+              <legend className="font-bold">Horarios de atención</legend>
+              <p className="mb-2 text-sm">
+                Ejemplo 09:00-13:00,15:00-22:00. Deja vacío si cierras ese día.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {[
+                  "Domingo",
+                  "Lunes",
+                  "Martes",
+                  "Miércoles",
+                  "Jueves",
+                  "Viernes",
+                  "Sábado",
+                ].map((day, n) => (
+                  <label key={day}>
+                    {day}
+                    <input
+                      name="day"
+                      defaultValue={b?.hours[n]}
+                      className="field-input"
+                      placeholder="09:00-18:00"
+                      pattern={hoursPattern}
+                    />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label>
+              <input type="checkbox" required /> Represento al establecimiento y
+              autorizo publicar estos datos y la foto.
+            </label>
+            <button disabled={busy} className="pill">
+              Enviar ficha a revisión
+            </button>
+          </form>
+        ) : (
+          <form
+            className="grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              void send({
+                action: "campaign",
+                target: fd.get("target"),
+                details: {
+                  product,
+                  title: fd.get("title"),
+                  rate: Number(fd.get("rate") || 5),
+                },
+              });
+            }}
+          >
+            <label>
+              Producto
+              <select
+                className="field-input"
+                value={product}
+                onChange={(e) => setProduct(e.target.value as Product)}
+              >
+                {Object.entries(products).map(([k, [name]]) => (
+                  <option value={k} key={k}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="sea font-bold">{products[product][1]}</p>
+            <label>
+              Destino
+              <select
+                key={product}
+                name="target"
+                className="field-input"
+                required
+              >
+                {!targets.length && (
+                  <option value="">Necesitas una ficha aprobada</option>
+                )}
+                {targets.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Nombre del anunciante y mensaje
+              <input
+                className="field-input"
+                name="title"
+                required
+                maxLength={120}
+                minLength={3}
+              />
+            </label>
+            {product === "commission" && (
+              <label>
+                Comisión propuesta (%)
+                <input
+                  type="number"
+                  className="field-input"
+                  name="rate"
+                  required
+                  min={5}
+                  max={10}
+                  defaultValue={5}
+                />
+              </label>
+            )}
+            <button className="pill" disabled={busy || !targets.length}>
+              Solicitar revisión
+            </button>
+          </form>
+        )}
+        <p className="mt-4" role="status">
+          {message}
+        </p>
+      </section>
+      <section>
+        <h2 className="mb-4 text-2xl">Mis solicitudes</h2>
+        {!mine.rows.length && <p>Tus solicitudes aparecerán aquí.</p>}
+        {mine.rows.map((i) => (
+          <article key={i.id} className="paper mb-3 p-5">
+            <p className="eyebrow">
+              {i.expires_at && Date.parse(i.expires_at) < Date.now()
+                ? "Vencida"
+                : status[i.status]}
+            </p>
+            <h3 className="my-2 text-xl">
+              {i.details.name || i.details.title}
+            </h3>
+            <p>{i.reason}</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {i.kind === "business" && (
+                <a
+                  href="#editor"
+                  className="chip"
+                  onClick={() => {
+                    setMode("business");
+                    setEditing(i);
+                  }}
+                >
+                  Editar ficha
+                </a>
+              )}
+              {["pending", "approved"].includes(i.status) && (
+                <button
+                  className="chip"
+                  disabled={busy}
+                  onClick={() => send({ action: "withdraw", id: i.id })}
+                >
+                  Retirar
+                </button>
+              )}
+            </div>
+          </article>
+        ))}
+      </section>
+    </div>
+  );
+}

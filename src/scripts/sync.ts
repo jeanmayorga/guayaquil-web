@@ -30,7 +30,7 @@ async function items(provider: Provider) {
   return data;
 }
 
-async function sync(
+export async function sync(
   provider: Provider,
   batch?: PromiseSettledResult<Awaited<ReturnType<typeof preparePartner>>>,
   start = Date.now(),

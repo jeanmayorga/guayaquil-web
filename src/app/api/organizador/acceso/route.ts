@@ -45,6 +45,7 @@ export async function POST(request: Request) {
           "No pudimos crear la cuenta. Revisa los datos o inicia sesión si ya tienes cuenta.",
         )
       : problem(401, "Correo o contraseña incorrectos.");
+  if (register && !error && !data.session) return reply({ confirm: true });
   if (error || !data.session)
     return problem(
       503,

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "11 de diciembre de 2026";
+const UPDATED = "12 de diciembre de 2026";
 
 export default function PoliticaDePrivacidadPage() {
   return (
@@ -79,6 +79,22 @@ export default function PoliticaDePrivacidadPage() {
             Para pedir la eliminación de tu cuenta, usa la página de{" "}
             <Link href="/contacto">contacto</Link>.
           </p>
+          <h2>Listas, votos y negocios</h2>
+          <p>
+            Al guardar un plan, crear una lista o votar, usamos una cookie
+            aleatoria de 30 días y conservamos su huella para contar una
+            preferencia por navegador. Los rankings agregan los últimos siete
+            días. El enlace de una lista permite consultar sus paradas,
+            horarios, presupuesto y recuentos durante 30 días. Compártelo solo
+            con tu grupo.
+          </p>
+          <p>
+            Los revisores reciben los reportes, las solicitudes y el correo de
+            contacto de los organizadores. Publicamos las fichas aprobadas y los
+            contactos comerciales indicados. Al abrir una imagen externa, el
+            proveedor puede recibir tu dirección IP. Puedes retirar tu ficha en
+            Negocios o pedir asistencia en Contacto.
+          </p>
           <h2 id="tickets">Venta y consulta de tickets</h2>
           <p>
             Cuando ofreces tickets o consultas un anuncio, guardamos en Supabase
@@ -93,8 +109,8 @@ export default function PoliticaDePrivacidadPage() {
           <p>
             Los favoritos se guardan en este navegador. Si activas los avisos
             enviamos al servidor la suscripción de tu navegador, las claves de
-            entrega y las referencias de los eventos guardados y equipos que
-            sigues para comparar cambios. Puedes desactivar los avisos en{" "}
+            entrega y las referencias de tus favoritos y seguimientos para
+            comparar cambios. Puedes desactivar los avisos en{" "}
             <Link href="/mis-planes">Mis planes</Link>. Al hacerlo eliminamos la
             suscripción del servidor. El servicio de notificaciones de tu
             navegador interviene en la entrega.

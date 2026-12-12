@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import {
@@ -139,6 +140,15 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
             <span className="break-all text-muted-foreground">
               {account.email}
             </span>
+            <Link href="/cuenta" className="link-more text-sm">
+              Confirmar correo
+            </Link>
+            <Link href="/negocios" className="link-more text-sm">
+              Mis negocios y publicidad
+            </Link>
+            <Link href="/administracion" className="link-more text-sm">
+              Equipo
+            </Link>
             <button
               className="link-more text-sm"
               onClick={() => leave()}
@@ -206,7 +216,13 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
                   item.published ? "eyebrow" : "eyebrow text-muted-foreground"
                 }
               >
-                {item.published ? "Publicado" : "Borrador"}
+                {item.review === "pending"
+                  ? "En revisión"
+                  : item.review === "rejected"
+                    ? "Devuelto · " + item.reason
+                    : item.published
+                      ? "Publicado"
+                      : "Borrador"}
               </p>
               <h2 className="my-1 break-words text-2xl">{item.fields.name}</h2>
               <p className="text-sm text-muted-foreground">

@@ -52,6 +52,8 @@ export type OwnedEvent = {
   slug: string;
   version: number;
   published: boolean;
+  review?: "pending" | "rejected";
+  reason?: string;
   fields: Fields;
   images: string[];
 };

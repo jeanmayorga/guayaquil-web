@@ -40,6 +40,7 @@ export function safeCover(value: string) {
     !cover.password
     ? cover.href
     : [
+          "/guia/calle-panama.jpg",
           "/desfile.svg",
           "/encendido.svg",
           "/carrera.svg",

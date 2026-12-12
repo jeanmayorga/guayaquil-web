@@ -6,6 +6,16 @@ import type { EventCard } from "./types";
 export type Point = [number, number];
 // Referencias de los recintos, no coordenadas de la puerta de ingreso.
 const places: [RegExp, string, number, number][] = [
+  [/^av-abdon-calderon-y-cacique-tomala$/, "Guasmo", -2.283368, -79.883963],
+  [/^av-loja-y-malecon$/, "Centro", -2.185676, -79.876858],
+  [/^centro-cultural-olmedo$/, "Centro", -2.200625, -79.882177],
+  [/^teatro-centro-civico/, "Parque Forestal", -2.21114, -79.89469],
+  [/^sociedad-anonima$/, "Samborondón", -2.139552, -79.865567],
+  [/teatro-las-camaras/, "Kennedy", -2.15795, -79.89708],
+  [/centro-cristiano-de-guayaquil/, "Juan Tanca Marengo", -2.14382, -79.91397],
+  [/palacio-de-cristal/, "Centro", -2.201963, -79.882716],
+  [/santa-ana-garden/, "Puerto Santa Ana", -2.17397, -79.87694],
+  [/museo-nacional-del-cacao/, "Centro", -2.18818, -79.87896],
   [/paladines-polo/, "Kennedy", -2.18022, -79.89289],
   [/alberto-spencer/, "Kennedy", -2.178861, -79.894369],
   [/sanchez-aguilar/, "Samborondón", -2.14228, -79.86741],
@@ -19,6 +29,7 @@ const places: [RegExp, string, number, number][] = [
   [/playita-del-guasmo/, "Guasmo", -2.28513, -79.88404],
 ];
 export function position(e: EventCard) {
+  if (e.locationPin) return e.locationPin;
   const name = venue(e);
   const stadium = stadiumFor(name);
   if (stadium)

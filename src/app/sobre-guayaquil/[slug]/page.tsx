@@ -192,7 +192,12 @@ export default async function PlacePage(props: Props) {
             ¿Qué hacer en Guayaquil?
           </h2>
           <p className="mt-1 mb-4 text-muted-foreground">
-            Mira los eventos, conciertos y shows de la ciudad.
+            <Link
+              href={"/armar-plan?idea=lugar-" + place.slug}
+              className="link-more"
+            >
+              Agregar este lugar a mi ruta →
+            </Link>
           </p>
           <Button asChild variant="outline" className="rounded-full">
             <Link href="/events">Ver eventos</Link>

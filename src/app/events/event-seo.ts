@@ -15,7 +15,7 @@ const cast = ["Tomás Delgado", "Christian Maquilón", "Martín Calle"].map(
 );
 
 // Repartos confirmados en las fichas. No atribuir un homenaje al artista original.
-const performers = new Map([
+export const performers = new Map([
   ["m2g-uncuentodenavidad11dic", cast],
   ["m2g-uncuentodenavidad12dic", cast],
   ["m2g-uncuentodenavidad13dic", cast],
@@ -87,7 +87,9 @@ function plainText(value: string | null) {
 
 function organizerFor(event: EventType) {
   if (event.organizer)
-    return { "@type": "Organization", name: event.organizer };
+    return individualOrganizers.has(event.slug)
+      ? person(event.organizer)
+      : { "@type": "Organization", name: event.organizer };
   if (
     event.slug.startsWith("municipio-") &&
     event.url.startsWith("https://guayaquil.gob.ec/")

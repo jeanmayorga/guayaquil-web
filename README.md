@@ -1,6 +1,6 @@
 # Guayaquil.app
 
-Agenda web en Next.js con Supabase y dos actualizaciones diarias en Vercel. Los horarios de las funciones usan America/Guayaquil. Las columnas start_at y end_at guardan hora local sin desplazamiento. La app móvil queda en pausa.
+Agenda web en Next.js con Supabase y dos actualizaciones diarias en Vercel. Los horarios de las funciones usan America/Guayaquil. Las columnas start_at y end_at guardan hora local sin desplazamiento. Consulta la [guía de activación y pruebas](docs/descubrir.md) para descubrir planes, configurar la cartelera, moderar propuestas y usar la app Expo.
 
 ## Desarrollo
 
@@ -8,24 +8,24 @@ Usa Node de .nvmrc con Bun. Ejecuta `bun install --frozen-lockfile`, copia los n
 
 ## Publicar mi evento
 
-En `/publicar` el organizador crea su cuenta con correo y contraseña e ingresa al instante. Cada cuenta administra únicamente sus propios eventos. El nombre basta para guardar un borrador. Al publicar se requieren también organizador, categoría, descripción, inicio y lugar. El precio se indica en USD. Cero significa entrada libre y un campo vacío deja el valor por confirmar. Los enlaces siguen la lista de fuentes HTTPS admitidas en `src/app/events/sanitize.ts`.
+En `/publicar` el organizador crea su cuenta con correo y contraseña. Cada cuenta administra únicamente sus propios eventos. El nombre basta para guardar un borrador. Al enviar a revisión se requieren también organizador, categoría, descripción, inicio y lugar. El precio se indica en USD. Cero significa entrada libre y un campo vacío deja el valor por confirmar. Los enlaces siguen la lista de fuentes HTTPS admitidas en `src/app/events/sanitize.ts`.
 
 1. Aplica `supabase/migrations/20261212033000_organizers.sql` después de las migraciones de agenda. La migración crea el bucket privado `agenda-afiches` y los permisos. Comprueba que el token del servidor coincide con el hash de `agenda_private.writer` que se describe abajo.
-2. Activa el proveedor de correo y el registro en Supabase Auth. Desactiva Confirm Email (`auth.email.enable_confirmations = false`) y fija `auth.minimum_password_length = 10`. El registro y el acceso usan contraseña, sin SMTP ni enlaces de confirmación. La sesión se guarda en cookies HttpOnly.
-3. [Supabase confirma automáticamente el correo](https://supabase.com/docs/guides/auth/general-configuration) con esta configuración. El valor de `email_confirmed_at` permite el acceso, pero no acredita que la persona sea titular del buzón. La propiedad de cada evento depende de `auth.uid()`. El portal no ofrece restablecimiento de contraseña por correo. Prueba alta, cierre de sesión y reingreso con la contraseña.
+2. Activa el proveedor de correo y el registro en Supabase Auth. Fija el mínimo de contraseña en 10 caracteres y configura las plantillas con código. La sesión se guarda en cookies HttpOnly.
+3. Aplica las migraciones de tickets y ciudad antes de estrenar el portal. Confirma el buzón con un código en `/cuenta`. La confirmación automática de una cuenta antigua no sustituye esta comprobación. Se puede recuperar la contraseña desde el acceso.
 4. Habilita el protocolo S3 de Supabase Storage. Usa la URL del proyecto, la clave pública `anon` en formato JWT y la región de su bucket en `SUPABASE_S3_REGION` (Guayaquil usa `us-west-1`). La [autenticación S3 con sesión](https://supabase.com/docs/guides/storage/s3/authentication) conserva las políticas por fila. Las credenciales administrativas no se usan en la aplicación.
 
 Las funciones de escritura requieren tanto el token privado como la sesión. La base verifica la sesión y la titularidad, reserva las claves de imágenes y controla las versiones. Cada cuenta puede reservar 40 imágenes en una hora. Si ya tiene 20 eventos actualizados en la última hora, se pausa la creación de otros. Cada evento admite cinco fotos JPG, PNG o WebP estáticas de hasta 4 MiB, 160 píxeles de lado mínimo y 25 megapíxeles. El servidor vuelve a codificarlas en WebP sin metadatos con hasta 1800 píxeles de lado mayor. La primera es la portada.
 
-El borrador vive en `agenda_private.organizer_events`. Publicar inserta o actualiza la ficha con prefijo `org-` en `public.events` dentro de la misma transacción. Despublicar la marca inactiva y conserva el borrador, la URL y sus fotos. Quitar una imagen y guardar revoca su acceso público y solicita el borrado en S3. Al abrir el panel o guardar se reintentan los borrados fallidos y se recogen subidas sin asociar de esa cuenta con más de 24 horas de antigüedad.
+El borrador vive en `agenda_private.organizer_events`. Enviar a revisión crea una propuesta privada. La aprobación de un editor distinto inserta o actualiza la ficha con prefijo `org-` en `public.events` dentro de la misma transacción. Despublicar la marca inactiva y conserva el borrador, la URL y sus fotos. Quitar una imagen y guardar revoca su acceso público y solicita el borrado en S3. Al abrir el panel o guardar se reintentan los borrados fallidos y se recogen subidas sin asociar de esa cuenta con más de 24 horas de antigüedad.
 
-Para probar el aislamiento usa `tests/organizers.sql` exclusivamente sobre una copia de prueba con el esquema instalado. El ensayo crea dos identidades y revierte la transacción al terminar. Comprueba en dos navegadores que al publicar, editar y retirar cambian la lista, la ficha, el sitemap y las fotos, y que el segundo usuario solo ve su propio panel.
+Para probar el aislamiento usa `tests/organizers.sql` exclusivamente sobre una copia de prueba con el esquema instalado. El ensayo crea identidades de prueba y revierte la transacción al terminar. Comprueba en dos navegadores que al publicar, editar y retirar cambian la lista, la ficha, el sitemap y las fotos, y que el segundo usuario solo ve su propio panel.
 
 ## Tickets de particulares
 
 En `/tickets/vender` puedes enviar un anuncio sin crear una cuenta. El formulario toma las funciones futuras de la agenda, admite entre 1 y 20 tickets y guarda el precio unitario en centavos de dólar. El nombre y el celular de Ecuador quedan en la bandeja privada del equipo. El formulario no admite fotos, archivos ni códigos QR. Una solicitud de venta queda pendiente hasta que el equipo la apruebe.
 
-Para habilitar la sección aplica `supabase/migrations/20261212050000_ticket_market.sql` después de la migración de organizadores. Se reutilizan Supabase Auth, el token de escritura y la clave pública de la agenda. En una sesión administrativa concede acceso con el UUID de una cuenta del equipo cuya identidad hayas comprobado. El registro actual no verifica la titularidad del correo. Reemplaza el parámetro por el UUID correspondiente.
+Para habilitar la sección aplica `supabase/migrations/20261212050000_ticket_market.sql` después de la migración de organizadores. Se reutilizan Supabase Auth, el token de escritura y la clave pública de la agenda. En una sesión administrativa concede acceso con el UUID de una cuenta del equipo cuya identidad hayas comprobado. Reemplaza el parámetro por el UUID correspondiente.
 
 ```sql
 insert into agenda_private.ticket_team(user_id) values ($1::uuid);

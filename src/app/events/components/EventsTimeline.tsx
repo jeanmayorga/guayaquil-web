@@ -316,6 +316,14 @@ export function EventsTimeline({
           </button>
         </div>
       </div>
+      {q.trim() && !archive && (
+        <Link
+          href={"/descubrir?q=" + encodeURIComponent(q)}
+          className="link-more mb-5"
+        >
+          Buscar también en la guía, cine y restaurantes →
+        </Link>
+      )}
       {archive ? (
         <Archive
           key={q}

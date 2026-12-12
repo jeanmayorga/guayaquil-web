@@ -1,4 +1,5 @@
 "use client";
+import { community } from "@/lib/city/social";
 import { Heart } from "lucide-react";
 import { useSyncExternalStore, useMemo, useState } from "react";
 import { track } from "@/components/analytics";
@@ -52,6 +53,10 @@ export function SavePlan({
       window.dispatchEvent(new Event("planes"));
       setError("");
       track(saved ? "plan_remove" : "plan_save");
+      if (!team)
+        void community({ action: "save", item: slug, saved: !saved }).catch(
+          () => {},
+        );
       void syncSaved(next).catch(() =>
         setError("Revisa tus avisos en Mis planes."),
       );

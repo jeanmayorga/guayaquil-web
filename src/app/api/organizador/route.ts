@@ -42,6 +42,21 @@ export async function POST(request: Request) {
       "Revisa el nombre, los horarios y el precio. Usa texto sin etiquetas HTML.",
     );
   const input = parsed.data;
+  if (input.action === "publish") {
+    const check = await session.db.rpc("city_member", {
+      input: { action: "mine" },
+    });
+    if (check.error)
+      return problem(
+        503,
+        "La revisión editorial aún no está disponible. Guarda tu borrador.",
+      );
+    if (!check.data?.verified)
+      return problem(
+        403,
+        "Confirma tu correo en Mi cuenta antes de enviar el evento. Puedes guardar el borrador.",
+      );
+  }
   const editing = input.action !== "unpublish";
   if (editing) {
     const message = validationMessage(input.fields, input.action === "publish");
@@ -67,6 +82,11 @@ export async function POST(request: Request) {
       : null,
   });
   if (error) {
+    if (error.code === "PT403")
+      return problem(
+        403,
+        "Confirma tu correo en Mi cuenta antes de enviar el evento. Puedes guardar el borrador.",
+      );
     if (error.code === "PT409")
       return problem(
         409,

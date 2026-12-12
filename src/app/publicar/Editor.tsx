@@ -158,9 +158,7 @@ export default function Editor({ item, onCancel, onSave }: Props) {
         result,
         draft
           ? "Borrador guardado."
-          : live
-            ? "Cambios publicados."
-            : "Tu evento ya está en la agenda.",
+          : "Recibimos tu propuesta para revisión editorial.",
       );
     } catch (err) {
       setError((err as Error).message);
@@ -438,7 +436,7 @@ export default function Editor({ item, onCancel, onSave }: Props) {
               )}
               <button type="submit" className="pill" value="publish">
                 <Send size={17} />{" "}
-                {live ? "Publicar cambios" : "Publicar evento"}
+                {live ? "Enviar cambios a revisión" : "Enviar a revisión"}
               </button>
             </div>
           )}

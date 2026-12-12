@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { sendNotification } from "web-push";
 import { alertEvents } from "../app/events/actions";
-import { changes, snapshot } from "../lib/alert-changes";
+import { localNow } from "../app/events/calendar";
+import { changes, snapshot, weekendDigest } from "../lib/alert-changes";
 import { writer } from "./writer";
 
 export function validEndpoint(value: string) {
@@ -28,6 +29,7 @@ export async function deliver() {
   if (!publicKey || !privateKey) throw Error("Falta configuración de avisos");
   const events = await alertEvents();
   if (!events.length) return;
+  const now = localNow();
   const latest = snapshot(events);
   let cursor = "",
     sent = 0,
@@ -45,6 +47,10 @@ export async function deliver() {
     await Promise.all(
       data.map(async (sub) => {
         const messages = changes(events, sub.snapshot, sub.saved, sub.news);
+        const digest = sub.weekly
+          ? weekendDigest(events, now, sub.last_week)
+          : null;
+        if (digest) messages.unshift(digest);
         const table = writer.from("agenda_push");
         if (messages.length) {
           const payload =
@@ -57,6 +63,7 @@ export async function deliver() {
                     .map((m) => m.body)
                     .join(" · "),
                   slug: "",
+                  weekend: !!digest,
                 };
           try {
             if (!validEndpoint(sub.endpoint)) throw Error("Destino no válido");
@@ -89,9 +96,12 @@ export async function deliver() {
             return;
           }
         }
-        if (!isDeepStrictEqual(latest, sub.snapshot)) {
+        if (digest || !isDeepStrictEqual(latest, sub.snapshot)) {
           const result = await table
-            .update({ snapshot: latest })
+            .update({
+              snapshot: latest,
+              ...(digest ? { last_week: now.slice(0, 10) } : {}),
+            })
             .eq("owner_hash", sub.owner_hash)
             .eq("updated_at", sub.updated_at);
           if (result.error) failed++;

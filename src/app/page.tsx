@@ -1,3 +1,6 @@
+import { Moods } from "./descubrir/CityNav";
+import { cityData } from "@/lib/city/data";
+import { Clapperboard, Utensils, Compass } from "lucide-react";
 import { TicketBanner } from "./tickets/TicketBanner";
 import Image from "next/image";
 import {
@@ -33,6 +36,9 @@ export const revalidate = 300;
 export const metadata = { alternates: { canonical: "/" } };
 const icons = [Music2, Drama, Palette, Moon, Dumbbell, Users, Paintbrush, Mic2];
 const shortcuts = [
+  { url: "/descubrir", icon: Compass, label: "Descubrir" },
+  { url: "/cine", icon: Clapperboard, label: "Cine" },
+  { url: "/comer", icon: Utensils, label: "Dónde comer" },
   { url: "/planes/hoy", icon: Sun, label: "Hoy" },
   { url: "/planes/fin-de-semana", icon: CalendarRange, label: "Fin de semana" },
   { url: "/planes/gratis", icon: Ticket, label: "Gratis" },
@@ -52,9 +58,15 @@ const picks = [
 
 export default async function Home() {
   const now = localNow();
-  const rows = (await upcomingCards(now)).filter(
+  const [all, city] = await Promise.all([upcomingCards(now), cityData()]);
+  const rows = all.filter(
     (e) => !["postponed", "sold_out"].includes(e.sale_status ?? ""),
   );
+  const paid = rows
+    .filter((e) =>
+      city.ads.some((a) => a.target === e.slug && a.product === "home"),
+    )
+    .slice(0, 4);
   const selected = new Map<string, (typeof rows)[number]>();
   for (const rule of picks) {
     const pick = rows.find((e) => rule.test(e.name));
@@ -110,14 +122,14 @@ export default async function Home() {
               </svg>
             </span>
           </h1>
-          <form className="hero-search mt-9" action="/events" role="search">
+          <form className="hero-search mt-9" action="/descubrir" role="search">
             <Search size={21} aria-hidden />
             <input
               aria-label="Buscar eventos o lugares"
               name="q"
               maxLength={120}
               type="search"
-              placeholder="Busca un evento o lugar"
+              placeholder="Evento, película o lugar"
             />
             <button aria-label="Buscar">
               <ArrowRight size={23} />
@@ -151,6 +163,13 @@ export default async function Home() {
           </Link>
         )}
       </section>
+      <Moods />
+      {!!paid.length && (
+        <section className="my-9">
+          <h2 className="section-title mb-5">Publicidad · En portada</h2>
+          <Cards rows={paid} now={now} />
+        </section>
+      )}
       <TicketBanner />
       <section className="mt-14 rounded-[24px] bg-secondary p-6 sm:p-9">
         <h2 className="section-title mb-6">Explora por categoría</h2>

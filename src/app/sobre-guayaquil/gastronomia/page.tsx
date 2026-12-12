@@ -109,6 +109,9 @@ export default function GastronomiaPage() {
           Guía gastronómica
         </span>
         <h1 className="page-title mt-2">Qué comer en Guayaquil</h1>
+        <Link className="link-more mt-4" href="/comer">
+          Explorar locales, horarios y cartas →
+        </Link>
         <div className="info-banner">
           <Image
             src="/guia/ceviche.jpg"

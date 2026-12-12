@@ -130,6 +130,20 @@ export default async function Page({ params }: Props) {
             ? "Paseos de acceso libre"
             : "Más ideas para salir"}
         </h2>
+        <div className="mb-5 flex flex-wrap gap-3">
+          <Link className="chip" href="/descubrir?tema=gratis">
+            Todos los planes gratis
+          </Link>
+          <Link className="chip" href="/descubrir?tema=museos">
+            Museos y exposiciones
+          </Link>
+          <Link className="chip" href="/descubrir?tema=municipio">
+            Agenda municipal
+          </Link>
+          <Link className="chip" href="/descubrir?tema=ferias">
+            Ferias y mercados
+          </Link>
+        </div>
         <GuideCards
           rows={
             slug === "gratis"

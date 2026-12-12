@@ -1,3 +1,4 @@
+import { applyPins, cityData } from "@/lib/city/data";
 import { Container } from "@/components/container";
 
 import { upcomingCards } from "./listing";
@@ -8,7 +9,8 @@ export const revalidate = 300;
 
 export default async function Page() {
   const now = localNow();
-  const events = await upcomingCards(now);
+  const [rows, { pins }] = await Promise.all([upcomingCards(now), cityData()]);
+  const events = applyPins(rows, pins);
   return (
     <Container>
       <p className="eyebrow mb-3">Guayaquil y alrededores</p>

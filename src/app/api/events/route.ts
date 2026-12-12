@@ -38,7 +38,10 @@ export async function GET(request: Request) {
       view === "cards" ? await getCards(options) : await getEvents(options);
     // El contenido del archivo sin búsqueda es igual para todos los visitantes.
     // No guardar texto de búsqueda, respuestas de error o la cartelera en vivo.
-    const headers = new Headers({ "Cache-Control": "private, no-store" });
+    const headers = new Headers({
+      "Cache-Control": "private, no-store",
+      ...(view === "cards" ? { "Access-Control-Allow-Origin": "*" } : {}),
+    });
     // Una ficha de organizador puede retirarse en cualquier momento.
     if (
       options.tab === "past" &&
