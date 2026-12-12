@@ -1,4 +1,5 @@
-import { revalidatePath } from "next/cache";
+import { listingTag } from "@/app/events/listing";
+import { revalidateTag, revalidatePath } from "next/cache";
 import { deliver } from "@/scripts/alerts";
 import { synchronize } from "@/scripts/sync";
 
@@ -12,6 +13,7 @@ export async function GET(request: Request) {
   }
   const result = await synchronize();
   if (result.total) {
+    revalidateTag(listingTag, { expire: 0 });
     revalidatePath("/");
     revalidatePath("/mis-planes");
     revalidatePath("/events", "layout");

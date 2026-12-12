@@ -1,8 +1,8 @@
 import { classify, heading } from "../app/events/discover";
 import { sessions } from "../app/events/sessions";
-import type { EventType } from "../app/events/types";
+import type { AlertEvent } from "../app/events/types";
 
-export function snapshot(events: EventType[]) {
+export function snapshot(events: AlertEvent[]) {
   return Object.fromEntries(
     events.map((e) => [
       e.slug,
@@ -20,7 +20,7 @@ export function snapshot(events: EventType[]) {
 }
 type Snapshot = ReturnType<typeof snapshot>;
 export function changes(
-  events: EventType[],
+  events: AlertEvent[],
   before: Snapshot,
   saved: string[],
   news: boolean,

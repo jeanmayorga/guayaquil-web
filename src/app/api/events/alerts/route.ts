@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { writer } from "@/scripts/writer";
 import { validEndpoint } from "@/scripts/alerts";
 import { snapshot } from "@/lib/alert-changes";
-import { upcoming } from "@/app/events/actions";
+import { alertEvents } from "@/app/events/actions";
 
 const owner = z.object({ token: z.uuid() });
 const plans = owner.extend({
@@ -88,7 +88,7 @@ async function update(request: Request) {
       news,
       saved,
       updated_at,
-      snapshot: snapshot(await upcoming()),
+      snapshot: snapshot(await alertEvents()),
     },
     { onConflict: "owner_hash" },
   );

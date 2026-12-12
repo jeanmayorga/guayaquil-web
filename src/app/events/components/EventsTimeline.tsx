@@ -390,7 +390,8 @@ function Archive({
           tab: "past",
           page: String(next),
           limit: "12",
-          query,
+          view: "cards",
+          ...(query ? { query } : {}),
         });
         try {
           const response = await fetch("/api/events?" + params, {

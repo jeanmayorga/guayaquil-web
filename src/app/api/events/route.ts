@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getEvents } from "@/app/events/actions";
+import { getCards, getEvents } from "@/app/events/actions";
 import { localNow } from "@/app/events/calendar";
 import { z } from "zod";
 
@@ -22,6 +22,7 @@ const params = z.object({
     .default("all"),
   page: z.coerce.number().int().min(1).max(10000).default(1),
   limit: z.coerce.number().int().min(1).max(200).default(100),
+  view: z.enum(["full", "cards"]).default("full"),
   query: z.string().trim().max(120).optional(),
 });
 
@@ -32,11 +33,26 @@ export async function GET(request: Request) {
   if (!parsed.success)
     return NextResponse.json({ error: "Filtros no válidos" }, { status: 400 });
   try {
-    const events = await getEvents(parsed.data);
-    return NextResponse.json({
-      events,
-      lastCacheUpdate: localNow() + "-05:00",
-    });
+    const { view, ...options } = parsed.data;
+    const events =
+      view === "cards" ? await getCards(options) : await getEvents(options);
+    // El contenido del archivo sin búsqueda es igual para todos los visitantes.
+    // No guardar texto de búsqueda, respuestas de error o la cartelera en vivo.
+    const headers = new Headers({ "Cache-Control": "private, no-store" });
+    if (options.tab === "past" && !options.query) {
+      headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+      headers.set(
+        "Vercel-CDN-Cache-Control",
+        "public, s-maxage=300, stale-while-revalidate=60",
+      );
+    }
+    return NextResponse.json(
+      {
+        events,
+        lastCacheUpdate: localNow() + "-05:00",
+      },
+      { headers },
+    );
   } catch (error) {
     console.error("Error al consultar la agenda", error);
     return NextResponse.json(

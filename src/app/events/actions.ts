@@ -1,7 +1,8 @@
-import { safeEvent } from "./sanitize";
+import { normalizeTicket } from "./sessions";
+import { safeCover, safeEvent } from "./sanitize";
 import { supabase } from "@/lib/supabase";
 import { localNow, period } from "./calendar";
-import type { EventType, EventCard } from "./types";
+import type { AlertEvent, EventType, EventCard } from "./types";
 
 interface GetEventsOptions {
   query?: string;
@@ -11,16 +12,28 @@ interface GetEventsOptions {
   now?: string;
 }
 
-export async function getEvents({
-  query,
-  page = 1,
-  limit = 10,
-  tab = "all",
-  now = localNow(),
-}: GetEventsOptions): Promise<EventType[]> {
+const cardFields =
+  "id,name,slug,location_name,start_at,end_at,cover_image,created_at,sale_status,tickets";
+export const eventFields =
+  cardFields +
+  ",source_id,url,start_date,start_time,end_date,end_time,last_updated,description,information,visible_until";
+
+type CardRow = Omit<EventCard, "tickets"> & Pick<EventType, "tickets">;
+type EventIndex = Pick<EventType, "slug" | "last_updated">;
+
+async function pageOf<T>(
+  fields: string,
+  {
+    query,
+    page = 1,
+    limit = 10,
+    tab = "all",
+    now = localNow(),
+  }: GetEventsOptions,
+): Promise<T[]> {
   let client = supabase
     .from("events")
-    .select("*")
+    .select(fields)
     .neq("sale_status", "inactive");
   if (tab === "past") {
     client = client.lt("visible_until", now);
@@ -36,24 +49,55 @@ export async function getEvents({
     .order("start_at", { ascending: tab !== "past" })
     .order("name")
     .order("id")
-    .range(from, from + limit - 1);
+    .range(from, from + limit - 1)
+    .returns<T[]>();
   if (error) throw error;
-  return (data as EventType[]).map(safeEvent);
+  return data;
+}
+
+export async function getEvents(options: GetEventsOptions) {
+  return (await pageOf<EventType>(eventFields, options)).map(safeEvent);
+}
+
+function toCard(row: CardRow): EventCard {
+  return cardData({
+    ...row,
+    cover_image: safeCover(row.cover_image),
+    tickets: row.tickets?.map(normalizeTicket) ?? null,
+  });
+}
+export async function getCards(options: GetEventsOptions) {
+  return (await pageOf<CardRow>(cardFields, options)).map(toCard);
 }
 
 // Usar la misma hora en todas las páginas para que la ventana no cambie
 // durante la generación del sitemap o de la cartelera.
-export async function upcoming(now = localNow()) {
-  const events: EventType[] = [];
+async function allPages<T>(fields: string, now = localNow()) {
+  const events: T[] = [];
   const limit = 200;
   for (let page = 1; ; page++) {
-    const data = await getEvents({ limit, page, now });
+    const data = await pageOf<T>(fields, { limit, page, now });
     events.push(...data);
     if (data.length < limit) return events;
   }
 }
 
-export function cardData(event: EventType): EventCard {
+export const upcomingIndex = () => allPages<EventIndex>("slug,last_updated");
+export async function readUpcomingCards(now = localNow()) {
+  return (await allPages<CardRow>(cardFields, now)).map(toCard);
+}
+// La comparación de avisos siempre lee la última sincronización, sin la caché de la web.
+export async function alertEvents() {
+  const rows = await allPages<AlertEvent>(
+    "slug,name,start_at,sale_status,tickets",
+  );
+  return rows.map((row) => ({
+    ...row,
+    tickets: row.tickets?.map(normalizeTicket) ?? null,
+  }));
+}
+
+export function cardData(event: CardRow): EventCard {
   const {
     id,
     name,

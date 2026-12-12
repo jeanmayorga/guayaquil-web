@@ -144,7 +144,7 @@ export default function GuayaquilEnUnDiaPage() {
             src="/block1.webp"
             alt="Guayaquil"
             fill
-            priority
+            preload
             sizes="(max-width:850px) 95vw,820px"
             className="object-cover"
           />

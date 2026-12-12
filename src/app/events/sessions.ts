@@ -17,7 +17,7 @@ export function normalizeTicket(ticket: Ticket): Ticket {
     ...(restricted && { restricted: true }),
   };
 }
-export function sessions(e: EventCard) {
+export function sessions(e: Pick<EventCard, "tickets">) {
   return [
     ...new Set(
       (e.tickets ?? []).flatMap((t) => (t.session ? [t.session] : [])),

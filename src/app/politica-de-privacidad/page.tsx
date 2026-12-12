@@ -94,9 +94,12 @@ export default function PoliticaDePrivacidadPage() {
           <p>
             Medimos el uso de los filtros, las búsquedas sin resultados, los
             clics hacia cada ticketera y la visibilidad de los espacios
-            publicitarios. Los enlaces compartidos contienen los filtros y el
-            texto de búsqueda. Evita ingresar datos personales en el buscador de
-            la agenda.
+            publicitarios. También medimos cuánto tarda en aparecer el contenido
+            principal, la respuesta a las interacciones y la estabilidad visual.
+            Las mediciones de rendimiento no incluyen el texto de búsqueda ni
+            los filtros de la URL. Los enlaces compartidos contienen los filtros
+            y el texto de búsqueda. Evita ingresar datos personales en el
+            buscador de la agenda.
           </p>
           <p>
             Utilizamos Google Analytics para entender de forma agregada y

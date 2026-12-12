@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, MapPin } from "lucide-react";
 import { GuideCards } from "@/components/GuideCards";
-import { cardData, upcoming } from "../../events/actions";
+import { upcomingCards } from "../../events/listing";
 import { visibleUntil, localNow, period } from "../../events/calendar";
 import { venue, defaults, matches } from "../../events/discover";
 import { Cards } from "../../events/components/EventItem";
@@ -33,9 +33,9 @@ export default async function Page({ params }: Props) {
   if (!Object.hasOwn(pages, slug)) notFound();
   const { title, intro } = pages[slug];
   const now = localNow();
-  const rows = (await upcoming(now))
-    .filter((e) => e.sale_status !== "postponed")
-    .map(cardData);
+  const rows = (await upcomingCards(now)).filter(
+    (e) => e.sale_status !== "postponed",
+  );
   const { start, until } = period(
     slug === "hoy" ? "today" : slug === "fin-de-semana" ? "weekend" : "all",
     now,

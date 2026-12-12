@@ -17,11 +17,12 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
+import { IntentLink } from "@/components/IntentLink";
 import { format } from "date-fns";
 import { es } from "date-fns/locale/es";
 import { JsonLd } from "@/components/json-ld";
 import { GuideCards } from "@/components/GuideCards";
-import { cardData, upcoming } from "./events/actions";
+import { upcomingCards } from "./events/listing";
 import { Cards } from "./events/components/EventItem";
 import { categories, heading } from "./events/discover";
 import { eventDate, localNow } from "./events/calendar";
@@ -48,9 +49,9 @@ const picks = [
 
 export default async function Home() {
   const now = localNow();
-  const rows = (await upcoming(now))
-    .filter((e) => !["postponed", "sold_out"].includes(e.sale_status ?? ""))
-    .map(cardData);
+  const rows = (await upcomingCards(now)).filter(
+    (e) => !["postponed", "sold_out"].includes(e.sale_status ?? ""),
+  );
   const selected = new Map<string, (typeof rows)[number]>();
   for (const rule of picks) {
     const pick = rows.find((e) => rule.test(e.name));
@@ -78,7 +79,7 @@ export default async function Home() {
         <div className="river-art">
           <Image
             src="/guayaquil-rio.png"
-            priority
+            preload
             fill
             alt="Ilustración del cerro Santa Ana a orillas del río Guayas"
             sizes="(max-width:640px) 91vw, (max-width:1340px) 67vw, 891px"
@@ -126,10 +127,10 @@ export default async function Home() {
         aria-label="Explorar la agenda"
       >
         {shortcuts.map(({ url, icon: Icon, label }) => (
-          <Link key={url} href={url} className="chip">
+          <IntentLink key={url} href={url} className="chip">
             <Icon className="sea" size={17} />
             {label}
-          </Link>
+          </IntentLink>
         ))}
       </nav>
       <section className="mt-10 md:mt-12">
@@ -153,14 +154,14 @@ export default async function Home() {
           {Object.entries(categories).map(([key, label], i) => {
             const Icon = icons[i];
             return (
-              <Link
+              <IntentLink
                 key={key}
                 className="flex flex-col items-center gap-2 text-center text-sm font-bold hover:underline"
                 href={"/events?categoria=" + key}
               >
                 <Icon size={30} strokeWidth={1.65} className="sea" />
                 {label}
-              </Link>
+              </IntentLink>
             );
           })}
         </div>

@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { sendNotification } from "web-push";
-import { upcoming } from "../app/events/actions";
+import { alertEvents } from "../app/events/actions";
 import { changes, snapshot } from "../lib/alert-changes";
 import { writer } from "./writer";
 
@@ -26,7 +26,7 @@ export async function deliver() {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
     privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!publicKey || !privateKey) throw Error("Falta configuración de avisos");
-  const events = await upcoming();
+  const events = await alertEvents();
   if (!events.length) return;
   const latest = snapshot(events);
   let cursor = "",

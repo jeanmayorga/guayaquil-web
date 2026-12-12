@@ -111,7 +111,7 @@ export default async function PlacePage(props: Props) {
               src={photo[place.slug]}
               alt=""
               fill
-              priority
+              preload
               sizes="(max-width:850px) 94vw,820px"
               className="object-cover"
             />

@@ -5,6 +5,7 @@ const nextConfig = {
     root: import.meta.dirname,
   },
   images: {
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       { protocol: "https", hostname: "ticketing-uploads-1.ticketplus.global" },
       { protocol: "https", hostname: "cdn.buenplan.com.ec" },

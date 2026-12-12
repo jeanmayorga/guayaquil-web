@@ -28,7 +28,8 @@ import {
   providers,
   locationOf,
 } from "../discover";
-import { cardData, upcoming } from "../actions";
+import { upcomingCards } from "../listing";
+import { cardData, upcomingIndex } from "../actions";
 
 // Estático en build (generateStaticParams) + ISR: refresca el contenido y
 // genera on-demand los eventos nuevos del cron sin necesidad de redeploy.
@@ -43,7 +44,7 @@ interface Props {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params;
   const slug = params.slug;
-  const response = await getEvent({ slug, log: "generateMetadata" });
+  const response = await getEvent(slug);
   const event = response.event;
 
   if (!event) {
@@ -85,14 +86,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export async function generateStaticParams() {
-  const events = await upcoming();
+  const events = await upcomingIndex();
   return events.map((event) => ({ slug: event.slug }));
 }
 
 export default async function Page(props: Props) {
   const params = await props.params;
   const slug = params.slug;
-  const response = await getEvent({ slug, log: "Page" });
+  const response = await getEvent(slug);
   const event = response.event;
 
   if (!event) {
@@ -209,7 +210,7 @@ export default async function Page(props: Props) {
   };
 
   const topics = classify(event.name, event.slug);
-  const related = (await upcoming())
+  const related = (await upcomingCards(now))
     .filter(
       (e) =>
         e.id !== event.id &&
@@ -221,8 +222,7 @@ export default async function Page(props: Props) {
         Number(classify(e.name, e.slug).some((k) => topics.includes(k)));
       return score(b) - score(a);
     })
-    .slice(0, 4)
-    .map(cardData);
+    .slice(0, 4);
   const provider = providers[event.slug.split("-")[0]] || "Organizador";
   const attrs = {
     "data-provider": provider,

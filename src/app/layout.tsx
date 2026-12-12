@@ -5,6 +5,7 @@ import "./globals.css";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { ThemeProvider } from "./theme-provider";
+import { WebVitals } from "@/components/WebVitals";
 import { Analytics } from "@/components/analytics";
 
 const body = localFont({
@@ -101,6 +102,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <Analytics />
+          {process.env.VERCEL_ENV === "production" && <WebVitals />}
           <Header />
           <main id="contenido">{children}</main>
           <Footer />

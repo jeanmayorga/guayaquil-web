@@ -22,23 +22,24 @@ const imageDomains = new Set([
   "ticketing-uploads-1.ticketplus.global",
   "cdn.buenplan.com.ec",
 ]);
+export function safeCover(value: string) {
+  const cover = URL.canParse(value) ? new URL(value) : null;
+  return cover?.protocol === "https:" &&
+    imageDomains.has(cover.host) &&
+    !cover.username &&
+    !cover.password
+    ? cover.href
+    : ["/desfile.svg", "/encendido.svg", "/carrera.svg"].includes(value)
+      ? value
+      : "";
+}
+
 export function safeEvent(row: EventType): EventType {
   const link = URL.canParse(row.url) ? new URL(row.url) : null;
-  const cover = URL.canParse(row.cover_image) ? new URL(row.cover_image) : null;
   return {
     ...row,
     tickets: row.tickets?.map(normalizeTicket) ?? null,
-    cover_image:
-      cover?.protocol === "https:" &&
-      imageDomains.has(cover.host) &&
-      !cover.username &&
-      !cover.password
-        ? cover.href
-        : ["/desfile.svg", "/encendido.svg", "/carrera.svg"].includes(
-              row.cover_image,
-            )
-          ? row.cover_image
-          : "",
+    cover_image: safeCover(row.cover_image),
     url:
       link?.protocol === "https:" &&
       domains.has(link.host) &&

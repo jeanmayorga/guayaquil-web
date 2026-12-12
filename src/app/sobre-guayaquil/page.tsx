@@ -46,7 +46,7 @@ export default function SobreGuayaquilPage() {
             src="/block2.jpg"
             alt="Guayaquil, Ecuador"
             fill
-            priority
+            preload
             sizes="(max-width: 1024px) 100vw, 1024px"
             className="object-cover"
           />

@@ -22,7 +22,7 @@ export function Poster({
           ? "(min-width:900px) 55vw, 95vw"
           : "(max-width:520px) 92vw,(max-width:800px) 46vw,(max-width:1023px) 31vw,295px"
       }
-      priority={detail}
+      preload={detail}
       className={detail ? "object-contain" : "object-cover"}
       onError={() => setFailed(true)}
     />

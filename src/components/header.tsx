@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "./IntentLink";
 import { Menu, Plus, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useRef, useEffect, useState } from "react";
@@ -66,6 +66,7 @@ export function Header() {
           {nav.map(([url, title]) => (
             <Link
               key={url}
+              eager={url === "/events" && path === "/"}
               href={url}
               onClick={() => setOpen(false)}
               aria-current={

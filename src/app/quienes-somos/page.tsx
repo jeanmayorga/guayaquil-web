@@ -37,7 +37,7 @@ export default function QuienesSomosPage() {
             src="/block3.webp"
             alt="Guayaquil"
             fill
-            priority
+            preload
             sizes="(max-width:850px) 95vw,820px"
             className="object-cover"
           />

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "./IntentLink";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 

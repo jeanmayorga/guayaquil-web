@@ -40,11 +40,10 @@ export interface EventType {
     | null;
 }
 
-export interface GetEventSearchParams {
-  slug: string;
-  log?: string;
-}
-
+export type AlertEvent = Pick<
+  EventType,
+  "name" | "slug" | "start_at" | "sale_status" | "tickets"
+>;
 export type EventCard = Pick<
   EventType,
   | "id"

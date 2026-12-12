@@ -1,5 +1,5 @@
 import { Container } from "@/components/container";
-import { upcoming, cardData } from "../events/actions";
+import { upcomingCards } from "../events/listing";
 import { Plans } from "./Plans";
 export const metadata = {
   title: "Mis planes",
@@ -9,7 +9,7 @@ export const metadata = {
 };
 export const revalidate = 300;
 export default async function Page() {
-  const events = (await upcoming()).map(cardData);
+  const events = await upcomingCards();
   return (
     <Container>
       <p className="eyebrow mb-3">Tu agenda personal</p>
