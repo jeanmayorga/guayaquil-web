@@ -49,12 +49,14 @@ const colors = ["#ffdfae", "#bce5dd", "#f7ccbd", "#ccdeef"];
 const names = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 function Card({
   i,
+  cinemas,
   now,
   saves,
   rank,
   dining,
 }: {
   i: Idea;
+  cinemas?: Set<string>;
   now: string;
   saves: number;
   rank?: number;
@@ -131,7 +133,11 @@ function Card({
         )}
         <SavePlan compact slug={itemKey(i)} name={i.name} />
         <div className="absolute left-3 top-3 rounded-xl bg-[#102f39] px-3 py-1.5 text-sm font-bold text-white">
-          {i.start ? sessionLabel(i.start) : i.kind || i.zone}
+          {cinemas
+            ? cinemas.size + (cinemas.size === 1 ? " cine" : " cines")
+            : i.start
+              ? sessionLabel(i.start)
+              : i.kind || i.zone}
         </div>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
@@ -147,9 +153,15 @@ function Card({
             {i.name}
           </Link>
         </h2>
-        <p className="text-sm text-muted-foreground">{i.info}</p>
+        <p className="text-sm text-muted-foreground">
+          {cinemas ? [...cinemas].join(" · ") : i.info}
+        </p>
         <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
-          <span>{label(i)}</span>
+          <span>
+            {cinemas && i.start
+              ? "Próxima función · " + i.start.slice(11, 16) + " · " + i.zone
+              : label(i)}
+          </span>
           {i.kind && <span>· {i.zone}</span>}
           {open !== null && (
             <span className={open ? "sea" : ""}>
@@ -211,19 +223,23 @@ function Card({
               : i.kind
                 ? "Ver local"
                 : i.start
-                  ? "Ver función"
+                  ? cinemas
+                    ? "Ver cines y horarios"
+                    : "Ver función"
                   : i.href.startsWith("/")
                     ? "Ver guía"
                     : "Fuente oficial"}{" "}
             ↗
           </Link>
-          <Link
-            prefetch={false}
-            className="chip ml-auto"
-            href={"/armar-plan?idea=" + i.id}
-          >
-            <Plus size={15} /> Mi ruta
-          </Link>
+          {!cinemas && (
+            <Link
+              prefetch={false}
+              className="chip ml-auto"
+              href={"/armar-plan?idea=" + i.id}
+            >
+              <Plus size={15} /> Mi ruta
+            </Link>
+          )}
         </div>
         {dining && (
           <a className="link-more text-sm" href={maps(i)}>
@@ -283,6 +299,13 @@ export function Explorer({
       (!deals || (i.promo && i.until && i.until >= now.slice(0, 10))) &&
       (sort !== "popular" || top[itemKey(i)]),
   );
+  const locations = new Map<string, Set<string>>();
+  for (const film of ideas) {
+    if (!film.tags.includes("cine") || !film.start || film.start < now)
+      continue;
+    if (!locations.has(film.name)) locations.set(film.name, new Set());
+    locations.get(film.name)!.add(film.zone);
+  }
   const seen = new Set<string>();
   const rows = filtered
     .filter((i) => {
@@ -512,6 +535,9 @@ export function Explorer({
           <Card
             key={i.id}
             i={i}
+            cinemas={
+              i.tags.includes("cine") ? locations.get(i.name) : undefined
+            }
             dining={dining}
             now={now}
             saves={top[itemKey(i)]}

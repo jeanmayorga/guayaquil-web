@@ -1,3 +1,5 @@
+import { slugify } from "@/lib/utils";
+import type { Idea } from "./catalog";
 import { z } from "zod";
 export const theatres: Record<string, string> = {
   "Mall Del Sol": "751",
@@ -60,4 +62,49 @@ export function readShows(input: unknown, cinema: string, day: string) {
         }
   }
   return [...shows.values()].sort((a, b) => a.time.localeCompare(b.time));
+}
+
+export function movieIdeas(shows: Showing[], now: string): Idea[] {
+  return shows
+    .filter((s) => s.time >= now && s.time.slice(0, 10) === now.slice(0, 10))
+    .map((s) => ({
+      id: slugify(
+        "cine-" + s.cinema + "-" + s.title + "-" + s.format + "-" + s.time,
+      ),
+      start: s.time,
+      name: s.title,
+      info: s.cinema + " · " + s.format,
+      address: "Multicines " + s.cinema + ", Guayaquil",
+      href: "/cine?pelicula=" + encodeURIComponent(s.title),
+      tags: ["cine", "lluvia", "pareja", "amigos"],
+      zone: s.cinema,
+      price: null,
+    }));
+}
+
+export function cartelera(
+  shows: Showing[],
+  now: string,
+  filters: { pelicula?: string; sala?: string; q?: string; desde?: string },
+) {
+  const movies = new Map<string, Map<string, Idea[]>>();
+  const title = typeof filters.pelicula === "string" ? filters.pelicula : "";
+  const query = typeof filters.q === "string" ? slugify(filters.q) : "";
+  const sala = typeof filters.sala === "string" ? filters.sala : "";
+  const desde = typeof filters.desde === "string" ? filters.desde : "";
+  for (const film of movieIdeas(shows, now)) {
+    if (
+      title
+        ? film.name !== title
+        : !slugify(film.name).includes(query) ||
+          (sala && film.zone !== sala) ||
+          film.start!.slice(11, 16) < desde
+    )
+      continue;
+    if (!movies.has(film.name)) movies.set(film.name, new Map());
+    const groups = movies.get(film.name)!;
+    if (!groups.has(film.info)) groups.set(film.info, []);
+    groups.get(film.info)!.push(film);
+  }
+  return movies;
 }

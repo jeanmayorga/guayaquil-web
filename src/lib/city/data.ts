@@ -12,7 +12,7 @@ import { upcomingCards } from "@/app/events/listing";
 import { localNow } from "@/app/events/calendar";
 import { slugify } from "@/lib/utils";
 import { type Ad } from "./input";
-import type { Showing } from "./cinema";
+import { movieIdeas, type Showing } from "./cinema";
 import snapshot from "./showings.json";
 import { performers } from "@/app/events/event-seo";
 
@@ -60,27 +60,6 @@ export const cinema = unstable_cache(
   ["city-cinema-v1"],
   { revalidate: 900, tags: ["cine"] },
 );
-export function movieIdeas(shows: Showing[], now: string): Idea[] {
-  return shows
-    .filter((s) => s.time >= now && s.time.slice(0, 10) === now.slice(0, 10))
-    .map((s) => ({
-      id: slugify(
-        "cine-" + s.cinema + "-" + s.title + "-" + s.format + "-" + s.time,
-      ),
-      start: s.time,
-      name: s.title,
-      info: s.cinema + " · " + s.format,
-      address: "Multicines " + s.cinema + ", Guayaquil",
-      href:
-        "/cine?sala=" +
-        encodeURIComponent(s.cinema) +
-        "&q=" +
-        encodeURIComponent(s.title),
-      tags: ["cine", "lluvia", "pareja", "amigos"],
-      zone: s.cinema,
-      price: null,
-    }));
-}
 export async function catalog(now = localNow()) {
   const [events, city, shows] = await Promise.all([
     upcomingCards(now),

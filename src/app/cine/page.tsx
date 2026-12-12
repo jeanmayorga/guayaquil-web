@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { Clapperboard } from "lucide-react";
-import { cinema, movieIdeas } from "@/lib/city/data";
-import { theatres } from "@/lib/city/cinema";
+import { cinema } from "@/lib/city/data";
+import { theatres, cartelera } from "@/lib/city/cinema";
 import { localNow } from "../events/calendar";
-import { slugify } from "@/lib/utils";
 import { CityNav } from "../descubrir/CityNav";
 export const metadata = {
   title: "Cartelera de cine en Guayaquil",
@@ -12,26 +11,24 @@ export const metadata = {
 export default async function Cine({
   searchParams,
 }: {
-  searchParams: Promise<{ sala?: string; q?: string; desde?: string }>;
+  searchParams: Promise<{
+    pelicula?: string;
+    sala?: string;
+    q?: string;
+    desde?: string;
+  }>;
 }) {
   const [shows, filters] = await Promise.all([cinema(), searchParams]);
-  const now = localNow(),
-    sala = typeof filters.sala === "string" ? filters.sala : "",
-    query = typeof filters.q === "string" ? filters.q : "",
-    desde = typeof filters.desde === "string" ? filters.desde : "";
-  const movies = new Map<string, Map<string, ReturnType<typeof movieIdeas>>>();
-  for (const film of movieIdeas(shows, now)) {
-    if (
-      (sala && sala !== film.zone) ||
-      !slugify(film.name).includes(slugify(query)) ||
-      film.start!.slice(11, 16) < desde
-    )
-      continue;
-    if (!movies.has(film.name)) movies.set(film.name, new Map());
-    const groups = movies.get(film.name)!;
-    if (!groups.has(film.info)) groups.set(film.info, []);
-    groups.get(film.info)!.push(film);
-  }
+  const now = localNow();
+  const title = typeof filters.pelicula === "string" ? filters.pelicula : "";
+  const sala = !title && typeof filters.sala === "string" ? filters.sala : "",
+    query = title || (typeof filters.q === "string" ? filters.q : ""),
+    desde = !title && typeof filters.desde === "string" ? filters.desde : "";
+  const movies = cartelera(shows, now, filters);
+  const rows = [...movies.values()].flatMap((group) =>
+    [...group.values()].flat(),
+  );
+  const count = new Set(rows.map((f) => f.zone)).size;
   return (
     <div className="wrap pt-6">
       <CityNav current="cine" />
@@ -50,14 +47,17 @@ export default async function Cine({
           className="hidden -rotate-12 text-[#ffdb96] sm:block"
         />
       </section>
-      <form className="my-5 grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
+      <form
+        key={JSON.stringify([query, sala, desde])}
+        className="my-5 grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]"
+      >
         <input
           className="field-input min-w-0 max-lg:col-span-2"
           name="q"
           placeholder="Busca una película"
           aria-label="Película"
           defaultValue={query}
-          maxLength={120}
+          maxLength={160}
         />
         <select
           name="sala"
@@ -82,7 +82,11 @@ export default async function Cine({
         <button className="pill max-lg:col-span-2">Buscar</button>
       </form>
       <div className="mb-5 flex flex-wrap items-center gap-4">
-        <b>{movies.size} películas</b>
+        <b>
+          {movies.size} {movies.size === 1 ? "película" : "películas"} · {count}{" "}
+          {count === 1 ? "cine" : "cines"} · {rows.length}{" "}
+          {rows.length === 1 ? "función" : "funciones"}
+        </b>
         <Link href="/cine" className="link-more">
           Ver todas
         </Link>
@@ -104,12 +108,27 @@ export default async function Cine({
           Consultar Supercines ↗
         </a>
       </div>
-      <div className="grid items-start gap-5 md:grid-cols-2">
+      <div
+        className={
+          "grid items-start gap-5 " + (movies.size > 1 ? "md:grid-cols-2" : "")
+        }
+      >
         {Array.from(movies, ([name, groups]) => (
           <article key={name} className="paper p-5 sm:p-7">
-            <h2 className="mb-5 text-2xl capitalize">
-              {name.toLocaleLowerCase("es")}
-            </h2>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-2xl capitalize">
+                {name.toLocaleLowerCase("es")}
+              </h2>
+              {!title && (
+                <Link
+                  prefetch={false}
+                  className="link-more text-sm"
+                  href={"/cine?pelicula=" + encodeURIComponent(name)}
+                >
+                  Ver todos los cines ↗
+                </Link>
+              )}
+            </div>
             {[...groups].map(([group, rows]) => (
               <div
                 key={group}

@@ -7,7 +7,7 @@ import {
 } from "../src/lib/city/catalog";
 import { actions, businessInput, planSchema } from "../src/lib/city/input";
 import { suggest, routeUrl } from "../src/lib/city/route";
-import { readShows } from "../src/lib/city/cinema";
+import { readShows, cartelera, movieIdeas } from "../src/lib/city/cinema";
 import { weekendDigest, changes } from "../src/lib/alert-changes";
 const now = "2026-12-12T10:00:00";
 const event = {
@@ -167,4 +167,52 @@ test("reconoce sedes y cruces verificados sin adivinar otros puntos", () => {
       expect(row.point).toHaveLength(2);
     } else expect(row.point).toBeUndefined();
   }
+});
+
+test("abrir un título desde Descubrir muestra todas sus salas y solo ese título", () => {
+  const shows = [
+    {
+      title: "Mi película",
+      cinema: "San Marino",
+      format: "2D ESP",
+      time: "2026-12-12T11:30:00",
+    },
+    {
+      title: "Mi película",
+      cinema: "Mall Del Sol",
+      format: "2D ESP",
+      time: "2026-12-12T13:30:00",
+    },
+    {
+      title: "Mi película",
+      cinema: "Mall Del Sol",
+      format: "2D SUB",
+      time: "2026-12-12T16:30:00",
+    },
+    {
+      title: "Mi película 2",
+      cinema: "City Mall",
+      format: "2D ESP",
+      time: "2026-12-12T17:00:00",
+    },
+  ];
+  const film = movieIdeas(shows, now)[0];
+  const params = new URL(film.href, "https://example.org").searchParams;
+  expect(params.has("sala")).toBeFalse();
+  const results = cartelera(shows, now, Object.fromEntries(params));
+  expect([...results.keys()]).toEqual(["Mi película"]);
+  expect([...results.get(film.name).keys()]).toEqual([
+    "San Marino · 2D ESP",
+    "Mall Del Sol · 2D ESP",
+    "Mall Del Sol · 2D SUB",
+  ]);
+  expect([
+    ...cartelera(shows, now, {
+      sala: "Mall Del Sol",
+      q: "pelicula",
+      desde: "15:00",
+    })
+      .get(film.name)
+      .keys(),
+  ]).toEqual(["Mall Del Sol · 2D SUB"]);
 });
