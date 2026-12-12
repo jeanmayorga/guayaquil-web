@@ -1,15 +1,30 @@
 "use client";
 import Link from "next/link";
-import { useSyncExternalStore, useState } from "react";
+import {
+  useSyncExternalStore,
+  useState,
+  useRef,
+  useEffect,
+  type ReactNode,
+} from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale/es";
 import {
   ArrowLeft,
   CalendarPlus,
+  CalendarDays,
+  ChevronDown,
+  Share2,
   Copy,
   MessageCircle,
   Download,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { TicketBanner } from "@/app/tickets/TicketBanner";
 import { useAgendaClock } from "./useAgendaClock";
 import { track } from "@/components/analytics";
@@ -46,7 +61,10 @@ export function BackLink({ slug }: { slug: string }) {
     () => "",
   );
   return (
-    <Link className="link-more mb-6" href={path || "/events"}>
+    <Link
+      className="link-more mb-4 min-h-9 text-sm md:mb-5"
+      href={path || "/events"}
+    >
       <ArrowLeft size={17} />
       {path === "/mis-planes"
         ? "Volver a Mis planes"
@@ -89,7 +107,15 @@ export function PlanActions({
   event,
   now,
   ended,
+  date,
+  locationRow,
+  primary,
+  children,
 }: {
+  date: ReactNode;
+  locationRow: ReactNode;
+  primary?: ReactNode;
+  children?: ReactNode;
   event: EventCard;
   now: string;
   ended: boolean;
@@ -129,7 +155,7 @@ export function PlanActions({
   function setTime(next: string) {
     const url = new URL(location.href);
     url.searchParams.set("funcion", next);
-    history.replaceState(null, "", url);
+    history.replaceState(window.history.state, "", url);
     setMessage("");
     window.dispatchEvent(new Event("function-change"));
   }
@@ -145,78 +171,149 @@ export function PlanActions({
     setTimeout(() => URL.revokeObjectURL(href), 5000);
     track("calendar_ics");
   }
+  const actions = useRef<HTMLDivElement>(null);
+  const [dock, setDock] = useState(false);
+  useEffect(() => {
+    if (ended || !actions.current || !("IntersectionObserver" in window))
+      return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setDock(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0),
+    );
+    observer.observe(actions.current);
+    return () => observer.disconnect();
+  }, [ended]);
+
+  const mainAction =
+    primary ||
+    (!ended && (
+      <SavePlan slug={event.slug} name={event.name} detail="primary" />
+    ));
+  const itemStyle = "min-h-11 cursor-pointer gap-3 rounded-lg px-3 font-medium";
+  const menuStyle = "rounded-2xl p-1.5";
   return (
-    <div className="mt-5 space-y-3">
-      {!!future.length && (
-        <div>
-          <p className="mb-2 font-bold">Elige tu función</p>
-          <div className="flex flex-wrap gap-2">
-            {future.map((s) => (
-              <button
-                className="chip"
-                aria-pressed={s === time}
-                key={s}
-                onClick={() => setTime(s)}
+    <>
+      <div className="flex items-center gap-2.5 py-3 sm:gap-3.5">
+        <span className="sea grid size-10 shrink-0 place-items-center rounded-xl bg-secondary max-[360px]:hidden">
+          <CalendarDays size={20} aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          {future.length && !postponed ? (
+            <label className="block text-sm font-semibold">
+              Elige tu función
+              <select
+                className="field-input mt-1 min-h-10 w-full px-2 font-bold"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
               >
-                {sessionLabel(s)}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-sm text-muted-foreground" role="status">
-            {price} · Usaremos esta función para compartir y añadir al
-            calendario.
-          </p>
+                {future.map((s) => (
+                  <option key={s} value={s}>
+                    {sessionLabel(s)}
+                  </option>
+                ))}
+              </select>
+              <span role="status" className="sea mt-1 block">
+                {price}
+              </span>
+            </label>
+          ) : (
+            date
+          )}
         </div>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {!ended && <SavePlan slug={event.slug} name={event.name} />}
-        <a
-          className="chip"
-          href={"https://wa.me/?text=" + encodeURIComponent(text)}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => track("share_whatsapp")}
-        >
-          <MessageCircle size={16} />
-          WhatsApp
-        </a>
-        <button
-          className="chip"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(url);
-              setMessage("Enlace copiado");
-              track("share_copy");
-            } catch {
-              setMessage(url);
-            }
+        {canAdd && (
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger className="link-more min-h-11 shrink-0 gap-1 text-[13px] sm:text-sm">
+              Agendar <ChevronDown size={15} aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              collisionPadding={12}
+              className={menuStyle}
+            >
+              <DropdownMenuItem className={itemStyle} asChild>
+                <a
+                  href={invitation(event, time).google}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => track("calendar_google")}
+                >
+                  <CalendarPlus /> Google Calendar
+                </a>
+              </DropdownMenuItem>
+              <DropdownMenuItem className={itemStyle} onSelect={download}>
+                <Download /> Apple / Outlook (.ics)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+      {locationRow}
+      {children}
+      <div
+        ref={actions}
+        className="mt-3 flex flex-wrap items-stretch gap-2.5 sm:mt-4"
+      >
+        {mainAction}
+        {primary && !ended && (
+          <SavePlan slug={event.slug} name={event.name} detail="secondary" />
+        )}
+        <DropdownMenu
+          modal={false}
+          onOpenChange={(open) => {
+            if (open) setMessage("");
           }}
         >
-          <Copy size={16} />
-          Copiar enlace
-        </button>
-      </div>
-      {canAdd && (
-        <div className="flex flex-wrap gap-x-5 gap-y-3 text-sm">
-          <a
-            className="link-more"
-            href={invitation(event, time).google}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => track("calendar_google")}
+          <DropdownMenuTrigger
+            aria-label="Compartir"
+            className={
+              "chip min-h-12 justify-center " +
+              (primary ? "size-12 p-0" : "sm:flex-[0.6]")
+            }
           >
-            <CalendarPlus size={17} />
-            Google Calendar
-          </a>
-          <button className="link-more" onClick={download}>
-            <Download size={17} />
-            Apple / Outlook (.ics)
-          </button>
-        </div>
-      )}
-      <p className="break-all text-sm" role="status">
+            <Share2 size={17} aria-hidden />
+            <span className={primary ? "sr-only" : "max-[380px]:sr-only"}>
+              Compartir
+            </span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className={menuStyle}
+            collisionPadding={12}
+          >
+            <DropdownMenuItem className={itemStyle} asChild>
+              <a
+                href={"https://wa.me/?text=" + encodeURIComponent(text)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track("share_whatsapp")}
+              >
+                <MessageCircle /> WhatsApp
+              </a>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className={itemStyle}
+              onSelect={async () => {
+                try {
+                  await navigator.clipboard.writeText(url);
+                  setMessage("Enlace copiado");
+                  track("share_copy");
+                } catch {
+                  setMessage(url);
+                }
+              }}
+            >
+              <Copy /> Copiar enlace
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <p role="status" className="mt-2 break-all text-sm empty:hidden">
         {message}
       </p>
-    </div>
+      {dock && mainAction && (
+        <div className="event-dock fixed inset-x-0 bottom-0 z-20 flex flex-wrap gap-3 border-t bg-background px-[4.5%] pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-[0_-6px_20px_#062b3810] md:hidden">
+          {mainAction}
+        </div>
+      )}
+    </>
   );
 }
