@@ -64,6 +64,21 @@ export default function PoliticaDePrivacidadPage() {
             </li>
           </ul>
 
+          <h2>Cuentas de organizadores</h2>
+          <p>
+            Si decides <Link href="/publicar">publicar un evento</Link>, usamos
+            Supabase para gestionar el acceso con correo y contraseña y guardar
+            tus eventos e imágenes. Una cookie mantiene tu sesión en este
+            navegador hasta que sales o la sesión vence. Tu correo de acceso y
+            tus borradores son privados.
+          </p>
+          <p>
+            Al publicar, los visitantes pueden ver y compartir el nombre del
+            organizador, los detalles y las imágenes que incluyas. Evita añadir
+            datos personales. Al despublicar, la ficha vuelve a tus borradores.
+            Para pedir la eliminación de tu cuenta, usa la página de{" "}
+            <Link href="/contacto">contacto</Link>.
+          </p>
           <h2>Mis planes, avisos y ubicación</h2>
           <p>
             Los favoritos se guardan en este navegador. Si activas los avisos

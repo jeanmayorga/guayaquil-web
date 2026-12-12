@@ -69,12 +69,14 @@ export default function ContactoPage() {
                 Publica tu evento
               </h3>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Envíanos el nombre, fecha, hora, lugar, precio, afiche y enlace
-                oficial de tu evento. Revisaremos los datos antes de incluirlo
-                en la agenda.
+                Entra con tu cuenta para crear tu evento, subir fotos y
+                actualizar la información cuando lo necesites.
               </p>
+              <Link href="/publicar" className="pill mt-4">
+                Publicar mi evento
+              </Link>
               <a
-                className="pill mt-4"
+                className="link-more mt-4 block w-fit"
                 href={
                   "mailto:" +
                   EMAIL +

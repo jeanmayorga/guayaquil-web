@@ -1,0 +1,190 @@
+import { useState, type FormEvent } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  ArrowRight,
+  CalendarPlus,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+} from "lucide-react";
+import { request } from "./client";
+
+export function Access() {
+  const [register, setRegister] = useState(true);
+  const [visible, setVisible] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function enter(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pending) return;
+    const form = new FormData(e.currentTarget);
+    setPending(true);
+    setError("");
+    try {
+      await request("/acceso", {
+        action: register ? "register" : "login",
+        email: String(form.get("email")).trim(),
+        password: form.get("password"),
+      });
+      window.location.replace("/publicar");
+    } catch (err) {
+      setError((err as Error).message);
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl">
+      <div className="grid overflow-hidden rounded-[1.65rem] border bg-card md:grid-cols-[1.1fr_1fr]">
+        <div className="relative isolate flex flex-col overflow-hidden bg-[#ffe8b7] text-[#0b303c]">
+          <div className="px-6 pt-7 sm:px-10 sm:pt-10 lg:px-14 lg:pt-14">
+            <p className="eyebrow !text-[#075851]">
+              <CalendarPlus size={17} /> Para organizadores
+            </p>
+            <h1 className="page-title mt-4">Publica tu evento</h1>
+            <p className="mt-4 max-w-sm text-pretty leading-relaxed md:text-lg">
+              Suma tu plan a la agenda de Guayaquil. Puedes guardar un borrador,
+              agregar fotos y cambiar los detalles cuando quieras.
+            </p>
+          </div>
+          <div className="relative mt-3 aspect-[3.2] w-full flex-1 max-md:max-h-36 md:aspect-[2.16]">
+            <Image
+              src="/guayaquil-rio.png"
+              alt=""
+              fill
+              preload
+              sizes="(min-width:768px) 600px, 94vw"
+              className="object-cover object-[center_48%] [mask-image:linear-gradient(transparent,black_20%)]"
+            />
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-col justify-center p-6 sm:p-10 lg:p-16">
+          <form method="post" onSubmit={enter}>
+            <h2 className="text-3xl font-extrabold">
+              {register ? "Crea tu cuenta" : "Inicia sesión"}
+            </h2>
+            <p className="mb-6 mt-2 text-muted-foreground">
+              {register ? "¿Ya tienes cuenta?" : "¿Primera vez aquí?"}{" "}
+              <button
+                type="button"
+                disabled={pending}
+                className="sea font-bold underline underline-offset-4"
+                onClick={() => {
+                  setRegister(!register);
+                  setVisible(false);
+                  setError("");
+                }}
+              >
+                {register ? "Iniciar sesión" : "Crear cuenta"}
+              </button>
+            </p>
+            <label className="block text-sm font-bold" htmlFor="email">
+              Correo electrónico
+            </label>
+            <div className="relative mb-4 mt-2">
+              <Mail
+                aria-hidden
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+                size={19}
+              />
+              <input
+                id="email"
+                name="email"
+                className="field-input pl-12 text-base"
+                type="email"
+                required
+                maxLength={254}
+                autoComplete="username"
+                placeholder="tu@correo.com"
+                disabled={pending}
+              />
+            </div>
+            <label className="block text-sm font-bold" htmlFor="password">
+              Contraseña
+            </label>
+            <div className="relative mb-4 mt-2">
+              <LockKeyhole
+                aria-hidden
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+                size={18}
+              />
+              <input
+                key={String(register)}
+                id="password"
+                name="password"
+                type={visible ? "text" : "password"}
+                className="field-input px-12 text-base"
+                required
+                minLength={register ? 10 : 1}
+                maxLength={72}
+                autoComplete={register ? "new-password" : "current-password"}
+                placeholder={
+                  register ? "Mínimo 10 caracteres" : "Tu contraseña"
+                }
+                disabled={pending}
+              />
+              <button
+                className="absolute right-0 top-0 grid size-12 place-items-center text-muted-foreground"
+                type="button"
+                aria-label={
+                  visible ? "Ocultar contraseña" : "Mostrar contraseña"
+                }
+                onClick={() => setVisible(!visible)}
+              >
+                {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+              </button>
+            </div>
+            {register && (
+              <p className="mb-4 text-sm text-muted-foreground">
+                Entras al instante, sin confirmar tu correo. Guarda tu
+                contraseña para volver a entrar.
+              </p>
+            )}
+            {error && (
+              <p
+                role="alert"
+                className="mb-3 text-sm font-bold text-destructive"
+              >
+                {error}
+              </p>
+            )}
+            <button
+              disabled={pending}
+              className="pill min-h-12 w-full text-base disabled:opacity-70"
+            >
+              {pending
+                ? "Entrando…"
+                : register
+                  ? "Crear cuenta"
+                  : "Iniciar sesión"}{" "}
+              <ArrowRight size={18} />
+            </button>
+            <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
+              Tu correo es privado. Consulta los{" "}
+              <Link href="/terminos" className="sea underline">
+                términos de uso
+              </Link>{" "}
+              y la{" "}
+              <Link href="/politica-de-privacidad" className="sea underline">
+                política de privacidad
+              </Link>
+              .
+            </p>
+          </form>
+        </div>
+      </div>
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        ¿Necesitas ayuda para publicar?{" "}
+        <Link
+          className="sea font-bold hover:underline"
+          href="/contacto#publicar"
+        >
+          Escríbenos
+        </Link>
+      </p>
+    </div>
+  );
+}

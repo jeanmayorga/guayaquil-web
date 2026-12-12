@@ -24,7 +24,8 @@ export function EventItem({
   const poster = <Poster src={event.cover_image} />;
   const date = eventDate(event.start_at);
   const postponed = event.sale_status === "postponed";
-  const category = categories[classify(event.name, event.slug)[0]] || "Evento";
+  const category =
+    categories[classify(event.name, event.slug, event.category)[0]] || "Evento";
   const multi = event.start_at.slice(0, 10) !== event.end_at.slice(0, 10);
   return (
     <article className="plan-card relative w-full min-w-0">
@@ -66,10 +67,10 @@ export function EventItem({
                   : format(date, "EEE · HH:mm", { locale: es })}
           </span>
         </div>
-        <h3 className="mt-1.5 text-[1.32rem] leading-tight">
+        <h3 className="mt-1.5 break-words text-[1.32rem] leading-tight">
           {heading(event.name)}
         </h3>
-        <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+        <p className="mt-1.5 flex items-center gap-1.5 [overflow-wrap:anywhere] text-sm text-muted-foreground">
           <MapPin size={15} className="shrink-0" />
           {venue(event)}
         </p>

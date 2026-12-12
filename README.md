@@ -4,7 +4,22 @@ Agenda web en Next.js con Supabase y dos actualizaciones diarias en Vercel. Los 
 
 ## Desarrollo
 
-Usa Node de .nvmrc con Bun. Ejecuta `bun install --frozen-lockfile`, copia los nombres de .env.example en .env.local y configura la URL y clave pública de Supabase. Luego ejecuta `bun run dev`. Para verificar una versión usa `bun test`, `bun run lint`, `bun run build` y `bun run start`. El build lee las fichas vigentes para la portada, la agenda, las páginas de descubrimiento y el sitemap.
+Usa Node de .nvmrc con Bun. Ejecuta `bun install --frozen-lockfile`, copia los nombres de .env.example en .env.local y configura la URL y clave pública de Supabase. Luego ejecuta `bun run dev` con Turbopack. Si el proceso local de PostCSS falla, `bun run dev:webpack` mantiene el modo anterior de desarrollo. La compilación de producción sigue usando Webpack. Para verificar una versión usa `bun test`, `bun run lint`, `bun run build` y `bun run start`. El build lee las fichas vigentes para la portada, la agenda, las páginas de descubrimiento y el sitemap.
+
+## Publicar mi evento
+
+En `/publicar` el organizador crea su cuenta con correo y contraseña e ingresa al instante. Cada cuenta administra únicamente sus propios eventos. El nombre basta para guardar un borrador. Al publicar se requieren también organizador, categoría, descripción, inicio y lugar. El precio se indica en USD. Cero significa entrada libre y un campo vacío deja el valor por confirmar. Los enlaces siguen la lista de fuentes HTTPS admitidas en `src/app/events/sanitize.ts`.
+
+1. Aplica `supabase/migrations/20261212033000_organizers.sql` después de las migraciones de agenda. La migración crea el bucket privado `agenda-afiches` y los permisos. Comprueba que el token del servidor coincide con el hash de `agenda_private.writer` que se describe abajo.
+2. Activa el proveedor de correo y el registro en Supabase Auth. Desactiva Confirm Email (`auth.email.enable_confirmations = false`) y fija `auth.minimum_password_length = 10`. El registro y el acceso usan contraseña, sin SMTP ni enlaces de confirmación. La sesión se guarda en cookies HttpOnly.
+3. [Supabase confirma automáticamente el correo](https://supabase.com/docs/guides/auth/general-configuration) con esta configuración. El valor de `email_confirmed_at` permite el acceso, pero no acredita que la persona sea titular del buzón. La propiedad de cada evento depende de `auth.uid()`. El portal no ofrece restablecimiento de contraseña por correo. Prueba alta, cierre de sesión y reingreso con la contraseña.
+4. Habilita el protocolo S3 de Supabase Storage. Usa la URL del proyecto, la clave pública `anon` en formato JWT y la región de su bucket en `SUPABASE_S3_REGION` (Guayaquil usa `us-west-1`). La [autenticación S3 con sesión](https://supabase.com/docs/guides/storage/s3/authentication) conserva las políticas por fila. Las credenciales administrativas no se usan en la aplicación.
+
+Las funciones de escritura requieren tanto el token privado como la sesión. La base verifica la sesión y la titularidad, reserva las claves de imágenes y controla las versiones. Cada cuenta puede reservar 40 imágenes en una hora. Si ya tiene 20 eventos actualizados en la última hora, se pausa la creación de otros. Cada evento admite cinco fotos JPG, PNG o WebP estáticas de hasta 4 MiB, 160 píxeles de lado mínimo y 25 megapíxeles. El servidor vuelve a codificarlas en WebP sin metadatos con hasta 1800 píxeles de lado mayor. La primera es la portada.
+
+El borrador vive en `agenda_private.organizer_events`. Publicar inserta o actualiza la ficha con prefijo `org-` en `public.events` dentro de la misma transacción. Despublicar la marca inactiva y conserva el borrador, la URL y sus fotos. Quitar una imagen y guardar revoca su acceso público y solicita el borrado en S3. Al abrir el panel o guardar se reintentan los borrados fallidos y se recogen subidas sin asociar de esa cuenta con más de 24 horas de antigüedad.
+
+Para probar el aislamiento usa `tests/organizers.sql` exclusivamente sobre una copia de prueba con el esquema instalado. El ensayo crea dos identidades y revierte la transacción al terminar. Comprueba en dos navegadores que al publicar, editar y retirar cambian la lista, la ficha, el sitemap y las fotos, y que el segundo usuario solo ve su propio panel.
 
 ## Importación
 
@@ -31,7 +46,7 @@ El comando local `bun run report:ads 2026-12-11` usa ADSENSE_REPORT_TOKEN, un to
 
 ## Planes y próximas entregas
 
-La [hoja de ruta](docs/proximos-pasos.md) detalla las pruebas de las ocho funciones públicas y el diseño pendiente del portal de organizadores, el panel de revisión y los reportes. El botón de corrección actual abre un borrador de correo.
+La [hoja de ruta](docs/proximos-pasos.md) detalla las pruebas de las ocho funciones públicas y las ampliaciones pendientes del portal de organizadores, el panel de revisión y los reportes. El botón de corrección actual abre un borrador de correo.
 
 - La migración `20261211231000_planes.sql` agrega `visible_until`, métricas privadas y suscripciones protegidas por RLS. Cuando inicio y cierre son idénticos, la ficha se mantiene hasta el final del día de Ecuador. Los calendarios personales omiten la hora final desconocida.
 - La agenda admite también `vista=calendario`, `vista=mapa`, `dia=AAAA-MM-DD`, `franja=manana|tarde|noche` y `pagina` para el archivo. La ficha acepta `funcion` en hora local. El filtro de precios compara tarifas base sin requisitos. Las tarifas especiales quedan visibles con sus condiciones.
@@ -52,7 +67,7 @@ Las acciones de la interfaz usan `plan_save`, `plan_remove`, `saved_open`, `agen
 ## Rendimiento de la agenda
 
 - Next.js genera la portada y las páginas de eventos con una vigencia de cinco minutos. La lista de tarjetas públicas usa la etiqueta `agenda-cards-v1` y se invalida tras cada sincronización con resultados. El sitemap solo solicita los identificadores de las fichas vigentes. Las alertas leen la base directamente.
-- `GET /api/events?tab=past&page=1&limit=12&view=cards` devuelve las tarjetas del archivo. Sin `view` conserva la respuesta completa. Vercel conserva el archivo público sin búsqueda durante cinco minutos y puede servir la versión previa hasta un minuto mientras lo actualiza. Las consultas con texto y las de próximos eventos no usan esta caché compartida.
+- `GET /api/events?tab=past&page=1&limit=12&view=cards` devuelve las tarjetas del archivo. Sin `view` conserva la respuesta completa. Vercel conserva las páginas del archivo sin búsqueda ni fichas de organizadores durante cinco minutos y puede servir la versión previa hasta un minuto mientras lo actualiza. Las consultas con texto y las de próximos eventos no usan esta caché compartida.
 - Para verificar la caché, hacer dos lecturas GET de la misma página del archivo y revisar `x-vercel-cache` y `age`. Probar también con `query` y confirmar `Cache-Control: private, no-store`. Vercel consume la cabecera específica de la CDN antes de enviar la respuesta al visitante.
 - La negociación de imágenes ofrece AVIF y WebP según el navegador. Comparar el mismo ancho, calidad y URL con ambas cabeceras Accept. Separar el tiempo de la primera transformación de las lecturas desde caché. Las imágenes vectoriales conservan su formato.
 - Los accesos secundarios de portada, cabecera y pie se preparan al recibir el foco o el puntero. La ruta principal de la agenda mantiene la precarga automática desde el inicio.

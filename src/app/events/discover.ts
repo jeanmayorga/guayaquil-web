@@ -38,8 +38,10 @@ const editorialCategories: Record<string, Category[]> = {
   "m2g-uncuentodenavidad12dic": ["teatro"],
   "m2g-uncuentodenavidad13dic": ["teatro"],
 };
-export function classify(name: string, slug = "") {
+export function classify(name: string, slug = "", category?: string | null) {
   if (isMatch(slug)) return ["deportes"] as Category[];
+  if (category && Object.hasOwn(categories, category))
+    return [category as Category];
   if (Object.hasOwn(editorialCategories, slug))
     return editorialCategories[slug];
   const normalized = slugify(name).replaceAll("-", " ");
@@ -119,7 +121,7 @@ export function priceLabel(e: EventCard, filter = "") {
   return (
     label +
     "$" +
-    Number(min.toFixed(2)) +
+    (Number.isInteger(min) ? min : min.toFixed(2)) +
     (ticket?.charges ? " + cargos" : ticket?.note ? " · Ver condiciones" : "")
   );
 }
@@ -174,7 +176,10 @@ export function matches(e: EventCard, f: Filters) {
     ).includes(q)
   )
     return false;
-  if (f.categoria && !classify(e.name, e.slug).some((k) => k === f.categoria))
+  if (
+    f.categoria &&
+    !classify(e.name, e.slug, e.category).some((k) => k === f.categoria)
+  )
     return false;
   if (f.zona && compact(locationOf(e)) !== compact(f.zona)) return false;
   if (!f.precio) return true;

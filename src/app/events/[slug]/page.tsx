@@ -22,6 +22,7 @@ import { localNow, visibleUntil, zone, eventDate } from "../calendar";
 import Link from "next/link";
 
 import { Cards } from "../components/EventItem";
+import { Gallery } from "../components/Gallery";
 import { Poster } from "../components/Poster";
 import { CountdownText } from "../components/CountdownText";
 import { classify, categories, priceLabel, providers } from "../discover";
@@ -155,7 +156,7 @@ export default async function Page(props: Props) {
     ],
   };
 
-  const topics = classify(event.name, event.slug);
+  const topics = classify(event.name, event.slug, event.category);
   const related = (await upcomingCards(now))
     .filter(
       (e) =>
@@ -165,7 +166,9 @@ export default async function Page(props: Props) {
     )
     .sort((a, b) => {
       const score = (e: typeof a) =>
-        Number(classify(e.name, e.slug).some((k) => topics.includes(k)));
+        Number(
+          classify(e.name, e.slug, e.category).some((k) => topics.includes(k)),
+        );
       return score(b) - score(a);
     })
     .slice(0, 4);
@@ -178,6 +181,7 @@ export default async function Page(props: Props) {
       if (event.sale_status === "available") return "Comprar entradas";
       return "Consultar entradas en " + (host?.team ?? "el club");
     }
+    if (event.organizer) return "Ver sitio de entradas";
     if (municipal) return "Ver programa municipal";
     if (race) return "Consultar inscripción";
     if (postponed) return "Ver comunicado";
@@ -201,17 +205,24 @@ export default async function Page(props: Props) {
       <Container>
         <BackLink slug={slug} />
         <div className="grid gap-8 lg:grid-cols-[1.12fr_1fr] lg:gap-12">
-          <div>
-            <div className="relative isolate aspect-video self-start overflow-hidden rounded-3xl bg-[#0b303c]">
-              <Poster
-                src={event.cover_image}
-                alt={football && stadium ? stadium.stadium : event.name}
-                detail
-              />
+          {event.gallery?.length ? (
+            <Gallery
+              name={event.name}
+              images={[event.cover_image, ...event.gallery]}
+            />
+          ) : (
+            <div>
+              <div className="relative isolate aspect-video self-start overflow-hidden rounded-3xl bg-[#0b303c]">
+                <Poster
+                  src={event.cover_image}
+                  alt={football && stadium ? stadium.stadium : event.name}
+                  detail
+                />
+              </div>
+              {football && stadium && <PhotoCredit club={stadium} />}
             </div>
-            {football && stadium && <PhotoCredit club={stadium} />}
-          </div>
-          <section className="google-auto-adsense-exclude">
+          )}
+          <section className="google-auto-adsense-exclude min-w-0 [overflow-wrap:anywhere]">
             <div className="eyebrow mb-4 flex-wrap">
               {topics.map((k) => (
                 <Link
@@ -263,9 +274,19 @@ export default async function Page(props: Props) {
                   </p>
                   <p className="text-muted-foreground">
                     {format(eventDate(startAt), "HH:mm")}
+                    {event.organizer &&
+                      !multiDay &&
+                      startAt !== endAt &&
+                      " – " + format(eventDate(endAt), "HH:mm")}
                     {multiDay &&
                       " · Hasta el " +
-                        format(eventDate(endAt), "d 'de' MMMM", { locale: es })}
+                        format(
+                          eventDate(endAt),
+                          event.organizer
+                            ? "d 'de' MMMM, HH:mm"
+                            : "d 'de' MMMM",
+                          { locale: es },
+                        )}
                   </p>
                 </div>
               )}
@@ -353,7 +374,10 @@ export default async function Page(props: Props) {
               </h2>
               {event.description?.replace(/<[^>]+>/g, "").trim() ? (
                 <div
-                  className="break-words leading-relaxed text-muted-foreground [&_p]:mb-3"
+                  className={
+                    "break-words leading-relaxed text-muted-foreground [&_p]:mb-3 " +
+                    (event.organizer ? "whitespace-pre-line" : "")
+                  }
                   dangerouslySetInnerHTML={{ __html: event.description }}
                 />
               ) : (
@@ -384,7 +408,7 @@ export default async function Page(props: Props) {
               )}
             </section>
             {canBuy && event.tickets && event.tickets.length > 0 && (
-              <section className="google-auto-adsense-exclude">
+              <section className="google-auto-adsense-exclude min-w-0 [overflow-wrap:anywhere]">
                 <h2 className="mb-3 text-3xl">Entradas</h2>
                 {hasCharges && (
                   <p className="mb-4 text-sm text-muted-foreground">
@@ -527,7 +551,10 @@ export default async function Page(props: Props) {
                   ))}
                 </dl>
                 <p className="mt-3 text-sm text-muted-foreground">
-                  Fuente consultada · {provider} ·{" "}
+                  {event.organizer
+                    ? "Actualizado por el organizador"
+                    : "Fuente consultada · " + provider}{" "}
+                  ·{" "}
                   {format(
                     new TZDate(event.last_updated, zone),
                     "d MMM yyyy, HH:mm",

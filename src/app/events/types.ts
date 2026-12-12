@@ -8,6 +8,9 @@ export type SaleStatus =
 
 export interface EventType {
   source_id?: string | null;
+  category?: string | null;
+  organizer?: string | null;
+  gallery?: string[] | null;
   sale_status?: SaleStatus;
   id: number;
   cover_image: string;
@@ -48,6 +51,7 @@ export type AlertEvent = Pick<
 export type EventCard = Pick<
   EventType,
   | "id"
+  | "category"
   | "name"
   | "slug"
   | "location_name"

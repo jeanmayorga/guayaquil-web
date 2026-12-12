@@ -14,10 +14,10 @@ interface GetEventsOptions {
 }
 
 const cardFields =
-  "id,name,slug,location_name,start_at,end_at,cover_image,created_at,sale_status,tickets";
+  "id,name,slug,category,location_name,start_at,end_at,cover_image,created_at,sale_status,tickets";
 export const eventFields =
   cardFields +
-  ",source_id,url,start_date,start_time,end_date,end_time,last_updated,description,information,visible_until";
+  ",source_id,url,start_date,start_time,end_date,end_time,last_updated,description,information,visible_until,organizer,gallery";
 
 type CardRow = Omit<EventCard, "tickets"> & Pick<EventType, "tickets">;
 type EventIndex = Pick<EventType, "slug">;
@@ -107,6 +107,7 @@ export function cardData(event: CardRow): EventCard {
     id,
     name,
     slug,
+    category,
     location_name,
     start_at,
     end_at,
@@ -118,6 +119,7 @@ export function cardData(event: CardRow): EventCard {
     id,
     name,
     slug,
+    category,
     location_name,
     start_at,
     end_at,

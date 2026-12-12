@@ -39,7 +39,12 @@ export async function GET(request: Request) {
     // El contenido del archivo sin búsqueda es igual para todos los visitantes.
     // No guardar texto de búsqueda, respuestas de error o la cartelera en vivo.
     const headers = new Headers({ "Cache-Control": "private, no-store" });
-    if (options.tab === "past" && !options.query) {
+    // Una ficha de organizador puede retirarse en cualquier momento.
+    if (
+      options.tab === "past" &&
+      !options.query &&
+      !events.some((event) => event.slug.startsWith("org-"))
+    ) {
       headers.set("Cache-Control", "public, max-age=0, must-revalidate");
       headers.set(
         "Vercel-CDN-Cache-Control",

@@ -1,5 +1,4 @@
-import { listingTag } from "@/app/events/listing";
-import { revalidateTag, revalidatePath } from "next/cache";
+import { refreshAgenda } from "@/app/events/revalidate";
 import { deliver } from "@/scripts/alerts";
 import { synchronize } from "@/scripts/sync";
 
@@ -12,16 +11,7 @@ export async function GET(request: Request) {
     return Response.json({ ok: false }, { status: 401 });
   }
   const result = await synchronize();
-  if (result.total) {
-    revalidateTag(listingTag, { expire: 0 });
-    revalidatePath("/");
-    revalidatePath("/mis-planes");
-    revalidatePath("/futbol");
-    revalidatePath("/futbol/[estadio]", "page");
-    revalidatePath("/events", "layout");
-    revalidatePath("/planes/[slug]", "page");
-    revalidatePath("/sitemap.xml");
-  }
+  if (result.total) refreshAgenda();
   if (result.ok)
     await deliver().catch(() =>
       console.error("No se completó la entrega de avisos"),

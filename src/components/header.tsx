@@ -85,21 +85,21 @@ export function Header() {
             </Link>
           ))}
           <Link
-            href="/contacto#publicar"
+            href="/publicar"
             className="md:hidden"
             onClick={() => setOpen(false)}
           >
-            Publica tu evento
+            Publicar mi evento
           </Link>
         </nav>
         <div className="flex items-center gap-2 sm:gap-4">
           <ModeToggle />
           <Link
-            href="/contacto#publicar"
+            href="/publicar"
             className="pill hidden md:inline-flex"
             onClick={() => setOpen(false)}
           >
-            <Plus size={17} strokeWidth={2.5} /> Publica tu evento
+            <Plus size={17} strokeWidth={2.5} /> Publicar mi evento
           </Link>
           <button
             className="p-2 lg:hidden"

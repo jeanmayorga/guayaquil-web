@@ -1,6 +1,6 @@
 # Guayaquil.app · Próximos pasos
 
-Actualizado el 11 de diciembre de 2026. La entrega actual cubre las funciones 1 a 8 para visitantes. El portal y la administración quedan en planificación. La app móvil sigue en pausa. El canal actual para enviar eventos y correcciones sigue siendo [Contacto](https://www.guayaquil.app/contacto#publicar).
+Actualizado el 11 de diciembre de 2026. La entrega cubre las funciones 1 a 8 para visitantes y el portal de publicación directa de la sección 9. La app móvil sigue en pausa. [Contacto](https://www.guayaquil.app/contacto#publicar) mantiene la alternativa por correo y el canal de correcciones.
 
 ## Qué se puede probar hoy
 
@@ -15,7 +15,7 @@ Actualizado el 11 de diciembre de 2026. La entrega actual cubre las funciones 1 
 | 7 | [Gratis](https://www.guayaquil.app/planes/gratis) y [deporte](https://www.guayaquil.app/events?categoria=deportes) | Contrastar con la fuente. Un canje, una tarifa omitida o una localidad agotada no cuentan como entrada libre. |
 | 8 | Ficha práctica | Revisar edad, puertas, duración, accesibilidad, parqueo, cargos y última consulta. Un dato ausente se identifica como tal. |
 
-## Orden propuesto para la siguiente entrega
+## Propuesta futura de revisión editorial
 
 1. Definir responsables de revisión, horarios de atención, reglas de aceptación, privacidad y plazos de conservación. Preparar entorno de pruebas separado y un conjunto de fichas ficticias con duplicados, precios contradictorios, cambio de fecha y cancelación.
 2. Implementar las tablas privadas, autenticación, roles, políticas por fila, pruebas de aislamiento y bitácora. Construir primero la cola de revisión mínima para evitar recibir propuestas sin nadie que las atienda.
@@ -24,11 +24,13 @@ Actualizado el 11 de diciembre de 2026. La entrega actual cubre las funciones 1 
 
 ## 9. Portal de organizadores
 
-**Objetivo.** Permitir que un organizador verificado envíe, edite y retire propuestas. Las fichas públicas solo cambian después de una decisión registrada.
+**Disponible en el código.** El portal `/publicar` permite entrar con correo y contraseña sin confirmar el buzón, crear borradores, gestionar hasta cinco imágenes privadas en S3, elegir portada, publicar, editar y despublicar eventos propios. Cada ficha admite una fecha de inicio, cierre opcional, un precio base y un enlace de entradas. La [guía de configuración](../README.md#publicar-mi-evento) detalla los ajustes de acceso y almacenamiento.
 
-### Recorrido
+**Ampliación propuesta.** Añadir revisión editorial y permitir que un organizador verificado envíe, edite y retire propuestas. Las fichas públicas solo cambian después de una decisión registrada.
 
-- Acceso con correo verificado y enlace de un solo uso. Solicitar nombre de la organización, contacto privado, web oficial y evidencia de que representa al evento. Una persona revisora verifica la organización y cualquier reclamo sobre una ficha importada.
+### Recorrido propuesto
+
+- Solicitar nombre de la organización, contacto privado, web oficial y evidencia de que representa al evento. Una persona revisora verifica la organización y cualquier reclamo sobre una ficha importada.
 - Borrador recuperable con nombre, descripción, categoría, afiche autorizado, crédito, recinto, dirección, localidad, enlace oficial y funciones en hora de Ecuador. Cada función admite hora final desconocida, tarifas en USD, IVA, cargos, condiciones, venta, canje, gratuidad o agotamiento. Añadir edades, apertura de puertas, accesibilidad y estacionamiento.
 - Antes del envío, mostrar la ficha tal como la verá el visitante. Comparar título normalizado, recinto y hora con la agenda existente. Ofrecer vincular una fuente a la misma función o crear otra fecha. Conservar la URL canónica y los favoritos cuando sea un duplicado.
 - Una versión pasa por los estados de borrador, enviada, en revisión, requiere cambios, aprobada, publicada, rechazada y retirada. Cada devolución indica qué falta. Las modificaciones de una ficha pública crean otra versión que conserva la anterior hasta aprobarse.

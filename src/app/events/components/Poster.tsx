@@ -16,6 +16,7 @@ export function Poster({
     <Image
       src={!src || failed ? "/guayaquil-rio.png" : src}
       alt={alt}
+      unoptimized={src?.startsWith("/api/afiches/")}
       fill
       sizes={
         detail

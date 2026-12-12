@@ -1,4 +1,5 @@
 import { clubs, photo } from "../futbol/clubs";
+import { imageName } from "@/lib/organizer/event";
 import { normalizeTicket } from "./sessions";
 import { summaries } from "./editorial";
 import sanitize from "sanitize-html";
@@ -27,6 +28,11 @@ const imageDomains = new Set([
   "cdn.buenplan.com.ec",
 ]);
 export function safeCover(value: string) {
+  if (
+    value?.startsWith("/api/afiches/") &&
+    imageName.test(value.slice("/api/afiches/".length))
+  )
+    return value;
   const cover = URL.canParse(value) ? new URL(value) : null;
   return cover?.protocol === "https:" &&
     imageDomains.has(cover.host) &&
@@ -43,19 +49,23 @@ export function safeCover(value: string) {
       : "";
 }
 
+export function safeLink(value: string) {
+  const link = URL.canParse(value) ? new URL(value) : null;
+  return link?.protocol === "https:" &&
+    domains.has(link.host) &&
+    !link.username &&
+    !link.password
+    ? link.href
+    : "";
+}
+
 export function safeEvent(row: EventType): EventType {
-  const link = URL.canParse(row.url) ? new URL(row.url) : null;
   return {
     ...row,
     tickets: row.tickets?.map(normalizeTicket) ?? null,
     cover_image: safeCover(row.cover_image),
-    url:
-      link?.protocol === "https:" &&
-      domains.has(link.host) &&
-      !link.username &&
-      !link.password
-        ? link.href
-        : "",
+    gallery: row.gallery?.map(safeCover).filter(Boolean),
+    url: safeLink(row.url),
     description: row.description?.trim()
       ? sanitize(row.description, {
           allowedTags: ["p", "br", "ul", "li", "strong", "em", "b", "i", "ol"],

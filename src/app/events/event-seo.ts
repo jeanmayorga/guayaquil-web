@@ -86,6 +86,8 @@ function plainText(value: string | null) {
 }
 
 function organizerFor(event: EventType) {
+  if (event.organizer)
+    return { "@type": "Organization", name: event.organizer };
   if (
     event.slug.startsWith("municipio-") &&
     event.url.startsWith("https://guayaquil.gob.ec/")
@@ -196,7 +198,9 @@ export function eventSchema(event: EventType, now: string) {
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     url,
     image: event.cover_image
-      ? [new URL(event.cover_image, url).href]
+      ? [event.cover_image, ...(event.gallery ?? [])].map(
+          (src) => new URL(src, url).href,
+        )
       : undefined,
     description: eventDescription(event),
     organizer: organizerFor(event),

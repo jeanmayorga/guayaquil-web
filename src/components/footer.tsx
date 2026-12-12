@@ -26,7 +26,7 @@ const columns = [
     title: "Guayaquil.app",
     links: [
       ["/quienes-somos", "Quiénes somos"],
-      ["/contacto#publicar", "Publica tu evento"],
+      ["/publicar", "Publicar mi evento"],
       ["/contacto", "Contacto"],
       ["/politica-de-privacidad", "Privacidad"],
       ["/terminos", "Términos de uso"],
