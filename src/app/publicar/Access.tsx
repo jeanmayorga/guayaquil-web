@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   ArrowRight,
   CalendarPlus,
@@ -12,7 +13,7 @@ import {
 import { request } from "./client";
 
 export function Access() {
-  const [register, setRegister] = useState(true);
+  const register = usePathname() !== "/login";
   const [visible, setVisible] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -68,18 +69,17 @@ export function Access() {
             </h2>
             <p className="mb-6 mt-2 text-muted-foreground">
               {register ? "¿Ya tienes cuenta?" : "¿Primera vez aquí?"}{" "}
-              <button
-                type="button"
-                disabled={pending}
+              <Link
+                href={register ? "/login" : "/publicar"}
+                scroll={false}
+                replace
                 className="sea font-bold underline underline-offset-4"
-                onClick={() => {
-                  setRegister(!register);
-                  setVisible(false);
-                  setError("");
+                onNavigate={(event) => {
+                  if (pending) event.preventDefault();
                 }}
               >
                 {register ? "Iniciar sesión" : "Crear cuenta"}
-              </button>
+              </Link>
             </p>
             <label className="block text-sm font-bold" htmlFor="email">
               Correo electrónico
@@ -112,7 +112,6 @@ export function Access() {
                 size={18}
               />
               <input
-                key={String(register)}
                 id="password"
                 name="password"
                 type={visible ? "text" : "password"}

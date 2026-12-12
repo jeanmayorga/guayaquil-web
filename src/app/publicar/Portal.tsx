@@ -14,6 +14,7 @@ import {
 import type { OwnedEvent } from "@/lib/organizer/event";
 import { request, type Result } from "./client";
 import { Access } from "./Access";
+import { setOrganizerHint } from "./organizer-hint";
 import { sessionLabel } from "../events/sessions";
 
 const Editor = dynamic(() => import("./Editor"), {
@@ -31,11 +32,16 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
   const [editing, setEditing] = useState<OwnedEvent | "new" | null>(null);
 
   useEffect(() => {
-    if (!hasSession) return;
+    if (!hasSession) {
+      setOrganizerHint(false);
+      return;
+    }
     let active = true;
     request<Account>()
       .then((data) => {
-        if (active && data.email) setAccount(data);
+        if (!active) return;
+        setOrganizerHint(!!data.email);
+        if (data.email) setAccount(data);
       })
       .catch((err) => {
         if (active) setError(err.message);
@@ -105,7 +111,8 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
         );
       } else {
         await request("/acceso", undefined, "DELETE");
-        window.location.replace("/publicar");
+        setOrganizerHint(false);
+        window.location.replace("/login");
       }
     } catch (err) {
       setError((err as Error).message);

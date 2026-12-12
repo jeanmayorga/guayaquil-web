@@ -1,10 +1,11 @@
 "use client";
 
 import { IntentLink as Link } from "./IntentLink";
-import { Menu, Plus, X } from "lucide-react";
+import { Menu, Plus, UserRound, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useRef, useEffect, useState } from "react";
 import { useSaved } from "@/app/events/components/SavePlan";
+import { useOrganizerHint } from "@/app/publicar/organizer-hint";
 import { Logo } from "./Logo";
 import { ModeToggle } from "./mode-toggle";
 
@@ -22,6 +23,7 @@ export function Header() {
   const toggle = useRef<HTMLButtonElement>(null);
   const links = useRef<HTMLElement>(null);
   const saved = useSaved();
+  const organizer = useOrganizerHint();
   useEffect(() => {
     if (!open) return;
     links.current?.querySelector("a")?.focus();
@@ -32,6 +34,9 @@ export function Header() {
       }
     }
     function outside(e: Event) {
+      // El selector de tema se abre en un portal fuera de la navegación.
+      if (e.target instanceof Element && e.target.closest('[role="menu"]'))
+        return;
       if (
         e.target instanceof Node &&
         !links.current?.contains(e.target) &&
@@ -50,9 +55,10 @@ export function Header() {
   }, [open]);
   return (
     <header className="masthead google-auto-adsense-exclude">
-      <div className="wrap flex items-center justify-between gap-4">
+      <div className="wrap flex items-center justify-between gap-2 sm:gap-4">
         <Link
           href="/"
+          className="min-w-0"
           aria-label="Guayaquil.app, inicio"
           onClick={() => setOpen(false)}
         >
@@ -86,20 +92,37 @@ export function Header() {
           ))}
           <Link
             href="/publicar"
-            className="md:hidden"
+            className="sm:hidden"
             onClick={() => setOpen(false)}
           >
             Publicar mi evento
           </Link>
+          <div className="flex items-center gap-3 sm:hidden">
+            <ModeToggle /> Tema
+          </div>
         </nav>
-        <div className="flex items-center gap-2 sm:gap-4">
-          <ModeToggle />
+        <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap sm:gap-3 xl:gap-4">
+          <div className="hidden sm:flex">
+            <ModeToggle />
+          </div>
           <Link
-            href="/publicar"
-            className="pill hidden md:inline-flex"
+            href={organizer ? "/publicar" : "/login"}
+            className="sea inline-flex min-h-11 items-center gap-1.5 px-1 text-[13px] font-bold underline-offset-4 hover:underline sm:text-sm"
             onClick={() => setOpen(false)}
           >
-            <Plus size={17} strokeWidth={2.5} /> Publicar mi evento
+            <UserRound size={17} aria-hidden className="hidden sm:block" />
+            {organizer ? "Mis eventos" : "Iniciar sesión"}
+          </Link>
+          <Link
+            href="/publicar"
+            className="pill max-sm:size-10 max-sm:min-h-10 max-sm:p-0"
+            title="Publicar mi evento"
+            onClick={() => setOpen(false)}
+          >
+            <Plus size={17} strokeWidth={2.5} aria-hidden />
+            <span className="max-sm:sr-only">
+              Publicar<span className="lg:max-[1100px]:sr-only"> mi evento</span>
+            </span>
           </Link>
           <button
             className="p-2 lg:hidden"
