@@ -2,8 +2,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { requestApi } from "../publicar/client";
-export function Confirm({ reset }: { reset: boolean }) {
-  const [code, setCode] = useState(false),
+export function Confirm({
+  reset,
+  hasCode,
+}: {
+  reset: boolean;
+  hasCode: boolean;
+}) {
+  const [code, setCode] = useState(hasCode),
     [pending, setPending] = useState(false),
     [message, setMessage] = useState("");
   return (
@@ -45,7 +51,7 @@ export function Confirm({ reset }: { reset: boolean }) {
             required
             type="email"
             name="email"
-            readOnly={code}
+            readOnly={code && !hasCode}
             autoComplete="email"
           />
         </label>

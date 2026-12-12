@@ -6,7 +6,10 @@ export const metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ recuperar?: string }>;
+  searchParams: Promise<{ recuperar?: string; codigo?: string }>;
 }) {
-  return <Confirm reset={(await searchParams).recuperar === "1"} />;
+  const params = await searchParams;
+  return (
+    <Confirm hasCode={params.codigo === "1"} reset={params.recuperar === "1"} />
+  );
 }
