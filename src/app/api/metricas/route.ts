@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { sections, actions } from "@/lib/city/metrics";
+import { sections, actions, type Metrics } from "@/lib/city/metrics";
 import { readInput } from "@/lib/tickets/http";
 import { organizer, problem, reply } from "@/lib/organizer/session";
 import { writer } from "@/scripts/writer";
@@ -58,5 +58,8 @@ export async function GET() {
     return error.code === "42501"
       ? problem(403, "Se requiere acceso editorial.")
       : problem(503, "No se pudieron actualizar las métricas.");
-  return reply(data);
+  // El informe histórico de Google se conserva en privado, fuera del panel.
+  const { today, since, daily, subscriptions, lists, saved, tickets } =
+    data as Metrics;
+  return reply({ today, since, daily, subscriptions, lists, saved, tickets });
 }

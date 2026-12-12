@@ -61,29 +61,10 @@ export type Daily = {
   action: Action | "view";
   n: number;
 };
-export type GoogleReport = {
-  analytics: {
-    start: string;
-    end: string;
-    users: number;
-    views: number;
-    userChange: number;
-    viewChange: number;
-    pages: [string, number][];
-    channels: [string, number][];
-  };
-  search: {
-    start: string;
-    end: string;
-    position: number;
-    days: [number, number][];
-  };
-};
 export type Metrics = {
   today: string;
   since: string;
   daily: Daily[];
-  google: GoogleReport | null;
   subscriptions: number;
   lists: number;
   saved: number;

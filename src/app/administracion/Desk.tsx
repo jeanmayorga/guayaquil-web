@@ -390,7 +390,7 @@ export function Desk() {
             go={go}
           />
         )}
-        {tab === "metricas" && stats && <MetricsView stats={stats} />}
+        {tab === "metricas" && <MetricsView stats={stats} />}
         {search && (
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <label className="relative min-w-0 flex-[1_1_200px]">

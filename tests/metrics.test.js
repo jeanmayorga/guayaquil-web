@@ -1,4 +1,8 @@
 import { expect, test } from "bun:test";
+import { load } from "cheerio";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MetricsView } from "../src/app/administracion/Panel";
 import {
   actions,
   byDay,
@@ -81,4 +85,19 @@ test("el detalle diario distingue los días sin actividad de los días sin cober
     { day: "2026-12-31", total: 0, outbound: 0 },
     { day: "2026-12-30", total: 5, outbound: 2 },
   ]);
+});
+
+test("los tres enlaces de Google se abren aparte aunque fallen los contadores propios", () => {
+  const $ = load(renderToStaticMarkup(createElement(MetricsView, {})));
+  const links = $("nav a").toArray();
+  expect(links.map((link) => new URL($(link).attr("href")).hostname)).toEqual([
+    "analytics.google.com",
+    "search.google.com",
+    "adsense.google.com",
+  ]);
+  for (const link of links) {
+    expect($(link).attr("target")).toBe("_blank");
+    expect($(link).attr("rel")).toContain("noopener");
+  }
+  expect($("body").text()).not.toContain("Usuarios activos");
 });

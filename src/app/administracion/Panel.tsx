@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import type { Metrics } from "@/lib/city/metrics";
 import type { coverage } from "@/lib/city/coverage";
-import { Activity as TodayActivity, GoogleCards } from "./Metrics";
+import { Activity as TodayActivity, GoogleLinks } from "./Metrics";
 import type { Report } from "./Desk";
 import { providers as labels } from "../events/discover";
 
@@ -342,7 +342,9 @@ export function Summary({
           )}
         </section>
       )}
-      {stats?.google && <GoogleCards google={stats.google} more={m} />}
+      <div className="mt-4">
+        <GoogleLinks />
+      </div>
       {stats && (
         <div className="mt-4">
           <TodayActivity stats={stats} more={m} />
@@ -407,9 +409,13 @@ export function Summary({
     </div>
   );
 }
-export function MetricsView({ stats }: { stats: Metrics }) {
+export function MetricsView({ stats }: { stats?: Metrics }) {
+  if (!stats) return <GoogleLinks />;
   return (
     <>
+      <div className="mb-4">
+        <GoogleLinks />
+      </div>
       <TodayActivity stats={stats} />
       <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-4">
         {[
@@ -425,7 +431,6 @@ export function MetricsView({ stats }: { stats: Metrics }) {
           </div>
         ))}
       </div>
-      {stats.google && <GoogleCards google={stats.google} />}
     </>
   );
 }
