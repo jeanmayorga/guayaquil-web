@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { PhotoCredits } from "../PhotoCredits";
 import { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, UtensilsCrossed } from "lucide-react";
@@ -11,7 +13,7 @@ export const metadata: Metadata = {
     absolute: "Qué comer en Guayaquil: guía gastronómica de la ciudad",
   },
   description:
-    "Guía completa de la comida guayaquileña: encebollado, cangrejada, bolón, ceviche, arroz con menestra y dónde probarlos — huecas, cangrejales y el Mercado del Río.",
+    "Guía completa de la comida guayaquileña: encebollado, cangrejada, bolón, ceviche, arroz con menestra y dónde probarlos — huecas, cangrejales y la calle Panamá.",
   keywords: [
     "qué comer en Guayaquil",
     "comida típica Guayaquil",
@@ -22,7 +24,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/sobre-guayaquil/gastronomia" },
   openGraph: {
-    images: ["/portada.jpg"],
+    images: ["/guia/ceviche.jpg"],
     siteName: "Guayaquil App",
     title: "Qué comer en Guayaquil: guía gastronómica",
     description:
@@ -35,11 +37,11 @@ export const metadata: Metadata = {
 const dishes = [
   {
     name: "Encebollado",
-    desc: "El plato bandera: sopa de albacora con yuca y cebolla curtida, servida con chifles o pan. Los guayacos lo comen sobre todo en el desayuno y es el remedio oficial después de una noche larga. Se acompaña con limón, ají y, para los clásicos, una cola bien fría.",
+    desc: "El plato bandera: sopa de albacora con yuca y cebolla curtida, servida con chifles o pan. Los guayacos lo comen sobre todo en el desayuno. Se acompaña con limón, ají y, para los clásicos, una cola bien fría.",
   },
   {
     name: "Cangrejada",
-    desc: "Más que un plato, un ritual. Cangrejo criollo cocinado en su punto, servido con maduro, salsa de ajo y ensalada; se come con las manos y con martillito de madera. Ten en cuenta las vedas del cangrejo (normalmente en enero y agosto), cuando los cangrejales ajustan su menú.",
+    desc: "Más que un plato, un ritual. Cangrejo criollo cocinado en su punto, servido con maduro, salsa de ajo y ensalada. Se come con las manos y con martillito de madera. Ten en cuenta las vedas del cangrejo, cuando los cangrejales ajustan su menú.",
   },
   {
     name: "Bolón de verde",
@@ -47,7 +49,7 @@ const dishes = [
   },
   {
     name: "Ceviche",
-    desc: "En la costa ecuatoriana el ceviche va con su jugo: de camarón, de concha, de pescado o mixto, acompañado de chifles, canguil y arroz. El de camarón es el más pedido; el de concha, el favorito de los conocedores.",
+    desc: "En la costa ecuatoriana el ceviche va con su jugo: de camarón, de concha, de pescado o mixto, acompañado de chifles, canguil y arroz. Prueba primero el caldo y añade ají a tu gusto.",
   },
   {
     name: "Arroz con menestra y carne",
@@ -77,7 +79,7 @@ export default function GastronomiaPage() {
       {
         "@type": "ListItem",
         position: 1,
-        name: "Conoce la ciudad",
+        name: "Guía de la ciudad",
         item: "https://www.guayaquil.app/sobre-guayaquil",
       },
       {
@@ -99,21 +101,29 @@ export default function GastronomiaPage() {
           className="mb-6 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          Conoce la ciudad
+          Guía de la ciudad
         </Link>
 
         <span className="flex items-center gap-2 text-sm font-medium text-cyan-600 dark:text-cyan-400">
           <UtensilsCrossed className="h-4 w-4" />
           Guía gastronómica
         </span>
-        <h1 className="page-title mt-5 rounded-3xl bg-secondary p-7">
-          Qué comer en Guayaquil
-        </h1>
+        <h1 className="page-title mt-2">Qué comer en Guayaquil</h1>
+        <div className="info-banner">
+          <Image
+            src="/guia/ceviche.jpg"
+            alt="Ceviche ecuatoriano de camarón con chifles"
+            fill
+            preload
+            sizes="(max-width:900px) 91vw,820px"
+            className="object-cover"
+          />
+        </div>
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
-          La cocina guayaquileña gira en torno al mar y al plátano verde, con el
-          maní como aliado inseparable. Comer bien aquí no es caro ni
-          complicado: es parte de la vida diaria. Esta es la guía de los platos
-          que no te puedes perder y dónde probarlos.
+          El verde cambia de forma a lo largo del día. En el desayuno llega como
+          bolón o tigrillo, al almuerzo acompaña el ceviche en chifles y por la
+          tarde lo encuentras en un corviche con maní. Aquí tienes seis platos
+          para empezar.
         </p>
 
         <h2 className="mt-12 mb-5 text-2xl font-semibold tracking-tight">
@@ -146,19 +156,15 @@ export default function GastronomiaPage() {
             apasionada.
           </p>
           <p>
-            <strong className="text-foreground">
-              El{" "}
-              <Link
-                href="/sobre-guayaquil/mercado-del-rio"
-                className="font-medium text-cyan-600 underline dark:text-cyan-400"
-              >
-                Mercado del Río
-              </Link>
-              .
-            </strong>{" "}
-            Si estás de paseo por el Malecón 2000, este mercado gastronómico
-            frente al río reúne decenas de propuestas en un solo lugar: ideal
-            para probar varios platos típicos sin salir del circuito turístico.
+            <Link
+              href="/sobre-guayaquil/calle-panama"
+              className="sea font-bold underline"
+            >
+              Calle Panamá
+            </Link>
+            . Desde el Malecón 2000, entra por Imbabura para almorzar entre
+            portales y terminar con un café o un chocolate junto al Museo
+            Nacional del Cacao.
           </p>
           <p>
             <strong className="text-foreground">
@@ -192,12 +198,12 @@ export default function GastronomiaPage() {
             desde temprano y cierran cuando se acaba.
           </li>
           <li>
-            El ají de cada casa es distinto; pruébalo de a poco, algunos pican
-            en serio.
+            El ají de cada casa es distinto. Pruébalo de a poco porque algunos
+            pican en serio.
           </li>
           <li>
-            En temporada de veda del cangrejo (enero y agosto, normalmente) los
-            cangrejales ofrecen alternativas como la jaiba.
+            En temporada de veda del cangrejo los cangrejales ofrecen
+            alternativas como la jaiba.
           </li>
           <li>
             Los almuerzos ejecutivos (sopa + segundo + jugo) son la forma más
@@ -225,6 +231,7 @@ export default function GastronomiaPage() {
             </Button>
           </div>
         </div>
+        <PhotoCredits image="/guia/ceviche.jpg" />
       </article>
     </Container>
   );

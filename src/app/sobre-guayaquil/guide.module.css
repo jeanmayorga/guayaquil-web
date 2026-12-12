@@ -1,0 +1,92 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 26px;
+  background: #093441;
+  color: white;
+}
+.photo {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 72%;
+}
+.photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      90deg,
+      #093441,
+      rgb(9 52 65 / 72%) 14%,
+      transparent 50%
+    ),
+    linear-gradient(0deg, rgb(1 19 27 / 78%), transparent 32%);
+}
+.intro {
+  padding: clamp(2rem, 3.45vw, 3.2rem) 4.7%;
+}
+.intro h1 {
+  font-size: clamp(3.6rem, 6.05vw, 5.5rem);
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+  font-weight: 800;
+}
+.controls {
+  position: absolute;
+  right: 1.6rem;
+  bottom: 1.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-shadow: 0 1px 5px #001922;
+}
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 65%);
+  background: rgb(3 30 40 / 55%);
+}
+.controls button:hover {
+  background: #fff;
+  color: #093441;
+}
+.hero :focus-visible {
+  outline-color: #ffdfa2;
+}
+@media (max-width: 760px) {
+  .hero {
+    border-radius: 20px;
+    padding-bottom: 54px;
+  }
+  .intro {
+    padding: 1.75rem 5%;
+  }
+  .intro h1 {
+    font-size: clamp(2.7rem, 12.4vw, 3.6rem);
+  }
+  .intro a {
+    padding-inline: clamp(0.5rem, 3.2vw, 1rem);
+    font-size: clamp(0.78rem, 3.55vw, 0.9rem);
+  }
+  .controls {
+    right: 5%;
+    bottom: 0.85rem;
+  }
+  .photo {
+    width: 100%;
+  }
+  .photo::after {
+    background: linear-gradient(
+        90deg,
+        rgb(3 34 45 / 91%),
+        rgb(3 34 45 / 57%) 64%,
+        transparent
+      ),
+      linear-gradient(0deg, rgb(1 19 27 / 83%), transparent 42%);
+  }
+}
