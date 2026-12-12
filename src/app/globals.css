@@ -103,7 +103,8 @@
     max-width: 100%;
     height: auto;
   }
-  .dark .brand {
+  .dark .brand,
+  .site-footer .brand {
     --brand-teal: #55e4cb;
     --brand-coral: #ff7843;
   }
@@ -164,9 +165,29 @@
     letter-spacing: 0.1em;
   }
   .site-footer {
+    --sea: #67e1cc;
     background: #0b303c;
     color: white;
     margin-top: 5rem;
+  }
+  .footer-link {
+    display: inline-flex;
+    align-items: center;
+    color: rgb(255 255 255 / 82%);
+    text-underline-offset: 4px;
+  }
+  .footer-link:hover {
+    color: var(--sea);
+    text-decoration: underline;
+  }
+  @media (max-width: 639px) and (scripting: enabled) {
+    .footer-group button {
+      display: flex;
+    }
+    .footer-group h2 span,
+    .footer-group[data-open="false"] ul {
+      display: none;
+    }
   }
   .reading {
     padding-block: 2.2rem 1rem;
