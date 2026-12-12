@@ -1,4 +1,4 @@
-import { TicketArt } from "./tickets/TicketArt";
+import { TicketBanner } from "./tickets/TicketBanner";
 import Image from "next/image";
 import {
   ArrowRight,
@@ -151,26 +151,7 @@ export default async function Home() {
           </Link>
         )}
       </section>
-      <section className="google-auto-adsense-exclude mt-12 flex flex-wrap items-center gap-x-6 gap-y-4 rounded-3xl bg-[#ffebc2] p-6 text-[#0b303c] sm:flex-nowrap sm:px-8 lg:px-10">
-        <TicketArt className="w-28 shrink-0 sm:w-36" />
-        <div className="min-w-0 grow">
-          <h2 className="text-balance text-3xl lg:text-4xl">
-            Tengo tickets y quiero venderlos
-          </h2>
-          <p className="mt-2 text-pretty">
-            Envía los datos al equipo. Revisamos el anuncio y coordinamos la
-            venta.
-          </p>
-        </div>
-        <div className="flex max-w-full shrink-0 flex-wrap items-center gap-4 sm:flex-col sm:gap-3">
-          <Link href="/tickets/vender" className="pill">
-            Vender mis tickets <ArrowRight size={17} />
-          </Link>
-          <Link href="/tickets" className="link-more !text-[#075851]">
-            Ver tickets en venta
-          </Link>
-        </div>
-      </section>
+      <TicketBanner />
       <section className="mt-14 rounded-[24px] bg-secondary p-6 sm:p-9">
         <h2 className="section-title mb-6">Explora por categoría</h2>
         <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 lg:grid-cols-8">

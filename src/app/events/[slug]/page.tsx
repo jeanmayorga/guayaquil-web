@@ -14,7 +14,12 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale/es";
 import { saleLabel } from "../sales";
 import { eventDescription, eventSchema } from "../event-seo";
-import { BackLink, PlanActions } from "../components/PlanActions";
+import {
+  BackLink,
+  EventTicketBanner,
+  PlanActions,
+} from "../components/PlanActions";
+import { ticketTimes } from "@/lib/tickets/catalog";
 import { practicalLine, practical } from "../editorial";
 import { sessionLabel, sessions } from "../sessions";
 import { TZDate } from "@date-fns/tz";
@@ -134,6 +139,8 @@ export default async function Page(props: Props) {
   const postponed = event.sale_status === "postponed";
   const started = football && !postponed && startAt <= now;
   const ended = !postponed && (started || visibleUntil(event) < now);
+  const card = cardData(event);
+  const sellTimes = ended ? [] : ticketTimes(card, now);
   const canBuy = !status && !ended && Boolean(event.url);
   const hasCharges = event.tickets?.some((t) => t.charges);
   const multiDay =
@@ -204,7 +211,7 @@ export default async function Page(props: Props) {
       <JsonLd data={breadcrumbLd} />
       <Container>
         <BackLink slug={slug} />
-        <div className="grid gap-8 lg:grid-cols-[1.12fr_1fr] lg:gap-12">
+        <div className="grid gap-6 lg:grid-cols-[1.12fr_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-12">
           {event.gallery?.length ? (
             <Gallery
               name={event.name}
@@ -222,7 +229,7 @@ export default async function Page(props: Props) {
               {football && stadium && <PhotoCredit club={stadium} />}
             </div>
           )}
-          <section className="google-auto-adsense-exclude min-w-0 [overflow-wrap:anywhere]">
+          <section className="google-auto-adsense-exclude min-w-0 [overflow-wrap:anywhere] lg:row-span-2">
             <div className="eyebrow mb-4 flex-wrap">
               {topics.map((k) => (
                 <Link
@@ -311,7 +318,7 @@ export default async function Page(props: Props) {
                 Guía del estadio y próximos eventos <ArrowRight size={16} />
               </Link>
             )}
-            <PlanActions event={cardData(event)} now={now} ended={ended} />
+            <PlanActions event={card} now={now} ended={ended} />
             <div className="paper mt-6 p-5">
               <p className="mb-1 text-xl font-bold">
                 {ended
@@ -365,6 +372,9 @@ export default async function Page(props: Props) {
               )}
             </div>
           </section>
+          {sellTimes.length > 0 && (
+            <EventTicketBanner slug={event.slug} times={sellTimes} now={now} />
+          )}
         </div>
         <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1.12fr_1fr] lg:gap-12">
           <div className="space-y-9">

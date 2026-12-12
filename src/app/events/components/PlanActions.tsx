@@ -10,7 +10,8 @@ import {
   MessageCircle,
   Download,
 } from "lucide-react";
-import { ticketTimes } from "@/lib/tickets/catalog";
+import { TicketBanner } from "@/app/tickets/TicketBanner";
+import { useAgendaClock } from "./useAgendaClock";
 import { track } from "@/components/analytics";
 import { eventDate } from "../calendar";
 import { isMatch } from "../../futbol/clubs";
@@ -57,6 +58,33 @@ export function BackLink({ slug }: { slug: string }) {
     </Link>
   );
 }
+function useSelectedSession(times: string[], initialNow: string) {
+  const now = useAgendaClock(initialNow);
+  const future = times.filter((t) => t > now);
+  const parameter = useSyncExternalStore(
+    listen,
+    () => new URLSearchParams(location.search).get("funcion") || "",
+    () => "",
+  );
+  return {
+    future,
+    selected: future.includes(parameter) ? parameter : future[0],
+  };
+}
+
+export function EventTicketBanner({
+  slug,
+  times,
+  now,
+}: {
+  slug: string;
+  times: string[];
+  now: string;
+}) {
+  const { selected } = useSelectedSession(times, now);
+  return selected ? <TicketBanner event={{ slug, time: selected }} /> : null;
+}
+
 export function PlanActions({
   event,
   now,
@@ -67,15 +95,8 @@ export function PlanActions({
   ended: boolean;
 }) {
   const options = sessions(event);
-  const future = options.filter((t) => t >= now);
-  const parameter = useSyncExternalStore(
-    listen,
-    () => new URLSearchParams(location.search).get("funcion") || "",
-    () => "",
-  );
-  const time = future.includes(parameter)
-    ? parameter
-    : future[0] || event.start_at;
+  const { future, selected } = useSelectedSession(options, now);
+  const time = selected ?? event.start_at;
   const postponed = event.sale_status === "postponed";
   const canAdd =
     !ended && !postponed && (options.length ? future.length > 0 : true);
@@ -191,29 +212,6 @@ export function PlanActions({
             <Download size={17} />
             Apple / Outlook (.ics)
           </button>
-        </div>
-      )}
-      {!ended && ticketTimes(event, now).includes(time) && (
-        <div className="flex flex-wrap gap-x-5 gap-y-2 border-t pt-4">
-          <Link
-            href={"/tickets?evento=" + encodeURIComponent(event.slug)}
-            className="link-more"
-            prefetch={false}
-          >
-            Tickets de particulares
-          </Link>
-          <Link
-            href={
-              "/tickets/vender?evento=" +
-              encodeURIComponent(event.slug) +
-              "&funcion=" +
-              encodeURIComponent(time)
-            }
-            className="link-more"
-            prefetch={false}
-          >
-            Vender mis tickets
-          </Link>
         </div>
       )}
       <p className="break-all text-sm" role="status">

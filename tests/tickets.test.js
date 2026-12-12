@@ -1,4 +1,9 @@
 import { expect, test } from "bun:test";
+import { load } from "cheerio";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { EventTicketBanner } from "../src/app/events/components/PlanActions";
+import { TicketBanner } from "../src/app/tickets/TicketBanner";
 import { ticketEvents, ticketTimes, usd } from "../src/lib/tickets/catalog";
 import { submission, moderation } from "../src/lib/tickets/validation";
 
@@ -88,6 +93,33 @@ test("se incluyen solo funciones futuras, incluso con la venta oficial agotada",
   expect(ticketEvents([{ ...event, tickets }], now)[0].times).toEqual([
     offer.starts_at,
   ]);
+});
+
+test("el banner de la ficha enlaza la primera función futura y desaparece al empezar la última", () => {
+  const times = ["2027-02-03T14:00:00", offer.starts_at];
+  const render = (now) =>
+    renderToStaticMarkup(
+      createElement(EventTicketBanner, { slug: offer.slug, times, now }),
+    );
+  const $ = load(render(times[0]));
+  expect($("h2").text()).toBe("Tengo tickets y quiero venderlos");
+  expect($('a[href^="/tickets/vender"]').attr("href")).toBe(
+    "/tickets/vender?evento=ts-evento&funcion=" +
+      encodeURIComponent(offer.starts_at),
+  );
+  expect($('a[href^="/tickets?"]').attr("href")).toBe(
+    "/tickets?evento=ts-evento",
+  );
+  expect(render(offer.starts_at)).toBe("");
+});
+
+test("el banner de portada permite elegir evento y ver todos los anuncios", () => {
+  const $ = load(renderToStaticMarkup(createElement(TicketBanner)));
+  expect(
+    $("a")
+      .map((_, link) => $(link).attr("href"))
+      .get(),
+  ).toEqual(["/tickets/vender", "/tickets"]);
 });
 
 test("las rutas de tickets rechazan formularios cruzados y decisiones del público", async () => {
