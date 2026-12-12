@@ -19,7 +19,10 @@ export default async function Discover({
       <Explorer
         key={JSON.stringify([p.tema, p.q, p.orden])}
         order={p.orden === "popular" || p.orden === "personal" ? p.orden : ""}
-        {...data}
+        ideas={data.ideas}
+        top={data.top}
+        now={data.now}
+        ads={data.ads}
         initial={typeof p.tema === "string" ? p.tema : ""}
         query={typeof p.q === "string" ? p.q.slice(0, 120) : ""}
       />

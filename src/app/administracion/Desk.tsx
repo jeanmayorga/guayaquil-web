@@ -17,6 +17,7 @@ type Row = {
     name?: string;
     title?: string;
     message?: string;
+    address?: string;
     fields?: { name: string };
     images?: string[];
   };
@@ -173,7 +174,25 @@ export function Desk() {
     a.start_at === b.start_at &&
     (slugify(a.name) === slugify(b.name) ||
       slugify(a.location_name) === slugify(b.location_name));
-  const locations = new Map(list.map((e) => [slugify(venue(e)), e]));
+  const locations = new Map(
+    list.map((e) => [
+      slugify(venue(e)),
+      { name: venue(e), address: e.location_name, pin: position(e) },
+    ]),
+  );
+  for (const row of state.rows) {
+    if (
+      row.kind === "business" &&
+      row.status === "approved" &&
+      row.details.name &&
+      row.details.address
+    )
+      locations.set(row.target, {
+        name: row.details.name,
+        address: row.details.name + ", " + row.details.address,
+        pin: null,
+      });
+  }
   const events = list.filter(
     (i) =>
       match(i.name + " " + i.slug + " " + i.location_name) &&
@@ -384,24 +403,25 @@ export function Desk() {
         <>
           <p className="mb-4">
             Verifica el punto en el mapa antes de guardarlo. El cambio se aplica
-            a los eventos del mismo recinto.
+            a los eventos del recinto o al negocio aprobado en las búsquedas
+            cercanas.
           </p>
           {[...locations]
-            .filter(([id, e]) => id && match(venue(e)))
+            .filter(([id, e]) => id && match(e.name))
             .sort(
               ([a, e], [b, f]) =>
-                Number(!!(state.pins[a] || position(e))) -
-                Number(!!(state.pins[b] || position(f))),
+                Number(!!(state.pins[a] || e.pin)) -
+                Number(!!(state.pins[b] || f.pin)),
             )
             .map(([id, e]) => {
-              const pin = state.pins[id] || position(e);
+              const pin = state.pins[id] || e.pin;
               return (
                 <details
                   key={id + JSON.stringify(pin)}
                   className="paper mb-3 p-4"
                 >
                   <summary className="font-bold">
-                    {venue(e)} · {pin?.sector || "Sin punto verificado"}
+                    {e.name} · {pin?.sector || "Sin punto verificado"}
                   </summary>
                   <a
                     className="link-more my-3"
@@ -409,7 +429,7 @@ export function Desk() {
                     rel="noreferrer"
                     href={
                       "https://www.google.com/maps/search/?api=1&query=" +
-                      encodeURIComponent(e.location_name + ", Guayaquil")
+                      encodeURIComponent(e.address + ", Guayaquil")
                     }
                   >
                     Buscar en Google Maps ↗
@@ -495,7 +515,10 @@ export function Desk() {
             Sincronizar LigaPro
           </button>
           <Link className="link-more mb-4" href="/api/events/health">
-            Estado de todas las fuentes ↗
+            Estado de la agenda ↗
+          </Link>
+          <Link className="link-more mb-4 ml-3" href="/api/cine/health">
+            Cobertura de cines y precios ↗
           </Link>
           {["m2g", "ts", "ligapro", "exito", "smart", "bp", "omt"]
             .filter((key) => !state.runs.some((r) => r.provider === key))

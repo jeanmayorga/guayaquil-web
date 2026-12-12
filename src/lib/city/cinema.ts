@@ -1,6 +1,7 @@
 import { slugify } from "@/lib/utils";
 import type { Idea } from "./catalog";
-import { posterUrl } from "./cinema-links";
+import { cinemaPoints } from "./locations";
+import { fullCinema, posterUrl, type SuperTicket } from "./cinema-links";
 import { z } from "zod";
 
 export const theatres: Record<string, string> = {
@@ -76,9 +77,14 @@ export const show = z.strictObject({
     .regex(/^[a-zA-Z0-9_-]{11}$/)
     .optional(),
   room: z.string().max(80).optional(),
+  specialCents: z.int().positive().max(10000).optional(),
   priceCents: z.int().positive().max(10000).optional(),
 });
-export type Showing = z.infer<typeof show>;
+export type Showing = z.infer<typeof show> & {
+  super?: SuperTicket;
+  poster?: string;
+  previousPrice?: boolean;
+};
 export type Candidate = Showing & { tariff?: Tariff };
 
 function summary(text?: string) {
@@ -175,11 +181,12 @@ export function movieIdeas(shows: Showing[], now: string): Idea[] {
       start: s.time,
       name: s.title,
       info: s.cinema + " · " + formatName(s),
-      address: "Multicines " + s.cinema + ", Guayaquil",
+      address: fullCinema(s.cinema) + ", Ecuador",
+      point: cinemaPoints[s.cinema],
       href: movieUrl(s.title),
       tags: ["cine", "lluvia", "pareja", "amigos"],
       zone: s.cinema,
-      photo: posterUrl(s.filmId),
+      photo: s.poster ?? posterUrl(s.filmId),
       price: s.priceCents ? s.priceCents / 100 : null,
       estimate: !!s.priceCents,
     }));
@@ -226,6 +233,8 @@ export function keepDailyPrices(fresh: Showing[], previous: Showing[]) {
   );
   return fresh.map((s) => {
     const known = prices.get(key(s));
-    return !s.priceCents && known ? { ...s, priceCents: known } : s;
+    return !s.priceCents && !s.specialCents && known
+      ? { ...s, priceCents: known, previousPrice: true }
+      : s;
   });
 }

@@ -72,6 +72,21 @@ const product = z.object({
 
 // No se mezclan promociones, convenios de tarjetas, combos o tarifas reducidas.
 export function generalPrice(data: unknown, tariff: Tariff) {
+  return readPrice(data, tariff, product);
+}
+// Se informa aparte, sin asumir que todo visitante califica.
+const special = product.extend({
+  name: z.literal("4D PRECIO ESPECIAL"),
+  ticketsQuantity: z.literal(1),
+});
+export function specialPrice(data: unknown, tariff: Tariff) {
+  return readPrice(data, tariff, special);
+}
+function readPrice(
+  data: unknown,
+  tariff: Tariff,
+  schema: typeof product | typeof special,
+) {
   const parsed = z.object({ areas: z.array(z.unknown()) }).safeParse(data);
   if (!parsed.success) return;
   const prices: number[] = [];
@@ -79,7 +94,7 @@ export function generalPrice(data: unknown, tariff: Tariff) {
     const a = area.safeParse(item).data;
     if (!a || !tariff.areas.includes(a.areaCategoryCode)) continue;
     for (const raw of a.products) {
-      const p = product.safeParse(raw).data;
+      const p = schema.safeParse(raw).data;
       if (
         !p ||
         p.areaCategoryCode !== a.areaCategoryCode ||
@@ -119,8 +134,15 @@ export async function fillPrices(
       if (!batch) break;
       const sample = batch[0];
       try {
-        const price = generalPrice(await load(sample, index), sample.tariff!);
+        const data = await load(sample, index);
+        const price = generalPrice(data, sample.tariff!);
         if (price) for (const s of batch) s.priceCents = price;
+        else {
+          const conditional = specialPrice(data, sample.tariff!);
+          if (conditional)
+            for (const s of batch)
+              if (s.format.startsWith("4D")) s.specialCents = conditional;
+        }
       } catch {
         console.warn("Tarifa no disponible", sample.cinema, sample.time);
       }

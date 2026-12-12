@@ -1,4 +1,5 @@
 "use client";
+import { activeDeal } from "@/lib/city/dining";
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -183,9 +184,18 @@ function Card({
             </span>
           )}
         </div>
-        {i.promo && i.until && i.until >= now.slice(0, 10) && (
+        {activeDeal(i, now) && (
           <p className="rounded-lg bg-accent p-2 text-sm font-bold">
-            {i.promo} · Hasta {i.until}
+            {i.promo} · Hasta {i.until}{" "}
+            {i.promoSource && (
+              <a
+                className="underline"
+                data-action="promo_open"
+                href={i.promoSource}
+              >
+                Condiciones
+              </a>
+            )}
           </p>
         )}
         {dining && (
@@ -310,7 +320,7 @@ export function Explorer({
       (!area || i.zone === area) &&
       (!kind || kind === i.kind) &&
       (!open || isOpen(i.hours, now)) &&
-      (!deals || (i.promo && i.until && i.until >= now.slice(0, 10))) &&
+      (!deals || activeDeal(i, now)) &&
       (sort !== "popular" || top[itemKey(i)]),
   );
   const locations = new Map<string, Set<string>>();
@@ -544,7 +554,7 @@ export function Explorer({
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {(seed && rows.length
           ? [rows[seed % rows.length]]
-          : rows.slice(0, limit)
+          : rows.slice(0, dining ? rows.length : limit)
         ).map((i, n) => (
           <Card
             key={i.id}
@@ -559,7 +569,7 @@ export function Explorer({
           />
         ))}
       </div>
-      {!seed && limit < rows.length && (
+      {!dining && !seed && limit < rows.length && (
         <button className="chip mt-6" onClick={() => setLimit(limit + 12)}>
           Ver más resultados
         </button>

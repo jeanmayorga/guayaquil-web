@@ -1,3 +1,4 @@
+import { NearFood } from "../components/NearFood";
 import { Report } from "../components/Report";
 import { SavePlan } from "../components/SavePlan";
 import { performers } from "../event-seo";
@@ -595,6 +596,9 @@ export default async function Page(props: Props) {
                       Dónde comer
                     </Link>
                   </div>
+                  {!postponed && (
+                    <NearFood card={card} start={startAt} now={now} />
+                  )}
                   <h3 className="mt-5 text-lg">Seguir en Mis planes</h3>
                   {[
                     ...new Set([

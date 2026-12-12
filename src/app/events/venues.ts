@@ -6,6 +6,8 @@ import type { EventCard } from "./types";
 export type Point = [number, number];
 // Referencias de los recintos, no coordenadas de la puerta de ingreso.
 const places: [RegExp, string, number, number][] = [
+  // Municipio, Revista Obras #8, p. 5. Mosquera y Sígsig, nodo OSM 411746551.
+  [/^calle-38-y-la-g$/, "Suburbio", -2.214302, -79.9372559],
   [/^av-abdon-calderon-y-cacique-tomala$/, "Guasmo", -2.283368, -79.883963],
   [/^av-loja-y-malecon$/, "Centro", -2.185676, -79.876858],
   [/^centro-cultural-olmedo$/, "Centro", -2.200625, -79.882177],

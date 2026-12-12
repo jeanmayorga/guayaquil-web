@@ -155,7 +155,8 @@ test("reconoce sedes y cruces verificados sin adivinar otros puntos", () => {
     ["Teatro Centro Cívico “Eloy Alfaro”, Guayaquil", "Parque Forestal"],
     ["Centro Cultural Olmedo, Guayaquil", "Centro"],
     ["Sociedad Anónima, Samborondón", "Samborondón"],
-    ["Calle 38 y la G, Guayaquil", undefined],
+    ["Calle 38 y la G, Guayaquil", "Suburbio"],
+    ["Calle 38 y la H, Guayaquil", undefined],
   ];
   for (const [location_name, sector] of rows) {
     const [row] = eventIdeas(

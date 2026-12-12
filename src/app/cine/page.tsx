@@ -6,13 +6,10 @@ import {
   Clapperboard,
   MapPin,
   Play,
-  Plus,
   Search,
-  Ticket,
 } from "lucide-react";
 import { cinema } from "@/lib/city/data";
 import {
-  theatres,
   cartelera,
   type Showing,
   formatName,
@@ -20,9 +17,12 @@ import {
   showKey,
   upcoming,
 } from "@/lib/city/cinema";
-import { bookingUrl, cinemaName } from "@/lib/city/cinema-links";
+import { bookingUrl, cinemaName, fullCinema } from "@/lib/city/cinema-links";
 import { localNow } from "../events/calendar";
 import { CityNav } from "../descubrir/CityNav";
+import { Compare } from "./Compare";
+
+import { cinemaPoints } from "@/lib/city/locations";
 import { Poster } from "./Poster";
 
 export const metadata = {
@@ -35,6 +35,7 @@ const dollars = (cents: number) =>
 const countCinemas = (n: number) => n + (n === 1 ? " cine" : " cines");
 const genres: Record<string, string> = {
   ANIMADA: "Animación",
+  Animacion: "Animación",
   ACCION: "Acción",
   HEROE: "Superhéroes",
 };
@@ -73,7 +74,7 @@ function FilmCard({
   desde: string;
 }) {
   const film = rows[0];
-  const cinemas = [...new Set(rows.map((s) => cinemaName(s.cinema)))];
+  const cinemas = [...new Set(rows.map((s) => fullCinema(s.cinema)))];
   const params = new URLSearchParams();
   if (sala) params.set("sala", sala);
   if (desde) params.set("desde", desde);
@@ -83,13 +84,15 @@ function FilmCard({
   return (
     <article className="paper min-w-0 transition-colors hover:border-[var(--sea)]">
       <Link
+        data-action="cine_open"
+        data-title={film.title}
         prefetch={false}
         href={
           movieUrl(film.title) + (params.size ? "&" + params.toString() : "")
         }
         className="group grid h-full grid-cols-[30%_1fr] items-start gap-x-4 gap-y-3 rounded-[20px] p-4 sm:gap-x-5 sm:p-5"
       >
-        <Poster id={film.filmId} title={film.title} />
+        <Poster srcOverride={film.poster} id={film.filmId} title={film.title} />
         <div className="min-w-0">
           <h2 className="break-words text-xl font-extrabold leading-tight sm:text-2xl">
             {film.title}
@@ -122,88 +125,16 @@ function FilmCard({
   );
 }
 
-function CinemaTimes({ rows }: { rows: Showing[] }) {
-  const film = rows[0],
-    name = cinemaName(film.cinema);
-  const groups = Map.groupBy(
-    rows,
-    (s) =>
-      formatName(s) +
-      " · " +
-      (s.priceCents ? "Desde " + dollars(s.priceCents) : "Consultar precio"),
-  );
-  return (
-    <article className="paper grid min-w-0 grid-cols-1 items-center gap-x-4 gap-y-3 p-4 sm:grid-cols-[1fr_auto] sm:p-5">
-      <h3 className="flex items-center gap-2 text-xl font-extrabold">
-        <MapPin size={20} className="sea" aria-hidden />
-        {name}
-      </h3>
-      <div className="grid gap-3 sm:col-start-1">
-        {[...groups].map(([label, shows]) => (
-          <div
-            key={label}
-            className="flex flex-wrap items-center gap-x-3 gap-y-1.5"
-          >
-            <p className="text-sm font-medium text-muted-foreground">{label}</p>
-            <div className="flex flex-wrap gap-2">
-              {shows.map((s) => {
-                const time = s.time.slice(11, 16);
-                const add =
-                  "Añadir a mi ruta · " +
-                  s.title +
-                  " · " +
-                  name +
-                  " · " +
-                  formatName(s) +
-                  " · " +
-                  time;
-                return (
-                  <Link
-                    key={showKey(s)}
-                    href={"/armar-plan?idea=" + showKey(s)}
-                    prefetch={false}
-                    aria-label={add}
-                    title={add}
-                    className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-transparent bg-secondary px-3 font-bold tabular-nums hover:border-[var(--sea)]"
-                  >
-                    {time}
-                    <Plus size={15} aria-hidden className="sea" />
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-      <a
-        className="pill sm:col-start-2 sm:row-start-1 sm:row-span-2"
-        target="_blank"
-        rel="noopener noreferrer"
-        href={bookingUrl(film)}
-        aria-label={
-          (film.filmId ? "Comprar entradas" : "Abrir Multicines") +
-          " · " +
-          film.title +
-          " · " +
-          name
-        }
-      >
-        <Ticket size={17} aria-hidden />
-        {film.filmId ? "Comprar entradas" : "Abrir Multicines"}{" "}
-        <ArrowUpRight size={16} aria-hidden />
-      </a>
-    </article>
-  );
-}
-
 function FilmDetails({
   rows,
   date,
   filtered,
+  now,
 }: {
   rows: Showing[];
   date: string;
   filtered: boolean;
+  now: string;
 }) {
   const film = rows[0];
   const locations = Map.groupBy(rows, (s) => s.cinema);
@@ -211,7 +142,12 @@ function FilmDetails({
     <div className="grid items-start gap-6 lg:grid-cols-[32%_1fr] lg:gap-8">
       <section className="grid min-w-0 grid-cols-[32%_1fr] items-center gap-4 rounded-3xl bg-[#0b3441] p-5 text-white sm:grid-cols-[145px_1fr] sm:p-6 lg:grid-cols-1">
         <div className="sm:max-lg:row-span-2 lg:mx-auto lg:w-[70%]">
-          <Poster id={film.filmId} title={film.title} priority />
+          <Poster
+            srcOverride={film.poster}
+            id={film.filmId}
+            title={film.title}
+            priority
+          />
         </div>
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-extrabold leading-tight sm:text-3xl">
@@ -241,13 +177,13 @@ function FilmDetails({
         </div>
       </section>
       <section className="min-w-0">
-        <p className="eyebrow">Multicines · {date}</p>
+        <p className="eyebrow">Guayaquil · {date}</p>
         <h2 className="mt-1 text-2xl font-extrabold sm:text-3xl">
           Hoy en {countCinemas(locations.size)}
         </h2>
         <p className="my-3 text-sm text-muted-foreground">
-          Elige la hora en Multicines al comprar. Para sumar una función a tu
-          ruta, toca +.
+          Selecciona una hora. Supercines abre esa función y pide iniciar sesión
+          para ver el precio. En Multicines, confirma la hora al comprar.
         </p>
         {filtered && (
           <Link
@@ -258,11 +194,21 @@ function FilmDetails({
             Ver todos los cines y horarios <ArrowRight size={16} />
           </Link>
         )}
-        <div className="grid gap-3">
-          {[...locations].map(([name, times]) => (
-            <CinemaTimes key={name} rows={times} />
-          ))}
-        </div>
+        <Compare
+          title={film.title}
+          key={film.title}
+          now={now}
+          rows={rows.map((s) => ({
+            id: showKey(s),
+            cinema: s.cinema,
+            time: s.time,
+            price: s.priceCents,
+            previous: s.previousPrice,
+            special: s.specialCents,
+            format: formatName(s),
+            url: bookingUrl(s),
+          }))}
+        />
       </section>
     </div>
   );
@@ -320,9 +266,9 @@ export default async function Cine({
         defaultValue={sala}
       >
         <option value="">Todos los cines</option>
-        {Object.keys(theatres).map((n) => (
+        {Object.keys(cinemaPoints).map((n) => (
           <option key={n} value={n}>
-            {cinemaName(n)}
+            {fullCinema(n)}
           </option>
         ))}
       </select>
@@ -370,8 +316,14 @@ export default async function Cine({
         <>
           <header className="flex items-center justify-between gap-2">
             <div>
-              <p className="eyebrow mb-2">Multicines · {date}</p>
+              <p className="eyebrow mb-2">Guayaquil · {date}</p>
               <h1 className="page-title">Cartelera de hoy</h1>
+              <p className="mt-2 text-sm">
+                Compara horarios y precios por película.{" "}
+                <Link href="/hoy" className="link-more">
+                  Combinar cena y cine →
+                </Link>
+              </p>
             </div>
             <Clapperboard
               size={64}
@@ -402,6 +354,7 @@ export default async function Cine({
         <FilmDetails
           rows={rows}
           date={date}
+          now={now}
           filtered={Boolean(sala || desde)}
         />
       ) : (
@@ -418,9 +371,26 @@ export default async function Cine({
       )}
       <footer className="mt-6 space-y-3 text-sm text-muted-foreground">
         <p>
+          {["Multicines", "Supercines"]
+            .map(
+              (chain) =>
+                chain +
+                " · " +
+                (shows.some(
+                  (s) =>
+                    s.time.startsWith(now.slice(0, 10)) &&
+                    fullCinema(s.cinema).startsWith(chain),
+                )
+                  ? "horarios para hoy, " + date
+                  : "sin horarios confirmados hoy"),
+            )
+            .join(" / ")}
+        </p>
+        <p>
           Horarios de Guayaquil. Precios de referencia por persona, sujetos a
-          disponibilidad y al tipo de asiento. La compra se completa en
-          Multicines.
+          disponibilidad y al tipo de asiento. La compra se completa en la web
+          de cada cadena. Las referencias anteriores corresponden a la misma
+          función de hoy.
         </p>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           <a
@@ -433,7 +403,7 @@ export default async function Cine({
           </a>
           <a
             className="link-more"
-            href="https://www.supercines.com/"
+            href="https://www.supercines.com/busqueda-horarios"
             target="_blank"
             rel="noopener noreferrer"
           >

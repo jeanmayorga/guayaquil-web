@@ -3,8 +3,8 @@ import { PhotoCredits } from "../sobre-guayaquil/PhotoCredits";
 import Link from "next/link";
 import { Explorer } from "../descubrir/Explorer";
 import { CityNav } from "../descubrir/CityNav";
-import { cityData } from "@/lib/city/data";
-import { business, directory } from "@/lib/city/catalog";
+import { cityData, approvedDining } from "@/lib/city/data";
+import { directory } from "@/lib/city/catalog";
 import { localNow } from "../events/calendar";
 export const metadata = {
   title: "Restaurantes, cafés, bares y huecas en Guayaquil",
@@ -12,10 +12,10 @@ export const metadata = {
 };
 export const revalidate = 300;
 export default async function Dining() {
-  const { businesses, ads, top } = await cityData();
+  const { businesses, pins, ads, top } = await cityData();
   const ideas = [
     ...directory().filter((i) => i.kind),
-    ...businesses.map((b) => business(b.id, b.data)),
+    ...approvedDining({ businesses, pins }),
   ].map((i) => ({
     ...i,
     highlight: ads.find(
@@ -33,6 +33,14 @@ export default async function Dining() {
           src="/guia/ceviche.jpg"
           alt="Ceviche de camarón ecuatoriano"
         />
+      </div>
+      <div className="mb-5 flex flex-wrap gap-2">
+        <Link className="chip" href="/hoy?ver=promos">
+          Promociones de hoy →
+        </Link>
+        <Link className="chip" href="/hoy?ver=cerca&tipo=comer">
+          Abierto cerca de mí →
+        </Link>
       </div>
       <Explorer
         ideas={ideas}

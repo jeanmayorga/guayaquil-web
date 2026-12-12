@@ -18,6 +18,14 @@ export function track(
 export function Analytics() {
   useEffect(() => {
     function click(e: MouseEvent) {
+      const action = (e.target as Element)?.closest<HTMLElement>(
+        "[data-action]",
+      );
+      if (action?.dataset.action)
+        track(action.dataset.action, {
+          film: action.dataset.title ?? "",
+          cinema: action.dataset.cinema ?? "",
+        });
       const anchor = (e.target as Element)?.closest<HTMLAnchorElement>(
         "a.event-tile,a[data-plan]",
       );

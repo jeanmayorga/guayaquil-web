@@ -1,3 +1,5 @@
+import { coverage } from "@/lib/city/coverage";
+import { cinema } from "@/lib/city/data";
 import { writer } from "@/scripts/writer";
 import { show, theatres, keepDailyPrices } from "@/lib/city/cinema";
 import { localNow } from "@/app/events/calendar";
@@ -50,9 +52,16 @@ async function update(input: unknown) {
   });
   if (error) return new Response(null, { status: 503 });
   revalidateTag("cine", { expire: 0 });
+  const health = coverage(await cinema(day), localNow());
+  if (!health.ok)
+    console.warn(
+      "Cobertura incompleta de cines",
+      health.sources.filter((s) => ["missing", "partial"].includes(s.state)),
+    );
   const cinemas = new Set(parsed.data.map((s) => s.cinema)).size;
   const prices = parsed.data.filter((s) => s.priceCents).length;
   return Response.json({
+    health,
     count: parsed.data.length,
     cinemas,
     prices,

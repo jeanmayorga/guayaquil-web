@@ -14,7 +14,11 @@ import {
   posterUrl,
   ticketStores,
 } from "../src/lib/city/cinema-links";
-import { generalPrice, fillPrices } from "../src/scripts/cinema-prices";
+import {
+  generalPrice,
+  specialPrice,
+  fillPrices,
+} from "../src/scripts/cinema-prices";
 
 const group = "a".repeat(32);
 const tariff = { cinemaId: "2500", sessionId: "3", group, areas: ["01"] };
@@ -225,4 +229,20 @@ test("solo recupera el precio anterior de una función idéntica sin reponer hor
     undefined,
     undefined,
   ]);
+});
+
+test("separa el precio especial 4D de la tarifa general y de los convenios", () => {
+  const special = {
+    ...ticket,
+    name: "4D PRECIO ESPECIAL",
+    prices: { NORMAL: { symbol: "$", netPrice: 9.9 } },
+  };
+  expect(generalPrice(menu(special), tariff)).toBeUndefined();
+  expect(specialPrice(menu(special), tariff)).toBe(990);
+  expect(
+    specialPrice(
+      menu({ ...special, additionalInfo: { alliance_code: "BANCO" } }),
+      tariff,
+    ),
+  ).toBeUndefined();
 });

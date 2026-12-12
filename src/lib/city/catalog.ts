@@ -1,3 +1,4 @@
+import { diningIdeas, pins } from "./dining";
 import { places } from "@/app/sobre-guayaquil/places";
 import { slugify } from "@/lib/utils";
 import { eventDate } from "@/app/events/calendar";
@@ -49,6 +50,9 @@ export type Idea = {
   cuisine?: string;
   promo?: string;
   until?: string;
+  since?: string;
+  days?: number[];
+  promoSource?: string;
   source?: string;
   organizer?: string;
   artist?: string;
@@ -339,6 +343,7 @@ export function directory(): Idea[] {
       ],
     })),
     ...extra.map(([name, zone, address, info, tags, price, href, hours]) => ({
+      point: pins[name],
       id: "visita-" + slugify(name),
       name,
       zone,
@@ -349,6 +354,7 @@ export function directory(): Idea[] {
       href,
       hours,
     })),
+    ...diningIdeas(),
     ...dining.map(
       ([
         name,
@@ -378,6 +384,7 @@ export function directory(): Idea[] {
           promo: "",
           until: "",
         }),
+        point: pins[name],
         source: source || menu,
       }),
     ),

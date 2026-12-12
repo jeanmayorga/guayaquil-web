@@ -3,6 +3,7 @@ import {
   Map,
   Clapperboard,
   Compass,
+  LocateFixed,
   Utensils,
   Heart,
   Users,
@@ -69,6 +70,7 @@ export function CityNav({ current }: { current: string }) {
       {(
         [
           ["descubrir", "Explorar", Compass],
+          ["hoy", "Hoy", LocateFixed],
           ["comer", "Dónde comer", Utensils],
           ["cine", "Cine", Clapperboard],
           ["armar-plan", "Arma tu plan", Map],
@@ -79,7 +81,7 @@ export function CityNav({ current }: { current: string }) {
           key={path}
           href={"/" + path}
           className={
-            "chip max-sm:!rounded-xl max-sm:!px-2 max-sm:!text-xs max-sm:!gap-1 max-sm:flex-1 max-sm:flex-col max-sm:!py-2 max-sm:whitespace-nowrap " +
+            "chip max-sm:!rounded-xl max-sm:!px-1 max-sm:justify-center max-sm:!text-xs max-sm:!gap-1 max-sm:flex-1 max-sm:flex-col max-sm:!py-2 max-sm:whitespace-nowrap " +
             (path === current ? "selected" : "")
           }
           aria-current={path === current ? "page" : undefined}

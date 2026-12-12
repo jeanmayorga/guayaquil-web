@@ -3,7 +3,7 @@ begin;
 insert into auth.users(id,email,email_confirmed_at) values
  ('30000000-0000-4000-8000-000000000001','local1@example.invalid',now()),
  ('30000000-0000-4000-8000-000000000002','local2@example.invalid',now());
-insert into agenda_private.editors values('30000000-0000-4000-8000-000000000002');
+insert into agenda_private.team_invites values('30000000-0000-4000-8000-000000000002','local2@example.invalid',true,true);
 insert into agenda_private.writer(singleton,digest) values(true,sha256(convert_to('prueba','UTF8')))
  on conflict(singleton) do update set digest=excluded.digest;
 insert into public.events(slug,name,start_at,end_at) values('test-ciudad','Ejemplo','2099-01-01','2099-01-01');
@@ -49,9 +49,16 @@ begin
  exception when insufficient_privilege then null;end;
  assert public.city_member('{"action":"desk"}')->'rows' @> '[{"kind":"report"}]';
  assert public.city_member('{"action":"desk"}')->'contributors' @> '[{"email":"local1@example.invalid","pending":1}]';
+ perform public.city_member(jsonb_build_object('action','approve','id',(select entry->>'id' from jsonb_array_elements(public.city_member('{"action":"desk"}')->'rows') entry where entry->>'kind'='report'),'reason','Reporte verificado'));
+ assert not (public.city_member('{"action":"desk"}')->'rows' @> '[{"kind":"report"}]');
  perform public.city_member('{"action":"football"}');
  perform public.city_member('{"action":"pin","target":"teatro","reason":"Ubicación probada","details":{"point":[-2.1,-79.9],"sector":"Centro"}}');
  assert public.city_member('{"action":"desk"}')->'pins'->'teatro'->>'sector'='Centro';
+ perform public.city_member(item||'{"action":"reject","reason":"Falta el horario"}');
+ perform set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',true);
+ assert public.city_member('{"action":"mine"}')->'rows' @> '[{"reason":"Falta el horario"}]';
+ item:=public.city_member(jsonb_build_object('action','business','target',target1,'details','{"name":"Café prueba","hours":["12:00-18:00"]}'::jsonb));
+ perform set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000002',true);
  perform public.city_member(item||'{"action":"approve","reason":"Revisado"}');
  begin
   perform public.city_member(item||'{"action":"approve","reason":"Revisado"}');
@@ -67,5 +74,13 @@ begin
  perform public.city_member('{"action":"restore","reason":"Verificado","target":"test-ciudad"}');
  perform set_config('request.headers','{}',true);
  assert exists(select from public.events where slug='test-ciudad');
+ perform set_config('request.headers','{"x-agenda-token":"prueba"}',true);
+ perform set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',true);
+ perform public.city_member(item||'{"action":"withdraw"}');
+ set local role anon;
+ assert public.city_public('{"action":"directory"}')->'businesses'='[]';
+ reset role;
+ assert not exists(select from agenda_private.team_invites);
+ assert (select count(*) from agenda_private.ticket_team)=1;
 end $$;
 rollback;

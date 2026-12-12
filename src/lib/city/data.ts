@@ -1,3 +1,5 @@
+import { combineShows, fetchSuper } from "./supercines";
+import { superVenues } from "./locations";
 import { itemKey } from "./social";
 import { unstable_cache } from "next/cache";
 import { writer } from "@/scripts/writer";
@@ -31,6 +33,15 @@ type Directory = {
   ads: Ad[];
   top: Record<string, number>;
 };
+export function approvedDining({
+  businesses,
+  pins,
+}: Pick<Directory, "businesses" | "pins">) {
+  return businesses.map((b) => ({
+    ...business(b.id, b.data),
+    point: pins[b.id]?.point,
+  }));
+}
 export const cityData = unstable_cache(
   async (): Promise<Directory> => {
     const { data, error } = await writer.rpc("city_public", {
@@ -45,7 +56,7 @@ export const cityData = unstable_cache(
   ["city-directory-v2"],
   { revalidate: 300, tags: ["ciudad"] },
 );
-export const cinema = unstable_cache(
+const multicines = unstable_cache(
   async (): Promise<Showing[]> => {
     const { data, error } = await writer.rpc("city_public", {
       input: { action: "movies" },
@@ -57,9 +68,25 @@ export const cinema = unstable_cache(
       ...snapshot.filter((s) => !updated.has(s.cinema + s.time.slice(0, 10))),
     ].sort((a, b) => a.time.localeCompare(b.time));
   },
-  ["city-cinema-v2"],
+  ["city-cinema-v3"],
   { revalidate: 900, tags: ["cine"] },
 );
+const byVenue = unstable_cache(fetchSuper, ["supercines-v1"], {
+  revalidate: 900,
+  tags: ["cine"],
+});
+export async function cinema(day = localNow().slice(0, 10)) {
+  const [base, ...supercines] = await Promise.all([
+    multicines(),
+    ...Object.keys(superVenues).map((id) =>
+      byVenue(Number(id), day).catch(() => {
+        console.warn("Sin cartelera de Supercines", id);
+        return [] as Showing[];
+      }),
+    ),
+  ]);
+  return combineShows(base, supercines.flat(), day);
+}
 export async function catalog(now = localNow()) {
   const [events, city, shows] = await Promise.all([
     upcomingCards(now),
@@ -67,10 +94,7 @@ export async function catalog(now = localNow()) {
     cinema(),
   ]);
   const entries = eventIdeas(applyPins(events, city.pins), now);
-  const attractions = [
-    ...directory(),
-    ...city.businesses.map((b) => business(b.id, b.data)),
-  ];
+  const attractions = [...directory(), ...approvedDining(city)];
   const ideas = [...entries, ...attractions, ...movieIdeas(shows, now)];
   for (const i of ideas) {
     const key = itemKey(i);
@@ -86,5 +110,5 @@ export async function catalog(now = localNow()) {
         ?.map((x) => x.name)
         .join(" · ");
   }
-  return { ideas, ads: city.ads, top: city.top, now };
+  return { ideas, ads: city.ads, top: city.top, now, shows };
 }

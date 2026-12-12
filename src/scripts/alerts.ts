@@ -23,19 +23,24 @@ export function validEndpoint(value: string) {
   }
 }
 
-export async function deliver() {
+export async function deliver({
+  database = writer,
+  eventsForAlerts = alertEvents,
+  send = sendNotification,
+  clock = localNow,
+} = {}) {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
     privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!publicKey || !privateKey) throw Error("Falta configuración de avisos");
-  const events = await alertEvents();
+  const events = await eventsForAlerts();
   if (!events.length) return;
-  const now = localNow();
+  const now = clock();
   const latest = snapshot(events);
   let cursor = "",
     sent = 0,
     failed = 0;
   for (;;) {
-    const { data, error } = await writer
+    const { data, error } = await database
       .from("agenda_push")
       .select("*")
       .gt("owner_hash", cursor)
@@ -51,7 +56,7 @@ export async function deliver() {
           ? weekendDigest(events, now, sub.last_week)
           : null;
         if (digest) messages.unshift(digest);
-        const table = writer.from("agenda_push");
+        const table = database.from("agenda_push");
         if (messages.length) {
           const payload =
             messages.length === 1
@@ -67,7 +72,7 @@ export async function deliver() {
                 };
           try {
             if (!validEndpoint(sub.endpoint)) throw Error("Destino no válido");
-            await sendNotification(
+            await send(
               { endpoint: sub.endpoint, keys: sub.keys },
               JSON.stringify(payload),
               {

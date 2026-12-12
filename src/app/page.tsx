@@ -1,6 +1,12 @@
 import { Moods } from "./descubrir/CityNav";
 import { cityData } from "@/lib/city/data";
-import { Clapperboard, Utensils, Compass } from "lucide-react";
+import {
+  Clapperboard,
+  Utensils,
+  Compass,
+  LocateFixed,
+  BadgePercent,
+} from "lucide-react";
 import { TicketBanner } from "./tickets/TicketBanner";
 import Image from "next/image";
 import {
@@ -36,6 +42,9 @@ export const revalidate = 300;
 export const metadata = { alternates: { canonical: "/" } };
 const icons = [Music2, Drama, Palette, Moon, Dumbbell, Users, Paintbrush, Mic2];
 const shortcuts = [
+  { url: "/hoy", icon: Sparkles, label: "¿Qué hacemos hoy?" },
+  { url: "/hoy?ver=cerca", icon: LocateFixed, label: "Cerca de mí" },
+  { url: "/hoy?ver=promos", icon: BadgePercent, label: "Promos de hoy" },
   { url: "/descubrir", icon: Compass, label: "Descubrir" },
   { url: "/cine", icon: Clapperboard, label: "Cine" },
   { url: "/comer", icon: Utensils, label: "Dónde comer" },

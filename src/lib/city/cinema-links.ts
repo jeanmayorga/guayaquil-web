@@ -15,11 +15,33 @@ export function cinemaName(name: string) {
     .replace("Mall Del Rio Gye", "Mall del Río")
     .replace("Mall Del ", "Mall del ");
 }
+export type SuperTicket = {
+  id: number;
+  movieId: string;
+  sessionId: number;
+  category: "standard" | "vip";
+  key: string;
+};
+export const chain = (cinema: string) =>
+  cinema.startsWith("Supercines ") ? "Supercines" : "Multicines";
+export const fullCinema = (name: string) =>
+  chain(name) === "Supercines" ? name : "Multicines " + cinemaName(name);
 export function bookingUrl(film: {
   title: string;
   cinema: string;
   filmId?: string;
+  time?: string;
+  super?: SuperTicket;
 }) {
+  if (film.super && film.time) {
+    const { id, movieId, sessionId, category, key } = film.super;
+    return (
+      "https://www.supercines.com/comprar-entradas/" +
+      [film.time.slice(0, 10), id, movieId, sessionId, category, key]
+        .map((v) => encodeURIComponent(v))
+        .join("/")
+    );
+  }
   const url = new URL("https://www.multicines.com.ec/");
   url.searchParams.set("cityId", "12");
   if (Object.hasOwn(ticketStores, film.cinema))
