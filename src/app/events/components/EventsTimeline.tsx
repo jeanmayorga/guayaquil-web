@@ -226,7 +226,7 @@ export function EventsTimeline({
               <div
                 aria-label="Vista de agenda"
                 role="group"
-                className="flex flex-wrap gap-1 rounded-3xl bg-secondary p-1"
+                className="flex flex-wrap gap-1.5"
               >
                 {(
                   [
@@ -237,7 +237,7 @@ export function EventsTimeline({
                 ).map(([key, label, Icon]) => (
                   <button
                     key={key}
-                    className="chip !border-transparent !px-3 max-sm:!px-2 max-sm:!text-xs"
+                    className="chip !px-3 max-sm:!px-2 max-sm:!text-xs"
                     aria-pressed={vista === key}
                     onClick={() => update({ vista: key })}
                   >
