@@ -1,4 +1,4 @@
-import type { Browser } from "playwright";
+import type { Browser } from "playwright-core";
 import { bookingUrl, ticketStores } from "../lib/city/cinema-links";
 import type { Candidate, Tariff } from "../lib/city/cinema";
 import { z } from "zod";
@@ -100,6 +100,7 @@ export async function fillPrices(
   shows: Candidate[],
   now: string,
   load: (s: Candidate) => Promise<unknown>,
+  deadline = Date.now() + 240000,
 ) {
   const groups = new Map<string, Candidate[]>();
   for (const s of shows) {
@@ -111,7 +112,7 @@ export async function fillPrices(
   }
   const queue = [...groups.values()];
   // Conservar tiempo para publicar las funciones si el proveedor está lento.
-  const deadline = Date.now() + 240000;
+
   async function worker() {
     while (Date.now() < deadline) {
       const batch = queue.shift();

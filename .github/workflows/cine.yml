@@ -1,8 +1,6 @@
 name: Cartelera de Guayaquil
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '20 11,18 * * *'
 permissions:
   contents: read
 concurrency:

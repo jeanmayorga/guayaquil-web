@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  serverExternalPackages: ["playwright-core", "@sparticuz/chromium"],
+  outputFileTracingIncludes: {
+    "/api/cine": ["./node_modules/@sparticuz/chromium/bin/**"],
+  },
   // Fija la raíz del proyecto (evita el warning de "inferred workspace root").
   turbopack: {
     root: import.meta.dirname,
