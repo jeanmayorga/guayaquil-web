@@ -57,7 +57,7 @@ export const cinema = unstable_cache(
       ...snapshot.filter((s) => !updated.has(s.cinema + s.time.slice(0, 10))),
     ].sort((a, b) => a.time.localeCompare(b.time));
   },
-  ["city-cinema-v1"],
+  ["city-cinema-v2"],
   { revalidate: 900, tags: ["cine"] },
 );
 export async function catalog(now = localNow()) {

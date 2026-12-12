@@ -496,7 +496,7 @@ export function Planner({
                     <b>{i.name}</b>
                     <span className="block text-sm">
                       {i.start && sessionLabel(i.start) + " · "}
-                      {i.zone} · {label(i)}
+                      {i.tags.includes("cine") ? i.info : i.zone} · {label(i)}
                     </span>
                   </span>
                   <Plus size={18} />

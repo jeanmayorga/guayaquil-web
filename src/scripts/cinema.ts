@@ -1,13 +1,14 @@
 import { writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { localNow } from "../app/events/calendar";
-import { theatres, type Showing, readShows } from "../lib/city/cinema";
+import { theatres, type Candidate, readShows } from "../lib/city/cinema";
+import { readTariff, fillPrices } from "./cinema-prices";
 
 const browser = await chromium.launch({
   channel: process.env.CINEMA_BROWSER || "chrome",
 });
 const day = localNow().slice(0, 10);
-const result: Showing[] = [];
+const candidates: Candidate[] = [];
 try {
   for (const [name, id] of Object.entries(theatres)) {
     const page = await browser.newPage({ timezoneId: "America/Guayaquil" });
@@ -38,7 +39,7 @@ try {
       ]);
       const movies = readShows(await response.json(), name, day);
       if (!movies.length) throw Error("No hay funciones para hoy");
-      result.push(...movies);
+      candidates.push(...movies);
       console.log(name, movies.length);
     } catch (e) {
       console.warn(name, String(e).slice(0, 580));
@@ -46,9 +47,15 @@ try {
       await page.close();
     }
   }
+  await fillPrices(candidates, localNow(), (s) => readTariff(browser, s));
 } finally {
   await browser.close();
 }
+const result = candidates.map(({ tariff: _, ...show }) => show);
+console.log(
+  result.filter((s) => s.priceCents).length,
+  "funciones con precio de referencia",
+);
 if (!result.length)
   throw Error("No hay datos nuevos. Se conserva la cartelera anterior.");
 const json = JSON.stringify(result);

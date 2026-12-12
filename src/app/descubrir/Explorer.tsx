@@ -27,6 +27,7 @@ import {
   maps,
   isOpen,
 } from "@/lib/city/catalog";
+import { cinemaName } from "@/lib/city/cinema-links";
 import type { Ad } from "@/lib/city/input";
 import { SavePlan, useSaved } from "../events/components/SavePlan";
 import { useAgendaClock } from "../events/components/useAgendaClock";
@@ -113,7 +114,9 @@ function Card({
               unoptimized
               onError={() => setFailed(src)}
               alt=""
-              className="object-cover"
+              className={
+                cinemas ? "bg-[#0b3441] object-contain" : "object-cover"
+              }
               referrerPolicy="no-referrer"
               src={src}
             />
@@ -130,6 +133,14 @@ function Card({
               className="absolute bottom-5 left-5 text-[#0e3740]"
             />
           </>
+        )}
+        {cinemas && (
+          <Link
+            prefetch={false}
+            href={href}
+            className="absolute inset-0"
+            aria-label={"Abrir ficha de " + i.name}
+          />
         )}
         <SavePlan compact slug={itemKey(i)} name={i.name} />
         <div className="absolute left-3 top-3 rounded-xl bg-[#102f39] px-3 py-1.5 text-sm font-bold text-white">
@@ -154,12 +165,15 @@ function Card({
           </Link>
         </h2>
         <p className="text-sm text-muted-foreground">
-          {cinemas ? [...cinemas].join(" · ") : i.info}
+          {cinemas ? [...cinemas].map(cinemaName).join(" · ") : i.info}
         </p>
         <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
           <span>
             {cinemas && i.start
-              ? "Próxima función · " + i.start.slice(11, 16) + " · " + i.zone
+              ? "Próxima función · " +
+                i.start.slice(11, 16) +
+                " · " +
+                cinemaName(i.zone)
               : label(i)}
           </span>
           {i.kind && <span>· {i.zone}</span>}
