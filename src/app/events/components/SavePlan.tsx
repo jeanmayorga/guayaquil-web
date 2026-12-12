@@ -35,10 +35,12 @@ export function SavePlan({
   slug,
   name,
   compact = false,
+  team = false,
 }: {
   slug: string;
   name: string;
   compact?: boolean;
+  team?: boolean;
 }) {
   const saved = useSaved().includes(slug);
   const [error, setError] = useState("");
@@ -61,7 +63,13 @@ export function SavePlan({
     <>
       <button
         aria-label={
-          (saved ? "Quitar de Mis planes: " : "Guardar en Mis planes: ") + name
+          (team
+            ? saved
+              ? "Dejar de seguir a "
+              : "Seguir a "
+            : saved
+              ? "Quitar de Mis planes: "
+              : "Guardar en Mis planes: ") + name
         }
         aria-pressed={saved}
         onClick={toggle}
@@ -77,7 +85,14 @@ export function SavePlan({
           className={saved && compact ? "text-[#b42a42]" : ""}
           aria-hidden
         />
-        {!compact && (saved ? "Guardado" : "Guardar")}
+        {!compact &&
+          (team
+            ? saved
+              ? "Siguiendo"
+              : "Seguir"
+            : saved
+              ? "Guardado"
+              : "Guardar")}
       </button>
       {error && (
         <p role="alert" className="text-sm">

@@ -1,3 +1,4 @@
+import { isMatch } from "../futbol/clubs";
 import { unstable_cache } from "next/cache";
 import { readUpcomingCards } from "./actions";
 import { localNow, visibleUntil } from "./calendar";
@@ -12,5 +13,7 @@ const cachedCards = unstable_cache(() => readUpcomingCards(), [listingTag], {
 });
 
 export async function upcomingCards(now = localNow()) {
-  return (await cachedCards()).filter((row) => visibleUntil(row) >= now);
+  return (await cachedCards()).filter((row) =>
+    isMatch(row.slug) ? row.start_at > now : visibleUntil(row) >= now,
+  );
 }

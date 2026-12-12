@@ -16,6 +16,8 @@ export async function GET(request: Request) {
     revalidateTag(listingTag, { expire: 0 });
     revalidatePath("/");
     revalidatePath("/mis-planes");
+    revalidatePath("/futbol");
+    revalidatePath("/futbol/[estadio]", "page");
     revalidatePath("/events", "layout");
     revalidatePath("/planes/[slug]", "page");
     revalidatePath("/sitemap.xml");

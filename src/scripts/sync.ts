@@ -2,11 +2,13 @@ import { localNow } from "../app/events/calendar";
 import meet2go from "./scrap-meet2go-events";
 import ticketshow from "./scrap-ticketshow-events";
 import { preparePartner, type Partner, syncPartner } from "./partners";
+import { syncFootball } from "./football";
 import { writer } from "./writer";
 
 const tasks = {
   m2g: meet2go,
   ts: ticketshow,
+  ligapro: syncFootball,
   exito: () => syncPartner("exito"),
   smart: () => syncPartner("smart"),
   bp: () => syncPartner("bp"),
@@ -16,12 +18,14 @@ export type Provider = keyof typeof tasks;
 export const providers = Object.keys(tasks) as Provider[];
 
 async function items(provider: Provider) {
-  const { data, error } = await writer
+  const query = writer
     .from("events")
     .select("slug,tickets,sale_status")
     .like("slug", provider + "-%")
-    .neq("sale_status", "inactive")
-    .gte("visible_until", localNow());
+    .neq("sale_status", "inactive");
+  const { data, error } = await (provider === "ligapro"
+    ? query.gt("start_at", localNow())
+    : query.gte("visible_until", localNow()));
   if (error) throw error;
   return data;
 }
@@ -108,10 +112,10 @@ async function sync(
 }
 
 export async function synchronize() {
-  // La segunda ronda comprueba duplicados frente a las dos fuentes principales.
-  const results = await Promise.all([sync("m2g"), sync("ts")]);
+  // La segunda ronda contrasta duplicados con la cartelera ya importada.
+  const results = await Promise.all([sync("m2g"), sync("ts"), sync("ligapro")]);
   // Descargas concurrentes, escrituras en orden para detectar duplicados entre fuentes.
-  const keys = providers.slice(2) as Partner[];
+  const keys: Partner[] = ["exito", "smart", "bp", "omt"];
   const start = Date.now();
   const batches = await Promise.allSettled(keys.map(preparePartner));
   for (const [i, key] of keys.entries())

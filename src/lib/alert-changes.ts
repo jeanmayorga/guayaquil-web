@@ -1,5 +1,6 @@
+import { followsMatch, isMatch } from "../app/futbol/clubs";
 import { classify, heading } from "../app/events/discover";
-import { sessions } from "../app/events/sessions";
+import { sessionLabel, sessions } from "../app/events/sessions";
 import type { AlertEvent } from "../app/events/types";
 
 export function snapshot(events: AlertEvent[]) {
@@ -31,10 +32,16 @@ export function changes(
     const slug = event.slug,
       now = after[slug],
       old = before[slug];
-    const favorite = saved.includes(slug);
+    const following = followsMatch(event, saved);
+    const favorite = following || saved.includes(slug);
     const concert = classify(event.name, event.slug).includes("musica");
     let title = "";
-    if (
+    if (following && !old && now.status !== "postponed") {
+      title =
+        now.status === "available"
+          ? "Nuevo partido con venta anunciada"
+          : "Nuevo partido en Guayaquil";
+    } else if (
       favorite &&
       old &&
       now.status === "postponed" &&
@@ -48,7 +55,9 @@ export function changes(
         now.times !== old.times ||
         (old.status === "postponed" && now.status !== old.status))
     )
-      title = "Cambio de fecha o función";
+      title = isMatch(slug)
+        ? "Cambio de horario del partido"
+        : "Cambio de fecha o función";
     else if (
       favorite &&
       old &&
@@ -76,7 +85,15 @@ export function changes(
     else if (news && concert && !old && now.status !== "postponed")
       title = "Nuevo concierto";
     if (title)
-      messages.push({ slug, title, body: heading(event.name).slice(0, 120) });
+      messages.push({
+        slug,
+        title,
+        body:
+          heading(event.name).slice(0, 120) +
+          (isMatch(slug) && now.status !== "postponed"
+            ? " · " + sessionLabel(event.start_at)
+            : ""),
+      });
   }
   return messages;
 }

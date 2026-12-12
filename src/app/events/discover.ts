@@ -1,5 +1,6 @@
 import { slugify } from "@/lib/utils";
 import type { EventCard } from "./types";
+import { isMatch, stadiumFor } from "../futbol/clubs";
 import { saleLabel } from "./sales";
 
 export const categories = {
@@ -38,6 +39,7 @@ const editorialCategories: Record<string, Category[]> = {
   "m2g-uncuentodenavidad13dic": ["teatro"],
 };
 export function classify(name: string, slug = "") {
+  if (isMatch(slug)) return ["deportes"] as Category[];
   if (Object.hasOwn(editorialCategories, slug))
     return editorialCategories[slug];
   const normalized = slugify(name).replaceAll("-", " ");
@@ -61,6 +63,8 @@ export function venue(e: EventCard) {
   const place =
     e.slug.startsWith("m2g-") && parts.length > 1 ? parts.at(-2)! : parts[0];
   const key = slugify(place || "");
+  const stadium = stadiumFor(place || "");
+  if (stadium) return stadium.stadium;
   if (/^teatro-centro-de-arte(-guayaquil)?$/.test(key))
     return "Teatro Centro de Arte";
   if (/^(auditorio-)?(cc-)?alhambra$/.test(key)) return "C. C. Alhambra";
@@ -97,7 +101,10 @@ export function priceLabel(e: EventCard, filter = "") {
   const status = saleLabel(e.sale_status);
   if (status) return status;
   const values = prices(e).filter((p) => inRange(p, filter));
-  if (!values.length) return "Precio por confirmar";
+  if (!values.length)
+    return isMatch(e.slug) && e.sale_status === "available"
+      ? "Venta anunciada"
+      : "Precio por confirmar";
   const min = Math.min(...values);
   if (!min) return values.every((v) => !v) ? "Gratis" : "Hay entradas gratis";
   const ticket = e.tickets?.find(
@@ -152,7 +159,18 @@ export function matches(e: EventCard, f: Filters) {
   if (
     q &&
     !compact(
-      [e.name, e.location_name, locationOf(e), venue(e)].join(" "),
+      [
+        e.name,
+        e.location_name,
+        locationOf(e),
+        venue(e),
+        isMatch(e.slug) ? "Fútbol LigaPro" : "",
+        isMatch(e.slug) &&
+        e.name.includes("Barcelona SC") &&
+        e.name.includes("Emelec")
+          ? "Clásico del Astillero"
+          : "",
+      ].join(" "),
     ).includes(q)
   )
     return false;
@@ -167,6 +185,7 @@ export function matches(e: EventCard, f: Filters) {
 }
 
 export const providers: Record<string, string> = {
+  ligapro: "LigaPro",
   municipio: "Municipio de Guayaquil",
   running: "Running Ecuador",
   ts: "TicketShow",

@@ -10,6 +10,7 @@ const columns = [
       ["/planes/fin-de-semana", "Fin de semana"],
       ["/planes/gratis", "Planes gratis"],
       ["/planes/conciertos", "Conciertos"],
+      ["/futbol", "Fútbol"],
     ],
   },
   {

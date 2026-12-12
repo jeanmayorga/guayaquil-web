@@ -1,3 +1,4 @@
+import { isMatch } from "../futbol/clubs";
 import { normalizeTicket } from "./sessions";
 import { safeCover, safeEvent } from "./sanitize";
 import { supabase } from "@/lib/supabase";
@@ -88,13 +89,17 @@ export async function readUpcomingCards(now = localNow()) {
 }
 // La comparación de avisos siempre lee la última sincronización, sin la caché de la web.
 export async function alertEvents() {
+  const now = localNow();
   const rows = await allPages<AlertEvent>(
     "slug,name,start_at,sale_status,tickets",
+    now,
   );
-  return rows.map((row) => ({
-    ...row,
-    tickets: row.tickets?.map(normalizeTicket) ?? null,
-  }));
+  return rows
+    .filter((row) => !isMatch(row.slug) || row.start_at > now)
+    .map((row) => ({
+      ...row,
+      tickets: row.tickets?.map(normalizeTicket) ?? null,
+    }));
 }
 
 export function cardData(event: CardRow): EventCard {

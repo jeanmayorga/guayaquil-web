@@ -11,6 +11,7 @@ import { ModeToggle } from "./mode-toggle";
 const nav = [
   ["/", "Inicio"],
   ["/events", "Eventos"],
+  ["/futbol", "Fútbol"],
   ["/mis-planes", "Mis planes"],
   ["/sobre-guayaquil", "Guía de la ciudad"],
 ];

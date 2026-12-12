@@ -15,6 +15,7 @@ import {
   Palette,
   CalendarRange,
   Sparkles,
+  Trophy,
 } from "lucide-react";
 import Link from "next/link";
 import { IntentLink } from "@/components/IntentLink";
@@ -35,6 +36,7 @@ const shortcuts = [
   { url: "/planes/fin-de-semana", icon: CalendarRange, label: "Fin de semana" },
   { url: "/planes/gratis", icon: Ticket, label: "Gratis" },
   { url: "/planes/conciertos", icon: Music2, label: "Conciertos" },
+  { url: "/futbol", icon: Trophy, label: "Fútbol" },
   { url: "#nuevos", icon: Sparkles, label: "Recién añadidos" },
 ];
 const picks = [

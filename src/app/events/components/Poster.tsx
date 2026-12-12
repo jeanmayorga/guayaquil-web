@@ -23,7 +23,11 @@ export function Poster({
           : "(max-width:520px) 92vw,(max-width:800px) 46vw,(max-width:1023px) 31vw,295px"
       }
       preload={detail}
-      className={detail ? "object-contain" : "object-cover"}
+      className={
+        detail && !src.startsWith("/estadios/")
+          ? "object-contain"
+          : "object-cover"
+      }
       onError={() => setFailed(true)}
     />
   );

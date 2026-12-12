@@ -68,8 +68,8 @@ export default function PoliticaDePrivacidadPage() {
           <p>
             Los favoritos se guardan en este navegador. Si activas los avisos
             enviamos al servidor la suscripción de tu navegador, las claves de
-            entrega y las referencias de los eventos guardados para comparar
-            cambios. Puedes desactivar los avisos en{" "}
+            entrega y las referencias de los eventos guardados y equipos que
+            sigues para comparar cambios. Puedes desactivar los avisos en{" "}
             <Link href="/mis-planes">Mis planes</Link>. Al hacerlo eliminamos la
             suscripción del servidor. El servicio de notificaciones de tu
             navegador interviene en la entrega.

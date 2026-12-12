@@ -23,14 +23,19 @@ export function Analytics() {
       );
       if (anchor) {
         const slug = new URL(anchor.href).pathname.split("/").pop();
-        if (["/events", "/mis-planes"].includes(location.pathname)) {
+        if (
+          ["/events", "/mis-planes"].includes(location.pathname) ||
+          location.pathname.startsWith("/futbol")
+        ) {
           try {
             sessionStorage.setItem(
               "return:" + slug,
               location.pathname + location.search + location.hash,
             );
           } catch {}
-          track(location.pathname === "/events" ? "agenda_open" : "saved_open");
+          track(
+            location.pathname === "/mis-planes" ? "saved_open" : "agenda_open",
+          );
         }
       }
       const link = (e.target as Element)?.closest<HTMLAnchorElement>(
