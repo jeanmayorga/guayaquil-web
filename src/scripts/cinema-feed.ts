@@ -76,10 +76,17 @@ export async function cinemaFeed() {
     await Promise.all([worker(), worker()]);
     if (!candidates.length)
       throw Error("No hay datos nuevos. Se conserva la cartelera anterior.");
+    // Se reutilizan los recursos estáticos durante las consultas de tarifas.
+    // Cada pestaña tiene su propio contexto de navegación anónimo.
+    const pages = await Promise.all(
+      [0, 1].map(() =>
+        browser.newPage({ locale: "es-EC", timezoneId: "America/Guayaquil" }),
+      ),
+    );
     await fillPrices(
       candidates,
       localNow(),
-      (s) => readTariff(browser, s),
+      (s, index) => readTariff(pages[index], s),
       deadline,
     );
     return candidates.map(({ tariff: _, ...show }) => show);

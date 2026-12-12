@@ -1,6 +1,7 @@
 import { test, expect } from "bun:test";
 import {
   cartelera,
+  keepDailyPrices,
   readShows,
   show,
   showKey,
@@ -201,4 +202,27 @@ test("la búsqueda admite palabras separadas y conserva el cine y el horario al 
     desde: "15:00",
   });
   expect([...matches.get(title).values()].flat()).toEqual([rows[2]]);
+});
+
+test("solo recupera el precio anterior de una función idéntica sin reponer horas retiradas", () => {
+  const fresh = [
+    candidate,
+    { ...candidate, priceCents: 420 },
+    { ...candidate, cinema: "San Marino" },
+    { ...candidate, room: "SALA VIP" },
+    { ...candidate, time: "2026-12-13T10:50:00" },
+    { ...candidate, format: "2D SUB" },
+  ];
+  const previous = [
+    { ...candidate, priceCents: 375 },
+    { ...candidate, time: "2026-12-12T22:15:00", priceCents: 790 },
+  ];
+  expect(keepDailyPrices(fresh, previous).map((s) => s.priceCents)).toEqual([
+    375,
+    420,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ]);
 });

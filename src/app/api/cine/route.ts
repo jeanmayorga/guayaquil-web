@@ -1,9 +1,8 @@
 import { writer } from "@/scripts/writer";
-import { show } from "@/lib/city/cinema";
+import { show, theatres, keepDailyPrices } from "@/lib/city/cinema";
 import { localNow } from "@/app/events/calendar";
 import { revalidateTag } from "next/cache";
 import { cinemaFeed } from "@/scripts/cinema-feed";
-import { theatres } from "@/lib/city/cinema";
 
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
@@ -39,8 +38,15 @@ async function update(input: unknown) {
   const day = localNow().slice(0, 10);
   if (!parsed.success || parsed.data.some((s) => s.time.slice(0, 10) !== day))
     return new Response(null, { status: 422 });
+  const previous = await writer.rpc("city_public", {
+    input: { action: "movies" },
+  });
+  const shows = keepDailyPrices(
+    parsed.data,
+    previous.error ? [] : previous.data.flat(),
+  );
   const { error } = await writer.rpc("city_public", {
-    input: { action: "cinema", shows: parsed.data },
+    input: { action: "cinema", shows },
   });
   if (error) return new Response(null, { status: 503 });
   revalidateTag("cine", { expire: 0 });
@@ -50,6 +56,7 @@ async function update(input: unknown) {
     count: parsed.data.length,
     cinemas,
     prices,
+    references: shows.filter((s) => s.priceCents).length,
     complete: cinemas === Object.keys(theatres).length,
   });
 }

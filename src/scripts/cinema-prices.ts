@@ -1,30 +1,24 @@
-import type { Browser } from "playwright-core";
+import type { Page } from "playwright-core";
 import { bookingUrl, ticketStores } from "../lib/city/cinema-links";
 import type { Candidate, Tariff } from "../lib/city/cinema";
 import { z } from "zod";
 // Solo se lee el tarifario público que se muestra antes de seleccionar cantidades o asientos.
-export async function readTariff(browser: Browser, show: Candidate) {
+export async function readTariff(page: Page, show: Candidate) {
   const t = show.tariff;
   if (!t || !show.filmId) return;
-  const page = await browser.newPage({
-    locale: "es-EC",
-    timezoneId: "America/Guayaquil",
-  });
+  page.setDefaultTimeout(18000);
+  let stage = "película";
   try {
-    page.setDefaultTimeout(9700);
-    await page.route("**/*", (route) =>
-      ["image", "media", "font"].includes(route.request().resourceType())
-        ? route.abort()
-        : route.continue(),
-    );
     await page.goto(bookingUrl(show), {
       waitUntil: "domcontentloaded",
       timeout: 12000,
     });
+    stage = "horario";
     const time = show.time.slice(11, 16);
     const slot = page.getByRole("button", { name: time, exact: true });
     await slot.first().waitFor({ state: "visible" });
     if ((await slot.count()) !== 1) return;
+    stage = "boletería";
     const [response] = await Promise.all([
       page.waitForResponse((r) => {
         const url = new URL(r.url());
@@ -41,8 +35,14 @@ export async function readTariff(browser: Browser, show: Candidate) {
       slot.click(),
     ]);
     return (await response.json()) as unknown;
-  } finally {
-    await page.close();
+  } catch (e) {
+    console.warn(
+      "Tarifa no disponible",
+      show.cinema,
+      show.time,
+      stage,
+      e instanceof Error ? e.name : "error",
+    );
   }
 }
 
@@ -99,7 +99,7 @@ export function generalPrice(data: unknown, tariff: Tariff) {
 export async function fillPrices(
   shows: Candidate[],
   now: string,
-  load: (s: Candidate) => Promise<unknown>,
+  load: (s: Candidate, workerIndex: number) => Promise<unknown>,
   deadline = Date.now() + 240000,
 ) {
   const groups = new Map<string, Candidate[]>();
@@ -110,21 +110,21 @@ export async function fillPrices(
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(s);
   }
-  const queue = [...groups.values()];
+  const queue = [...groups.values()].sort((a, b) => b.length - a.length);
   // Conservar tiempo para publicar las funciones si el proveedor está lento.
 
-  async function worker() {
+  async function worker(index: number) {
     while (Date.now() < deadline) {
       const batch = queue.shift();
       if (!batch) break;
       const sample = batch[0];
       try {
-        const price = generalPrice(await load(sample), sample.tariff!);
+        const price = generalPrice(await load(sample, index), sample.tariff!);
         if (price) for (const s of batch) s.priceCents = price;
       } catch {
         console.warn("Tarifa no disponible", sample.cinema, sample.time);
       }
     }
   }
-  await Promise.all([worker(), worker()]);
+  await Promise.all([worker(0), worker(1)]);
 }

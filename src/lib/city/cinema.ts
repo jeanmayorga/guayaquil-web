@@ -215,3 +215,17 @@ export function cartelera(
   }
   return movies;
 }
+
+// Si la boletería no responde, solo se conserva la referencia de la misma
+// función del mismo día. Una función retirada nunca vuelve al listado.
+export function keepDailyPrices(fresh: Showing[], previous: Showing[]) {
+  const key = (s: Showing) =>
+    JSON.stringify([s.time, s.cinema, s.title, s.filmId, s.format, s.room]);
+  const prices = new Map(
+    previous.filter((s) => s.priceCents).map((s) => [key(s), s.priceCents]),
+  );
+  return fresh.map((s) => {
+    const known = prices.get(key(s));
+    return !s.priceCents && known ? { ...s, priceCents: known } : s;
+  });
+}
