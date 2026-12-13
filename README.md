@@ -98,6 +98,8 @@ La dirección canónica es `https://www.guayaquil.app/sitemap.xml`. Se regenera 
 
 El campo de información recoge el crédito público del organizador y cada localidad puede incluir su propia fecha de venta (`validFrom`). La importación conserva la hora de Ecuador para Meet2Go y la zona explícita para Ticket Éxito y Smarticket. En `src/app/events/event-seo.ts` se mantienen los repartos corroborados por ficha. Al reutilizar un slug, revisar el reparto y el tipo de organizador. Las fichas de canje, las que carecen de tarifa confirmada y las reprogramadas sin nueva fecha omiten las ofertas. El archivo mantiene sus fichas accesibles, fuera del sitemap de próximos eventos.
 
+La ficha muestra el crédito aunque falte el enlace. El JSON-LD incluye `organizer` solo con una URL verificada. Para añadir un organizador a `organizerUrls` en `src/app/events/event-seo.ts`, comprobar la fuente y el nombre acreditado y usar su sitio oficial o su perfil público. En Meet2Go consultar `organizer.slug` en la fuente. La página de compra corresponde a `offers.url`.
+
 Probar con `bun test tests/seo.test.js` y verificar en las fichas que los créditos visibles coincidan con el JSON-LD. Las redirecciones permanentes en `next.config.mjs` requieren un destino equivalente confirmado. Las rutas inexistentes sin sustituto conservan el 404.
 
 ### Administración y métricas del sitio

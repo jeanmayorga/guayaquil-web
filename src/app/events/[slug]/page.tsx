@@ -1,7 +1,6 @@
 import { NearFood } from "../components/NearFood";
 import { Report } from "../components/Report";
 import { SavePlan } from "../components/SavePlan";
-import { performers } from "../event-seo";
 import { venue } from "../discover";
 import { slugify } from "@/lib/utils";
 import { calendarUrl, clubFor, isMatch, stadiumFor } from "../../futbol/clubs";
@@ -19,7 +18,12 @@ import { notFound } from "next/navigation";
 import { format } from "date-fns";
 import { es } from "date-fns/locale/es";
 import { saleLabel } from "../sales";
-import { eventDescription, eventSchema } from "../event-seo";
+import {
+  eventDescription,
+  eventSchema,
+  organizerName,
+  performers,
+} from "../event-seo";
 import {
   BackLink,
   EventTicketBanner,
@@ -156,6 +160,7 @@ export default async function Page(props: Props) {
 
   const url = `https://www.guayaquil.app/events/${event.slug}`;
   const eventLd = eventSchema(event, now);
+  const organizer = eventLd.organizer?.name || organizerName(event);
   const breadcrumbLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -418,9 +423,21 @@ export default async function Page(props: Props) {
                   {eventLd.performer.map((p) => p.name).join(", ")}
                 </p>
               )}
-              {eventLd.organizer && (
+              {organizer && (
                 <p className="mt-2 break-words">
-                  <strong>Organiza</strong> · {eventLd.organizer.name}
+                  <strong>Organiza</strong> ·{" "}
+                  {eventLd.organizer ? (
+                    <a
+                      className="underline underline-offset-4"
+                      href={eventLd.organizer.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {organizer}
+                    </a>
+                  ) : (
+                    organizer
+                  )}
                 </p>
               )}
             </section>
@@ -603,8 +620,7 @@ export default async function Page(props: Props) {
                   {[
                     ...new Set([
                       venue(card),
-                      event.organizer ||
-                        event.information?.match(/^Organiza ([^\r\n]+)/)?.[1],
+                      organizerName(event),
                       ...(performers.get(event.slug) || []).map((p) => p.name),
                     ]),
                   ].map(

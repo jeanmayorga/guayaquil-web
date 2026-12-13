@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { load } from "cheerio";
 import config from "../next.config.mjs";
-import { eventSchema } from "../src/app/events/event-seo";
+import { eventSchema, organizerName } from "../src/app/events/event-seo";
 import { saleStart, withOrganizer } from "../src/lib/event-source";
 import { ticketplusDetail } from "../src/scripts/partners";
 
@@ -26,7 +26,12 @@ test("el crédito del homenaje es para el grupo que toca y no para el original",
   expect(ld.performer).toEqual([
     { "@type": "PerformingGroup", name: "Caprice" },
   ]);
-  expect(ld.organizer.name).toBe("Casa Cino Fabiani");
+  expect(ld.organizer).toEqual({
+    "@type": "Organization",
+    name: "Casa Cino Fabiani",
+    url: "https://www.meet2go.com/organizer/casacinofabiani",
+  });
+  expect(ld.offers[0].url).toBe(event.url);
   expect(ld.description).toContain("18 de diciembre de 2026");
   expect(ld.location.name).toBe("Casa Cino Fabiani");
   expect(ld.offers[0].validFrom).toBeUndefined();
@@ -36,6 +41,76 @@ test("el crédito del homenaje es para el grupo que toca y no para el original",
   );
   expect(other.organizer).toBeUndefined();
   expect(other.performer).toBeUndefined();
+});
+
+test("usa la página acreditada de cada organizador, también si es una persona", () => {
+  for (const [slug, name, type, url] of [
+    [
+      "ts-rels-b-guayaquil-2027",
+      "OUTPUT S.A.",
+      "Organization",
+      "https://www.output.ec/",
+    ],
+    [
+      "exito-el-cascanueses-y-el-rey-de-los-ratones-guayaquil",
+      "Alex Gonzales",
+      "Person",
+      "https://ticketexito.com/companies/alex-gonzales",
+    ],
+    [
+      "m2g-mercevillegasecuador",
+      "Erika Chacón",
+      "Person",
+      "https://www.meet2go.com/organizer/mercevillegasecuador",
+    ],
+  ]) {
+    const ld = eventSchema({ ...event, slug, organizer: name }, now);
+    expect(ld.organizer).toEqual({ "@type": type, name, url });
+  }
+});
+
+test("sin URL comprobada conserva el crédito visible y omite organizer del JSON-LD", () => {
+  for (const row of [
+    { ...event, organizer: "Otra productora" },
+    { ...event, information: "Organiza Otra productora\nIngreso libre" },
+    { ...event, slug: "org-otra-ficha", organizer: "Casa Cino Fabiani" },
+    {
+      ...event,
+      slug: "ts-katseye-el-gran-concierto-en-guayaquil-2027",
+      organizer: "Persona",
+    },
+  ]) {
+    expect(organizerName(row)).toBe(row.organizer ?? "Otra productora");
+    const ld = JSON.parse(JSON.stringify(eventSchema(row, now)));
+    expect(ld).not.toHaveProperty("organizer");
+    expect(ld.offers[0].url).toBe(event.url);
+  }
+});
+
+test("los créditos municipales y deportivos mantienen su dominio con o sin nombre importado", () => {
+  for (const [slug, name, source, url] of [
+    [
+      "municipio-arbol-38-2026",
+      "Municipio de Guayaquil",
+      "https://guayaquil.gob.ec/agenda/",
+      "https://guayaquil.gob.ec/",
+    ],
+    [
+      "running-last-of-the-year-2026",
+      "Running Coast",
+      "https://runningecuador.com/",
+      "https://runningcoastec.com/",
+    ],
+  ]) {
+    for (const organizer of [null, name]) {
+      const row = { ...event, slug, organizer, information: null, url: source };
+      expect(eventSchema(row, now).organizer).toEqual({
+        "@type": "Organization",
+        name,
+        url,
+      });
+    }
+  }
 });
 
 test("fechas publicadas por localidad, sin deducirlas a partir del rastreo", () => {
