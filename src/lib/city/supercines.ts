@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { localNow } from "@/app/events/calendar";
 import { slugify } from "@/lib/utils";
 import type { Showing } from "./cinema";
 import { superVenues } from "./locations";
@@ -38,7 +39,7 @@ const session = z.object({
   SessionId: z.int().positive(),
   Room: z.int().positive().optional().catch(undefined),
   Time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-  AvailableShowtime: z.literal(true),
+  AvailableShowtime: z.boolean(),
   AvailableSold: z.literal(true),
 });
 // La misma distribuidora puede publicar subtítulos distintos para un estreno.
@@ -49,7 +50,12 @@ const titles: Record<string, string> = {
   HO00005478: "LOS JUEGOS DEL HAMBRE 6",
   HO00005567: "EBENEZER",
 };
-export function superShows(input: unknown, id: number, day: string): Showing[] {
+export function superShows(
+  input: unknown,
+  id: number,
+  day: string,
+  now?: string,
+): Showing[] {
   const cinema = superVenues[id];
   const response = z
     .object({ ResponseType: z.literal("Data"), Content: z.array(z.unknown()) })
@@ -74,9 +80,16 @@ export function superShows(input: unknown, id: number, day: string): Showing[] {
       for (const s of group.Schedules) {
         const row = session.safeParse(s).data;
         if (!row) continue;
+        const time = day + "T" + row.Time + ":00";
+        // Supercines marca como cerradas las horas que ya pasaron. Solo se
+        // conservan para la vista del día si el reloj del servidor lo confirma.
+        if (
+          !row.AvailableShowtime &&
+          (!now?.startsWith(day + "T") || time >= now)
+        )
+          continue;
         // Se cuenta una sola función aunque se vendan dos tipos de butaca.
         const old = shows.get(row.SessionId);
-        const time = day + "T" + row.Time + ":00";
         if (old?.super) {
           if (
             old.super.movieId === group.MovieId &&
@@ -140,7 +153,7 @@ export async function fetchSuper(id: number, day: string) {
     { signal: AbortSignal.timeout(5500), cache: "no-store" },
   );
   if (!response.ok) throw Error("Supercines " + id + " · " + response.status);
-  const rows = superShows(await response.json(), id, day);
+  const rows = superShows(await response.json(), id, day, localNow());
   if (!rows.length) throw Error("Supercines sin funciones · " + id);
   return rows;
 }

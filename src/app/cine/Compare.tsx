@@ -107,7 +107,8 @@ export function Compare({
   title: string;
   from: string;
 }) {
-  const clock = useAgendaClock(now);
+  const deviceClock = useAgendaClock(now);
+  const clock = deviceClock > now ? deviceClock : now;
   const [timeline, setTimeline] = useState(true);
   const [allDay, setAllDay] = useState(!rows.some((s) => s.time >= now));
   const [near, setNear] = useState(false);

@@ -70,6 +70,33 @@ test("Supercines conserva la sesión y el formato vendible sin duplicar butacas 
   );
   expect(combineShows([base], list, "2026-12-13")).toBeEmpty();
 });
+test("al cierre Supercines mantiene el historial de hoy sin reabrir la venta ni listar funciones futuras inactivas", () => {
+  const closed = { ...slot, AvailableShowtime: false };
+  const Schedules = [
+    closed,
+    { ...closed, SessionId: 568, Time: "15:00" },
+    { ...closed, SessionId: 569, AvailableSold: false },
+  ];
+  const data = {
+    ResponseType: "Data",
+    Content: [{ ...movie, Tecnologies: [{ ...format, Schedules }] }],
+  };
+  const at = day + "T14:00:00";
+  const rows = superShows(data, 213, day, at);
+  expect(rows.map((s) => s.super.sessionId)).toEqual([567]);
+  expect(matchingShows(rows, at, {})).toBeEmpty();
+  expect(matchingShows(rows, day + "T00:00:00", {})).toHaveLength(1);
+  expect(
+    coverage(rows, at).sources.find((s) => s.cinema === "Supercines Ceibos"),
+  ).toMatchObject({
+    state: "finished",
+    sessions: 1,
+    upcoming: 0,
+  });
+  expect(superShows(data, 213, day, now)).toBeEmpty();
+  expect(superShows(data, 213, day, "2026-12-13T01:00:00")).toBeEmpty();
+  expect(superShows(data, 213, day)).toBeEmpty();
+});
 test("Supercines conserva las dos boleterías de una misma función en cualquier orden", () => {
   const standard = { ...format, Schedules: [{ ...slot, Room: 12 }] };
   const vip = { ...standard, Category: "vip" };
