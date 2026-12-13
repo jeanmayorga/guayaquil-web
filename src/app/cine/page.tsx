@@ -3,7 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Clapperboard,
+  ChartGantt,
   Play,
   Search,
 } from "lucide-react";
@@ -29,6 +29,7 @@ import {
 import { localNow } from "../events/calendar";
 import { CityNav } from "../descubrir/CityNav";
 import { Compare } from "./Compare";
+import { FilmPicker } from "./FilmPicker";
 
 import { cinemaPoints, superVenues } from "@/lib/city/locations";
 import { Poster } from "./Poster";
@@ -38,14 +39,13 @@ export const metadata = {
   alternates: { canonical: "/cine" },
 };
 const chains = ["Supercines", "Multicines"] as const;
-function cinemaUrl(filters: CinemaFilters) {
+type PageFilters = CinemaFilters & { vista?: string };
+function cinemaUrl(filters: PageFilters) {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(filters))
     if (value) params.set(name, value);
   return params.size ? "/cine?" + params.toString() : "/cine";
 }
-const dollars = (cents: number) =>
-  "$" + (cents / 100).toFixed(2).replace(".", ",");
 const countCinemas = (n: number) => n + (n === 1 ? " cine" : " cines");
 const countShows = (n: number) => n + (n === 1 ? " función" : " funciones");
 const genres: Record<string, string> = {
@@ -90,8 +90,7 @@ function FilmCard({
 }) {
   const film = rows[0];
   const byChain = Map.groupBy(rows, (s) => chain(s.cinema));
-  const title =
-    byChain.size === 1 ? (film.sourceTitle ?? film.title) : film.title;
+  const title = displayTitle(rows);
   return (
     <article className="paper min-w-0 transition-colors hover:border-[var(--sea)]">
       <Link
@@ -112,7 +111,8 @@ function FilmCard({
             {details(film)}
           </p>
           <span className="link-more mt-3 text-sm group-hover:underline">
-            Ver {countShows(rows.length)} <ArrowRight size={16} aria-hidden />
+            <ChartGantt size={17} aria-hidden /> Ver horarios{" "}
+            <ArrowRight size={15} aria-hidden />
           </span>
         </div>
         <div className="grid gap-2 text-sm max-lg:col-span-2">
@@ -121,9 +121,6 @@ function FilmCard({
             if (!sessions) return null;
             const first = sessions[0];
             const venues = new Set(sessions.map((s) => s.cinema));
-            const lowest = Math.min(
-              ...sessions.map((s) => s.priceCents ?? Infinity),
-            );
             return (
               <div key={name} className="border-t pt-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2">
@@ -133,15 +130,9 @@ function FilmCard({
                       · {countCinemas(venues.size)}
                     </span>
                   </strong>
-                  {Number.isFinite(lowest) ? (
-                    <b className="sea">Desde {dollars(lowest)}</b>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">
-                      {name === "Supercines"
-                        ? "Precio al iniciar sesión"
-                        : "Consultar precio"}
-                    </span>
-                  )}
+                  <span className="text-xs font-bold text-muted-foreground">
+                    {countShows(sessions.length)}
+                  </span>
                 </div>
                 <p className="mt-0.5 text-muted-foreground">
                   Próxima{" "}
@@ -165,112 +156,106 @@ function FilmDetails({
   date,
   filters,
   now,
+  films,
 }: {
   rows: Showing[];
   date: string;
   filters: CinemaFilters;
   now: string;
+  films: { title: string; name: string; href: string }[];
 }) {
-  const film = rows[0];
-  const locations = Map.groupBy(rows, (s) => s.cinema);
-  const available = new Set(rows.map((s) => chain(s.cinema)));
-  const title =
-    available.size === 1 ? (film.sourceTitle ?? film.title) : film.title;
+  const film = rows.find((s) => upcoming(s, now)) ?? rows[0];
+  const title = displayTitle(rows);
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[32%_1fr] lg:gap-8">
-      <section className="grid min-w-0 grid-cols-[25%_1fr] items-center gap-x-4 gap-y-2 rounded-3xl bg-[#0b3441] p-4 text-white sm:grid-cols-[145px_1fr] sm:gap-y-4 sm:p-6 lg:grid-cols-1">
-        <div className="row-span-2 self-start lg:row-auto lg:mx-auto lg:w-[70%]">
-          <Poster
-            srcOverride={film.poster}
-            id={film.filmId}
-            title={title}
-            priority
-          />
-        </div>
+    <div className="grid min-w-0 gap-4 sm:gap-5">
+      <section className="grid min-w-0 grid-cols-[74px_minmax(0,1fr)] items-center gap-4 rounded-3xl bg-[#0b3441] p-4 text-white sm:grid-cols-[86px_minmax(0,1fr)_auto] sm:gap-5 sm:px-6">
+        <Poster
+          srcOverride={film.poster}
+          id={film.filmId}
+          title={title}
+          priority
+        />
         <div className="min-w-0">
-          <h1 className="break-words text-xl font-extrabold leading-tight sm:text-3xl">
-            {title}
-          </h1>
-          <p className="mt-2 text-sm font-medium text-[#ffdb96]">
-            {details(film)}
+          <p className="mb-1 text-xs font-semibold text-[#ffdb96]">
+            {filters.sala
+              ? fullCinema(filters.sala)
+              : filters.cadena
+                ? chain(film.cinema)
+                : "Guayaquil"}{" "}
+            · {date}
           </p>
+          <FilmPicker films={films} title={film.title} label={title} />
+          <p className="mt-1.5 text-sm text-white/85">{details(film)}</p>
         </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm sm:block">
-          {film.synopsis && (
-            <>
-              <details className="open:basis-full sm:hidden">
+        {(film.synopsis || film.trailerId) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm max-sm:col-span-2 sm:max-w-xs sm:flex-col sm:items-start">
+            {film.synopsis && (
+              <details className="open:basis-full">
                 <summary className="font-bold">Sinopsis</summary>
                 <p className="mt-2 leading-relaxed text-white/90">
                   {film.synopsis}
                 </p>
               </details>
-              <p className="hidden leading-relaxed text-white/90 sm:block">
-                {film.synopsis}
-              </p>
-            </>
-          )}
-          {film.trailerId && (
-            <a
-              className="inline-flex items-center gap-1 font-bold hover:underline sm:mt-3"
-              target="_blank"
-              rel="noopener noreferrer"
-              href={"https://www.youtube.com/watch?v=" + film.trailerId}
-            >
-              <Play size={15} fill="currentColor" aria-hidden />
-              Ver tráiler <ArrowUpRight size={15} aria-hidden />
-            </a>
-          )}
-        </div>
-      </section>
-      <section className="min-w-0">
-        <p className="eyebrow">
-          {filters.cadena ? chain(film.cinema) : "Guayaquil"} · {date}
-        </p>
-        <h2 className="mt-1 text-2xl font-extrabold sm:text-3xl">
-          {countShows(rows.length)} en {countCinemas(locations.size)}
-        </h2>
-        <p className="my-2 text-sm text-muted-foreground">
-          {filters.desde && "Desde las " + filters.desde + ". "}
-          {available.has("Supercines") &&
-            "Supercines muestra el precio al iniciar sesión. "}
-          {available.has("Multicines") &&
-            "En Multicines, confirma la hora al comprar."}
-        </p>
-        {(filters.cadena || filters.sala || filters.desde) && (
-          <Link
-            prefetch={false}
-            className="link-more mb-4 text-sm"
-            href={movieUrl(film.title)}
-          >
-            Ver todos los cines y horarios <ArrowRight size={16} />
-          </Link>
+            )}
+            {film.trailerId && (
+              <a
+                className="inline-flex items-center gap-1 font-bold hover:underline"
+                target="_blank"
+                rel="noopener noreferrer"
+                href={"https://www.youtube.com/watch?v=" + film.trailerId}
+              >
+                <Play size={15} fill="currentColor" aria-hidden /> Ver tráiler{" "}
+                <ArrowUpRight size={15} aria-hidden />
+              </a>
+            )}
+          </div>
         )}
-        <Compare
-          title={film.title}
-          key={JSON.stringify([film.title, ...locations.keys()])}
-          now={now}
-          rows={rows.map((s) => ({
-            id: showKey(s),
-            cinema: s.cinema,
-            time: s.time,
-            price: s.priceCents,
-            previous: s.previousPrice,
-            special: s.specialCents,
-            format: formatName(s),
-            url: bookingUrl(s),
-            vipUrl: vipBookingUrl(s),
-            screen: s.super?.screen,
-          }))}
-        />
       </section>
+      {(filters.cadena || filters.sala || filters.desde) && (
+        <Link
+          prefetch={false}
+          className="link-more w-fit text-sm"
+          href={movieUrl(film.title)}
+        >
+          Ver todos los cines y horarios <ArrowRight size={16} />
+        </Link>
+      )}
+      <Compare
+        title={title}
+        key={JSON.stringify([
+          film.title,
+          filters.cadena,
+          filters.sala,
+          filters.desde,
+        ])}
+        now={now}
+        from={filters.desde ?? ""}
+        rows={rows.map((s) => ({
+          id: showKey(s),
+          cinema: s.cinema,
+          time: s.time,
+          minutes: s.minutes,
+          format: formatName(s),
+          url: bookingUrl(s),
+          vipUrl: vipBookingUrl(s),
+          screen: s.super?.screen,
+        }))}
+      />
     </div>
   );
+}
+
+function displayTitle(rows: Showing[]) {
+  const first = rows[0];
+  return rows.every((s) => s.super)
+    ? (first.sourceTitle ?? first.title)
+    : first.title;
 }
 
 export default async function Cine({
   searchParams,
 }: {
-  searchParams: Promise<CinemaFilters>;
+  searchParams: Promise<PageFilters>;
 }) {
   const [shows, filters] = await Promise.all([cinema(), searchParams]);
   const now = localNow();
@@ -298,18 +283,38 @@ export default async function Cine({
       : "";
   const selection = { q, cadena, sala, desde };
   const movies = cartelera(shows, now, { ...selection, pelicula: title });
-  const isDetail = !!title && movies.size === 1;
-  const options = isDetail
+  const films = [...movies.values()].map((groups) =>
+    [...groups.values()].flat().sort((a, b) => a.time.localeCompare(b.time)),
+  );
+  const rows = films.flat();
+  const count = new Set(rows.map((s) => s.cinema)).size;
+  const requested = !!title || filters.vista === "timeline";
+  const today = requested
+    ? matchingShows(shows, now.slice(0, 10) + "T00:00:00", { cadena, sala })
+    : [];
+  const byFilm = Map.groupBy(today, (s) => s.title);
+  const featured = films.reduce<Showing[]>(
+    (best, list) => (list.length > best.length ? list : best),
+    [],
+  );
+  const selected =
+    title ||
+    featured[0]?.title ||
+    (!q && !desde ? today.at(-1)?.title : undefined);
+  const filmRows = selected && byFilm.get(selected);
+  const choices = [...byFilm]
+    .map(([name, sessions]) => ({
+      title: name,
+      name: displayTitle(sessions),
+      href: cinemaUrl({ pelicula: name, cadena, sala, desde }),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  const options = filmRows
     ? []
     : matchingShows(shows, now, { q: query, desde });
   const missingSuper = Object.values(superVenues).filter(
     (venue) => !shows.some((s) => s.cinema === venue),
   );
-  const films = [...movies.values()].map((groups) =>
-    [...groups.values()].flat().sort((a, b) => a.time.localeCompare(b.time)),
-  );
-  const rows = films.flat(),
-    count = new Set(rows.map((s) => s.cinema)).size;
   const search = (
     <form
       key={JSON.stringify([query, cadena, sala, desde])}
@@ -368,7 +373,7 @@ export default async function Cine({
   return (
     <div className="wrap pt-6">
       <CityNav current="cine" />
-      {isDetail ? (
+      {filmRows ? (
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3 text-sm">
           <Link href={cinemaUrl(selection)} className="link-more">
             <ArrowLeft size={17} />
@@ -383,22 +388,29 @@ export default async function Cine({
         </div>
       ) : (
         <>
-          <header className="flex items-center justify-between gap-2">
+          <header className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="eyebrow mb-2">Guayaquil · {date}</p>
               <h1 className="page-title">Cartelera de hoy</h1>
               <p className="mt-2 text-sm">
-                Compara horarios y precios por película.{" "}
-                <Link href="/hoy" className="link-more">
-                  Combinar cena y cine →
-                </Link>
+                Elige una película y compara los horarios de cada cine.
               </p>
             </div>
-            <Clapperboard
-              size={64}
-              className="sea hidden -rotate-12 sm:block"
-              aria-hidden
-            />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <Link
+                className="pill shrink-0 max-sm:!px-3"
+                href={cinemaUrl({
+                  ...(films.length ? selection : {}),
+                  vista: "timeline",
+                })}
+                prefetch={false}
+              >
+                <ChartGantt size={18} aria-hidden /> Línea de tiempo
+              </Link>
+              <Link href="/hoy" className="link-more">
+                Cena y cine →
+              </Link>
+            </div>
           </header>
           <nav
             aria-label="Filtrar por cadena"
@@ -462,13 +474,19 @@ export default async function Cine({
           </a>
         </p>
       )}
-      {!movies.size ? (
+      {filmRows ? (
+        <FilmDetails
+          rows={filmRows}
+          date={date}
+          now={now}
+          filters={selection}
+          films={choices}
+        />
+      ) : !movies.size ? (
         <p className="paper p-6">
           No encontramos funciones próximas para esta selección. Prueba otro
           horario o consulta la cartelera oficial.
         </p>
-      ) : isDetail ? (
-        <FilmDetails rows={rows} date={date} now={now} filters={selection} />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {films.map((list) => (
@@ -478,10 +496,8 @@ export default async function Cine({
       )}
       <footer className="mt-6 space-y-3 text-sm text-muted-foreground">
         <p>
-          Horarios de Guayaquil. Precios de referencia por persona, sujetos a
-          disponibilidad y al tipo de asiento. La compra se completa en la web
-          de cada cadena. Las referencias anteriores corresponden a la misma
-          función de hoy.
+          Horarios de Guayaquil. Confirma la disponibilidad en la web de cada
+          cine.
         </p>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           <a

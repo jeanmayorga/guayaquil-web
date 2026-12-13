@@ -1,0 +1,187 @@
+.viewport {
+  --venue: clamp(112px, 17vw, 192px);
+  overflow: auto;
+  max-height: min(70dvh, 760px);
+  isolation: isolate;
+  scroll-padding: 52px 6px 6px calc(var(--venue) + 6px);
+  scrollbar-color: var(--sea) hsl(var(--muted));
+}
+
+.grid {
+  display: grid;
+  width: max-content;
+  font-variant-numeric: tabular-nums;
+}
+
+.corner,
+.hours {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 40px;
+  color: white;
+  background: #0b3441;
+  font-size: 0.85rem;
+  font-weight: 750;
+}
+
+.corner,
+.name {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-inline: clamp(10px, 1.4vw, 20px);
+  border-right: 1px solid hsl(var(--border));
+}
+
+.corner {
+  z-index: 4;
+  border-color: #ffffff40;
+}
+
+.hours > span:not(.marker) {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding-left: 9px;
+  border-left: 1px solid #ffffff38;
+}
+
+.name {
+  background: hsl(var(--card));
+  border-top: 1px solid hsl(var(--border));
+  line-height: 1.2;
+  padding-block: 8px;
+  font-size: 0.94rem;
+}
+
+.name span {
+  font-size: 0.75rem;
+  color: hsl(var(--muted-foreground));
+  margin-top: 3px;
+}
+
+.track {
+  position: relative;
+  border-top: 1px solid hsl(var(--border));
+  background-image: linear-gradient(
+    to right,
+    hsl(var(--border)) 1px,
+    transparent 1px,
+    transparent 50%,
+    hsl(var(--border) / 0.45) 50%,
+    hsl(var(--border) / 0.45) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+}
+
+.marker {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: #f55d35;
+  pointer-events: none;
+}
+
+.hours .marker {
+  top: auto;
+  height: 6px;
+}
+
+.hours .marker::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.slot {
+  position: absolute;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: #dee9f7;
+  color: #123a58;
+  border-radius: 8px;
+  border-left: 3px solid #6390ba;
+  font-size: 0.9rem;
+}
+
+.slot span {
+  font-size: 0.625rem;
+  font-weight: 800;
+}
+
+.slot[data-language="ESP"] {
+  color: #064e43;
+  background: #d5f3e9;
+  border-color: #1c9b87;
+}
+
+.slot[data-language="SUB"] {
+  color: #694006;
+  background: #ffedcb;
+  border-color: #e49a23;
+}
+
+.slot:enabled:hover,
+.slot[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.slot:disabled {
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--muted));
+  border-color: #9ca3af;
+  text-decoration: line-through;
+}
+
+.pan {
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: 50%;
+}
+
+.pan:enabled:hover {
+  background: hsl(var(--secondary));
+}
+
+.pan:disabled {
+  opacity: 0.4;
+}
+
+.dialog {
+  width: min(92vw, 455px);
+  max-height: 90dvh;
+  margin: auto;
+  border-radius: 20px;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+}
+
+.dialog::backdrop {
+  background: rgb(6 32 41 / 55%);
+}
+
+@media (max-width: 639px) {
+  .name {
+    font-size: 0.82rem;
+  }
+  .name span {
+    font-size: 0.69rem;
+  }
+}
