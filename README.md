@@ -109,3 +109,22 @@ Aplica `supabase/migrations/20261212194500_editor_metrics.sql` después de la mi
 En producción, `/api/metricas` acumula las vistas y acciones admitidas por `src/lib/city/metrics.ts` en el día local de Guayaquil. Los filtros y el CSV cubren hasta 28 días. Un clic hacia una boletería indica una salida del sitio. Los conteos no identifican visitantes únicos ni confirman compras.
 
 El resumen y la sección de métricas incluyen enlaces directos a Google Analytics, Search Console y AdSense. Cada plataforma se abre en otra pestaña y gestiona sus propios permisos. El panel no consulta las API de Google ni envía los informes históricos al navegador.
+
+## Cartelera semanal para locales
+
+En `/negocios/cartelera` el organizador arma una muestra gratuita con una a cuatro funciones futuras de un mismo lugar en siete días. El enlace compartido conserva la selección y el color. Si caducó una función se pide una nueva selección. El PDF enlaza a la boletería admitida o a la ficha del evento y a la agenda pública del lugar. Los USD 15 corresponden a la entrega digital, sin promoción ni renovación automática.
+
+### Activación
+
+1. Aplica `supabase/migrations/20261213230000_weekly_posters.sql` después de las migraciones de agenda, cuentas y ciudad. Reutiliza Supabase Auth, `AGENDA_WRITE_TOKEN`, la confirmación del correo y los permisos editoriales. Las tablas quedan en el esquema privado. En una base de prueba ya migrada, `psql -X -v ON_ERROR_STOP=1 -f tests/weekly.sql` comprueba permisos, monto, reintentos y correcciones dentro de una transacción que se revierte.
+2. Configura una aplicación de [Botón de pago de PayPhone](https://docs.payphone.app/boton-de-pago) para el dominio exacto que servirá la compra. Define el retorno HTTPS en `/api/carteleras/retorno`. Verifica el dominio y la tienda antes de reutilizar credenciales de otro sitio. El proceso usa el formulario de tarjeta alojado por PayPhone. La aplicación mantiene las claves en el servidor y separa los pedidos de cualquier recarga de EcuadorAPI.
+3. En el servidor, define `PAYPHONE_ORIGIN` con el origen registrado, por ejemplo `https://www.guayaquil.app` sin barra final. Configura `PAYPHONE_TOKEN`, `PAYPHONE_STORE_ID` y `PAYPHONE_TAX_CENTS`. Este último representa los centavos de impuesto ya incluidos en el total de 1500, según la configuración tributaria del comercio. No hay valor predeterminado. Sin estas variables o en otro dominio queda disponible la muestra con solicitud por correo.
+4. Verifica con el entorno de prueba del comercio que la redirección abre el formulario y que se vuelve a Mis carteleras. Comprueba la descarga de la historia de 1080 × 1920 y del PDF, la corrección única, la cancelación y el reintento antes de habilitar los pagos reales.
+
+El servidor compara la selección de la muestra con la agenda actual y fija el total. Un pedido pendiente reutiliza la referencia y el enlace de pago. Para entregar, el servidor comprueba la aprobación con `button/V2/Confirm` y contrasta importe, moneda, referencia e identificador. La URL de retorno por sí sola no habilita archivos. Si se interrumpe el regreso de PayPhone, entra inmediatamente a **Mis carteleras → Verificar pago**. Consulta los intentos con `Sale/client` y vuelve a confirmar. PayPhone indica una ventana de cinco minutos para confirmar tras el pago. El flujo depende del retorno o de esa verificación manual. Tras 15 minutos sin transacción registrada, verificar libera la selección para otro intento.
+
+### Prueba comercial
+
+En `/administracion?seccion=weekly` el equipo editorial puede revisar las muestras de lugares con varias funciones, copiar una propuesta y registrar por separado a quién se presentó. Nada se envía automáticamente. Los objetivos de 20 locales, 3 clientes y 2 clientes que repiten se comparan con los últimos 14 días. Se cuenta el primer registro por lugar y las compras aprobadas por cuenta. Los importes son brutos y el historial de pedidos del panel cubre 90 días. Las metas son hipótesis, sin atribución automática de las ventas a los contactos.
+
+Para verificar el catálogo, las fechas, los archivos y el cliente HTTP de PayPhone con respuestas simuladas, ejecuta `bun test tests/weekly.test.js`. Las tipografías locales de `src/lib/weekly/fonts` incluyen las licencias OFL. La aplicación usa el motor nativo de resvg en Node para las imágenes y pdf-lib para el texto y los enlaces del PDF.

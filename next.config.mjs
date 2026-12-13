@@ -1,7 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  serverExternalPackages: ["playwright-core", "@sparticuz/chromium"],
+  serverExternalPackages: [
+    "playwright-core",
+    "@sparticuz/chromium",
+    "@resvg/resvg-js",
+  ],
   outputFileTracingIncludes: {
+    "/api/carteleras/*": ["./src/lib/weekly/fonts/*.ttf"],
     "/api/cine": ["./node_modules/@sparticuz/chromium/bin/**"],
   },
   // Fija la raíz del proyecto (evita el warning de "inferred workspace root").

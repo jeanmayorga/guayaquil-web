@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "12 de diciembre de 2026";
+const UPDATED = "13 de diciembre de 2026";
 
 export default function PoliticaDePrivacidadPage() {
   return (
@@ -87,6 +87,17 @@ export default function PoliticaDePrivacidadPage() {
             datos personales. Al despublicar, la ficha vuelve a tus borradores.
             Para pedir la eliminación de tu cuenta, usa la página de{" "}
             <Link href="/contacto">contacto</Link>.
+          </p>
+          <h2>Carteleras semanales</h2>
+          <p>
+            Vinculamos los pedidos con tu cuenta y guardamos la selección de
+            eventos, diseño, horas, importe, estado y referencias de pago para
+            gestionar las descargas, las correcciones y el soporte. El equipo
+            autorizado puede revisar el correo y el estado del pedido. Al pagar,
+            PayPhone recibe el importe y la referencia. Ingresas los datos de
+            tarjeta directamente en PayPhone. Guayaquil.app no almacena esos
+            datos. Si compartes una muestra, el enlace identifica las funciones
+            públicas y el diseño elegido.
           </p>
           <h2>Listas, votos y negocios</h2>
           <p>

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { weeklyReturn } from "@/lib/weekly/return";
 import { requestApi } from "../publicar/client";
 export function Confirm({
   reset,
@@ -25,7 +26,7 @@ export function Confirm({
               "/api/cuenta",
               { ...fields, mode: reset ? "reset" : "confirm" },
             );
-            if (data.ok) location.replace("/publicar");
+            if (data.ok) location.replace(weeklyReturn() || "/publicar");
             else {
               setMessage(data.message);
               setCode(true);

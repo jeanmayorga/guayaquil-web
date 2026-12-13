@@ -46,6 +46,7 @@ const columns = [
       ["/tickets", "Tickets en venta"],
       ["/tickets/vender", "Vender mis tickets"],
       ["/negocios", "Negocios y publicidad"],
+      ["/negocios/cartelera", "Crear cartelera semanal"],
       ["/quienes-somos", "Quiénes somos"],
       ["/contacto", "Contacto"],
     ],

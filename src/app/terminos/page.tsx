@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "12 de diciembre de 2026";
+const UPDATED = "13 de diciembre de 2026";
 
 export default function TerminosPage() {
   return (
@@ -38,8 +38,8 @@ export default function TerminosPage() {
             Guayaquil.app es una agenda cultural informativa que reúne y
             organiza información pública sobre eventos, conciertos y shows en
             Guayaquil, Ecuador, además de una guía turística de la ciudad. El
-            sitio es gratuito y su propósito es ayudarte a descubrir qué hacer
-            en la ciudad.
+            acceso a la agenda es gratuito y su propósito es ayudarte a
+            descubrir qué hacer en la ciudad.
           </p>
 
           <h2>Exactitud de la información</h2>
@@ -72,7 +72,7 @@ export default function TerminosPage() {
             contacto por WhatsApp. Una consulta no reserva entradas. La revisión
             no garantiza la autenticidad ni el acceso al evento. Comprueba la
             transferencia con la boletería antes de pagar. Guayaquil.app no
-            procesa pagos.
+            procesa pagos de entradas.
           </p>
 
           <h2>Publicaciones y promoción</h2>
@@ -82,6 +82,21 @@ export default function TerminosPage() {
             datos e imágenes. Podemos devolver o retirar contenido incorrecto.
             Las campañas llevan una indicación de publicidad. Solicitar una
             propuesta no genera cobros.
+          </p>
+          <h2>Cartelera semanal</h2>
+          <p>
+            La muestra es gratuita. Por un pago único de USD 15 puedes descargar
+            una historia en PNG y un PDF con enlaces para hasta cuatro funciones
+            de un establecimiento en un período de siete días. La compra no
+            incluye publicidad, entradas ni renovación automática. Debes tener
+            autorización del establecimiento u organizador. Revisa la muestra
+            antes de pagar. PayPhone procesa el pago. Los archivos quedan
+            disponibles en tu cuenta al confirmarlo. Puedes corregir una vez las
+            horas de las funciones futuras manteniendo el día. Vuelve a
+            descargar los archivos para compartir los cambios. Para consultas
+            sobre pagos o problemas con la entrega,
+            <Link href="/contacto"> contáctanos</Link> con la referencia de tu
+            pedido.
           </p>
           <h2>Rutas, cine y gastronomía</h2>
           <p>

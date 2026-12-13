@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
+  WalletCards,
   ChartNoAxesCombined,
   CalendarDays,
   Inbox,
@@ -37,6 +38,7 @@ const navItems: [string, string, LucideIcon][] = [
   ["report", "Reportes", Flag],
   ["business", "Negocios", Store],
   ["campaign", "Publicidad", Megaphone],
+  ["weekly", "Carteleras semanales", WalletCards],
   ["agenda", "Cartelera", CalendarDays],
   ["map", "Ubicaciones", MapPin],
   ["duplicates", "Duplicados", CopyCheck],

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ArrowUpRight, Disc3 } from "lucide-react";
 import { BusinessPortal } from "./BusinessPortal";
 import { upcomingCards } from "../events/listing";
 import { products } from "@/lib/city/input";
@@ -17,6 +19,23 @@ export default async function Page() {
           Envía tu ficha gratis o solicita una campaña. El equipo revisará tus
           datos antes de publicar.
         </p>
+        <Link
+          href="/negocios/cartelera"
+          className="mb-5 flex flex-wrap items-center gap-4 rounded-2xl bg-[#293dd9] p-5 text-white sm:p-6"
+        >
+          <Disc3 size={48} className="text-[#e4fc61]" />
+          <div className="min-w-[12rem] flex-1">
+            <h2 className="text-2xl">Cartelera semanal · $15</h2>
+            <p className="mt-1 text-sm">
+              Una historia para Instagram y un PDF con enlaces para WhatsApp.
+              Hasta cuatro funciones por local.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#e4fc61] px-4 py-3 text-sm font-bold text-[#171735]">
+            Crear muestra gratis <ArrowUpRight size={17} />
+          </span>
+        </Link>
+        <h2 className="mb-3 mt-6 text-xl">Otras opciones de publicidad</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Object.values(products).map(([name, price]) => (
             <div className="paper p-4" key={name}>

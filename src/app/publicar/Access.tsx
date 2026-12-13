@@ -10,6 +10,7 @@ import {
   LockKeyhole,
   Mail,
 } from "lucide-react";
+import { weeklyReturn } from "@/lib/weekly/return";
 import { request } from "./client";
 
 export function Access({ team = false }: { team?: boolean }) {
@@ -36,12 +37,14 @@ export function Access({ team = false }: { team?: boolean }) {
           "administracion";
       window.location.replace(
         result.confirm
-          ? "/cuenta"
+          ? new URLSearchParams(location.search).get("volver") === "cartelera"
+            ? "/cuenta?volver=cartelera"
+            : "/cuenta"
           : team
             ? "/tickets/revision"
             : admin
               ? "/administracion"
-              : "/publicar",
+              : weeklyReturn() || "/publicar",
       );
     } catch (err) {
       setError((err as Error).message);
@@ -93,6 +96,16 @@ export function Access({ team = false }: { team?: boolean }) {
                   className="sea font-bold underline underline-offset-4"
                   onNavigate={(event) => {
                     if (pending) event.preventDefault();
+                    else if (
+                      new URLSearchParams(location.search).get("volver") ===
+                      "cartelera"
+                    ) {
+                      event.preventDefault();
+                      location.assign(
+                        (register ? "/login" : "/publicar") +
+                          "?volver=cartelera",
+                      );
+                    }
                   }}
                 >
                   {register ? "Iniciar sesión" : "Crear cuenta"}

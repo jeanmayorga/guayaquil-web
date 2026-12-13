@@ -143,6 +143,9 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
             <Link href="/cuenta" className="link-more text-sm">
               Confirmar correo
             </Link>
+            <Link href="/negocios/cartelera" className="link-more text-sm">
+              Crear cartelera semanal
+            </Link>
             <Link href="/negocios" className="link-more text-sm">
               Mis negocios y publicidad
             </Link>
