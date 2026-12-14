@@ -47,3 +47,28 @@ test("El registro de marca valida consentimiento, catálogo y contacto", () => {
   ])
     expect(boardInput.safeParse({ ...send, ...change }).success).toBeFalse();
 });
+import { selectPlans } from "../src/lib/local/budget";
+test("Presupuesto por persona, fechas locales y exclusiones", () => {
+  const now = "2026-12-14T12:00:00";
+  const base = {
+    name: "Parque cerca",
+    zone: "Centro",
+    price: 0,
+    address: "Guayaquil",
+    tags: [],
+  };
+  const data = [
+    {},
+    { price: null },
+    { price: 4, estimate: true },
+    { price: 21 },
+    { zone: "Samborondón" },
+    { price: 5, start: "2026-12-18T12:00:00" },
+    { price: 0, start: "2026-12-14T13:00:00" },
+    { price: 0, start: "2026-12-14T10:00:00" },
+  ].map((o) => ({ ...base, ...o }));
+  expect(selectPlans(data, now, 0, "all", "")).toHaveLength(2);
+  expect(selectPlans(data, now, 0, "today", "")).toHaveLength(1);
+  expect(selectPlans(data, now, 5, "weekend", "")[0].price).toBe(5);
+  expect(selectPlans(data, now, 5, "all", "musica")).toHaveLength(0);
+});
