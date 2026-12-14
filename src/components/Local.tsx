@@ -15,6 +15,7 @@ import { mapUrl } from "@/lib/local/barrios";
 const base = "https://www.guayaquil.app";
 export const sections = [
   ["/barrios", "Mi barrio"],
+  ["/huecas", "Huecas"],
   ["/planes/gratis", "Guayaquil gratis"],
 ];
 export function LocalNav({ current = "" }: { current?: string }) {

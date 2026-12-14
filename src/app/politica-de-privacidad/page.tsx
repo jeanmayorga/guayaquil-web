@@ -136,6 +136,12 @@ export default function PoliticaDePrivacidadPage() {
           </p>
           <h2>Listas, votos y negocios</h2>
           <p>
+            El voto por una hueca se vincula a tu cuenta para contar una sola
+            elección. Solo el total es público. Puedes cambiar o retirar tu
+            voto. Las recomendaciones de nuevos lugares se envían al equipo
+            editorial para revisión.
+          </p>
+          <p>
             Al guardar un plan, crear una lista o votar, usamos una cookie
             aleatoria de 30 días y conservamos su huella para contar una
             preferencia por navegador. Los rankings agregan los últimos siete

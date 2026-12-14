@@ -12,3 +12,15 @@ test("Diez sectores con páginas propias y lugares correctos", () => {
   expect(match("urdesa", "Urdesa Central", "")).toBeTrue();
   expect(match("alborada", "La Alborada", "")).toBeTrue();
 });
+import { food, withHuecas } from "../src/lib/local/food";
+test("Las huecas muestran fuentes, precios conocidos y negocios aprobados", () => {
+  expect(food.length).toBeGreaterThanOrEqual(10);
+  expect(food.every((i) => i.source.startsWith("https://"))).toBeTrue();
+  expect(new Set(food.map((r) => r.id)).size).toBe(food.length);
+  expect(food.filter((r) => r.cents < 500)).toHaveLength(1);
+  expect(
+    withHuecas([
+      { id: "negocio-7", kind: "Hueca", name: "Prueba", price: 4 },
+    ]).at(-1).cents,
+  ).toBe(400);
+});

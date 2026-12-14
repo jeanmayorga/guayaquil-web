@@ -35,6 +35,9 @@ export default async function Dining() {
         />
       </div>
       <div className="mb-5 flex flex-wrap gap-2">
+        <Link className="chip" href="/huecas">
+          Mapa de huecas →
+        </Link>
         <Link className="chip" href="/hoy?ver=promos">
           Promociones de hoy →
         </Link>
