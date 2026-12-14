@@ -29,6 +29,9 @@ export default async function Page() {
           <Link href="/hecho-en-guayaquil#registrar" className="chip">
             Registrar un emprendimiento
           </Link>
+          <Link href="/empleo#registrar" className="chip">
+            Publicar una vacante
+          </Link>
           <Link href="/espacios" className="chip">
             Comprar espacio destacado
           </Link>

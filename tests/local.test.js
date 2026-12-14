@@ -101,3 +101,33 @@ test("Una causa requiere aviso público, vigencia y texto sin contactos privados
   ])
     expect(valid(change)).toBeFalse();
 });
+import { jobDetails } from "../src/lib/local/board";
+test("La vacante requiere empleador, horario, remuneración y evita pedidos de pago al aspirante", () => {
+  const content = {
+    name: "Pastelero",
+    zone: "Centro",
+    description: "Preparar los pedidos y hornear panes.",
+    category: "Primer empleo",
+    items: jobDetails("Panadería", "Mañana", "Por hora"),
+    url: "https://ejemplo.com/vacante",
+    phone: "",
+    until: "2026-12-30",
+  };
+  const valid = (extra) =>
+    boardInput.safeParse({
+      kind: "empleo",
+      action: "send",
+      consent: true,
+      content: { ...content, ...extra },
+    }).success;
+  expect(valid({})).toBeTrue();
+  for (const change of [
+    { url: "" },
+    { until: "" },
+    { items: [] },
+    { items: jobDetails("", "Mañana", "Mensual") },
+    { description: "Deposita $10 para postular." },
+    { description: "Paga por la entrevista" },
+  ])
+    expect(valid(change)).toBeFalse();
+});

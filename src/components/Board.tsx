@@ -4,6 +4,8 @@ import Link from "next/link";
 import {
   boards,
   postLink,
+  jobDetails,
+  boardInput,
   type Topic,
   type Listing,
   type Submission,
@@ -166,13 +168,27 @@ export function Propose({ kind }: { kind: Topic }) {
       phone: cellphone(value("phone")),
       url: value("url"),
       until: value("until"),
-      items: value("items")
-        .split("\n")
-        .map((i) => i.trim())
-        .filter(Boolean),
+      items:
+        kind === "empleo"
+          ? jobDetails(value("company"), value("shift"), value("pay"))
+          : value("items")
+              .split("\n")
+              .map((i) => i.trim())
+              .filter(Boolean),
     };
     if (!content.url && !content.phone) {
       say("Indica un enlace o un WhatsApp comercial.");
+      return;
+    }
+    if (
+      !boardInput.safeParse({ action: "send", kind, content, consent: true })
+        .success
+    ) {
+      say(
+        kind === "marca"
+          ? "Revisa el WhatsApp, el enlace https y la longitud del catálogo. Cada línea debe tener entre 2 y 110 caracteres."
+          : "Revisa el enlace https, las fechas y los textos. Evita datos personales, enlaces en la descripción o solicitudes de pago.",
+      );
       return;
     }
     wait(true);
@@ -273,23 +289,49 @@ export function Propose({ kind }: { kind: Topic }) {
                 rows={4}
               />
             </label>
-            <label>
-              {meta.catalog} · Una línea por dato, hasta 8
-              <textarea
-                className="field-input p-3"
-                name="items"
-                rows={4}
-                maxLength={880}
-                required={kind === "marca"}
-              />
-            </label>
+            {kind === "empleo" ? (
+              <>
+                {[
+                  ["company", "Empresa", "Nombre comercial del empleador"],
+                  [
+                    "shift",
+                    "Horario y modalidad",
+                    "Días, turno y lugar de trabajo",
+                  ],
+                  ["pay", "Remuneración", "Monto o rango y periodo de pago"],
+                ].map(([key, label, hint]) => (
+                  <label key={key}>
+                    {label}
+                    <input
+                      required
+                      name={key}
+                      minLength={2}
+                      maxLength={90}
+                      className="field-input"
+                      placeholder={hint}
+                    />
+                  </label>
+                ))}
+              </>
+            ) : (
+              <label>
+                {meta.catalog} · Una línea por dato, hasta 8
+                <textarea
+                  className="field-input p-3"
+                  name="items"
+                  rows={4}
+                  maxLength={880}
+                  required={kind === "marca"}
+                />
+              </label>
+            )}
             <label className="md:col-span-2">
               Enlace{" "}
               {kind === "marca"
                 ? "al catálogo o red social (opcional si tienes WhatsApp)"
                 : kind === "causa"
                   ? "público de la iniciativa o del aviso original"
-                  : "oficial de la organización"}
+                  : "oficial de la vacante para postular"}
               <input
                 className="field-input"
                 type="url"

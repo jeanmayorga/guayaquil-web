@@ -1,5 +1,25 @@
 import { z } from "zod";
 export const boards = {
+  empleo: {
+    path: "empleo",
+    label: "Vacantes",
+    cta: "Publicar una vacante en Guayaquil",
+    name: "Cargo",
+    description: "Funciones y requisitos. La postulación debe ser gratuita.",
+    catalog: "Condiciones del puesto",
+    categories: [
+      "Primer empleo",
+      "Pasantías",
+      "Medio tiempo",
+      "Fin de semana",
+      "Restaurantes",
+      "Eventos",
+      "Comercio",
+      "Servicios",
+      "Operaciones",
+      "Otros",
+    ],
+  },
   causa: {
     path: "ayuda",
     label: "Guayaquil ayuda",
@@ -70,6 +90,25 @@ const content = z.strictObject({
   phone: z.string().regex(/^(5939[0-9]{8})?$/),
   until: z.iso.date().or(z.literal("")),
 });
+export function jobDetails(company: string, shift: string, pay: string) {
+  return [
+    "Empresa · " + company,
+    "Horario · " + shift,
+    "Remuneración · " + pay,
+  ];
+}
+function isJob(c: z.infer<typeof content>) {
+  const [company, shift, pay] = c.items;
+  return (
+    c.items.length === 3 &&
+    /^Empresa · .{2,}/.test(company) &&
+    /^Horario · .{2,}/.test(shift) &&
+    /^Remuneración · .{2,}/.test(pay) &&
+    !/(?:pagar?|depositar?|transfiere|pago obligatorio|se cobra|se exige un pago|dep[oó]sito requerido)\b.{0,32}(?:postula|inscri|entrevista|cupo|antes de|para aplicar|para el puesto|por adelantado)/i.test(
+      [c.name, c.description, ...c.items].join(" "),
+    )
+  );
+}
 export const boardInput = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("mine"), kind }),
   z.strictObject({ action: z.literal("desk") }),
@@ -83,6 +122,7 @@ export const boardInput = z.discriminatedUnion("action", [
     .refine(
       ({ kind, content: c }) =>
         boards[kind].categories.includes(c.category) &&
+        (kind !== "empleo" || isJob(c)) &&
         !!(c.url || c.phone) &&
         (kind === "marca"
           ? c.items.length > 0 && !c.until
