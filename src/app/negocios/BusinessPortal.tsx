@@ -1,5 +1,8 @@
 "use client";
 import Link from "next/link";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { destination, placements } from "@/lib/local/sponsors";
 import { useState, useEffect } from "react";
 import { community } from "@/lib/city/social";
 import { topics, type Business } from "@/lib/city/catalog";
@@ -26,17 +29,31 @@ const status: Record<string, string> = {
   rejected: "Devuelto",
   closed: "Retirado",
 };
-export function BusinessPortal({
+type PortalProps = { events: { id: string; name: string }[] };
+export function BusinessPortal(props: PortalProps) {
+  return (
+    <Suspense fallback={<p>Cargando formulario…</p>}>
+      <CampaignQuery {...props} />
+    </Suspense>
+  );
+}
+function CampaignQuery(props: PortalProps) {
+  const selected = destination(useSearchParams().get("patrocinar"));
+  return <Portal key={selected?.id || "negocios"} {...props} slot={selected} />;
+}
+function Portal({
   events,
-}: {
-  events: { id: string; name: string }[];
-}) {
+  slot,
+}: PortalProps & { slot?: (typeof placements)[number] }) {
+  const back = slot?.id || "negocios";
   const [mine, setMine] = useState<Account>(),
     [editing, setEditing] = useState<Entry>(),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
-    [product, setProduct] = useState<Product>("home"),
-    [mode, setMode] = useState<"business" | "campaign">("business");
+    [product, setProduct] = useState<Product>(slot ? "sponsor" : "home"),
+    [mode, setMode] = useState<"business" | "campaign">(
+      slot ? "campaign" : "business",
+    );
   useEffect(() => {
     community<Account>({ action: "mine" })
       .then(setMine)
@@ -60,19 +77,28 @@ export function BusinessPortal({
   if (!mine?.verified)
     return (
       <div id="editor" className="paper mt-6 p-6">
-        <h2 className="text-2xl">Gestiona tus publicaciones</h2>
+        <h2 className="text-2xl">
+          {slot ? "Patrocinar · " + slot.name : "Gestiona tus publicaciones"}
+        </h2>
+        {slot && (
+          <p className="my-3">
+            Referencia de {products.sponsor[1]}. Tu mensaje aparecerá como
+            publicidad después de la aprobación. La solicitud no genera cobros
+            ni cambia el orden de la guía.
+          </p>
+        )}
         <p className="my-3">
           {message ||
             "Usa tu cuenta de organizador y confirma tu correo para continuar."}
         </p>
         <div className="flex flex-wrap gap-4">
-          <Link className="pill" href="/login?volver=negocios">
+          <Link className="pill" href={"/login?volver=" + back}>
             Iniciar sesión
           </Link>
-          <Link className="link-more" href="/publicar?volver=negocios">
+          <Link className="link-more" href={"/publicar?volver=" + back}>
             Crear cuenta
           </Link>
-          <Link className="link-more" href="/cuenta?volver=negocios">
+          <Link className="link-more" href={"/cuenta?volver=" + back}>
             Confirmar correo
           </Link>
         </div>
@@ -80,7 +106,10 @@ export function BusinessPortal({
     );
   const targets =
     product === "sponsor"
-      ? Object.entries(topics).map(([id, name]) => ({ id, name }))
+      ? [
+          ...Object.entries(topics).map(([id, name]) => ({ id, name })),
+          ...placements,
+        ]
       : ["premium", "promo"].includes(product)
         ? mine.rows
             .filter((i) => i.kind === "business" && i.status === "approved")
@@ -269,6 +298,7 @@ export function BusinessPortal({
             <label>
               Destino
               <select
+                defaultValue={product === "sponsor" ? slot?.id : undefined}
                 key={product}
                 name="target"
                 className="field-input"
@@ -284,6 +314,13 @@ export function BusinessPortal({
                 ))}
               </select>
             </label>
+            {product === "sponsor" && (
+              <p className="text-sm">
+                Elige la sección, barrio o ruta. El anuncio se identifica como
+                publicidad. El equipo confirma disponibilidad y condiciones
+                antes de publicar. Esta solicitud no genera cobros.
+              </p>
+            )}
             <label>
               Nombre del anunciante y mensaje
               <input
@@ -330,6 +367,9 @@ export function BusinessPortal({
             <h3 className="my-2 text-xl">
               {i.details.name || i.details.title}
             </h3>
+            {i.details.product === "sponsor" && (
+              <p>{destination(i.target)?.name || i.target}</p>
+            )}
             <p>{i.reason}</p>
             <div className="mt-3 flex flex-wrap gap-3">
               {i.kind === "business" && (

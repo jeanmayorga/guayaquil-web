@@ -99,7 +99,7 @@ export default async function Page({ params }: Props) {
             </Link>
           ))}
       </div>
-      <LocalNav />
+      <LocalNav current={m.path} />
     </div>
   );
 }

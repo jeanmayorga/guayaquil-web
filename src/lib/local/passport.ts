@@ -1,3 +1,4 @@
+import { routeLabels } from "./sponsors";
 import { food } from "./food";
 type Visit = {
   id: string;
@@ -22,7 +23,7 @@ function stop(
 export const routes: Route[] = [
   {
     id: "historia",
-    name: "Historia junto al río",
+    name: routeLabels.historia,
     badge: "Cronista del Puerto",
     stops: [
       stop(
@@ -64,7 +65,7 @@ export const routes: Route[] = [
   },
   {
     id: "huecas",
-    name: "Diez sabores de Guayaquil",
+    name: routeLabels.huecas,
     badge: "Catador de huecas",
     stops: food.map((f) =>
       stop(
@@ -80,7 +81,7 @@ export const routes: Route[] = [
   },
   {
     id: "museos",
-    name: "Cinco museos",
+    name: routeLabels.museos,
     badge: "Guía cultural",
     stops: [
       stop(
@@ -122,7 +123,7 @@ export const routes: Route[] = [
   },
   {
     id: "parques",
-    name: "Parques de barrio",
+    name: routeLabels.parques,
     badge: "Explorador verde",
     stops: [
       stop(
@@ -164,7 +165,7 @@ export const routes: Route[] = [
   },
   {
     id: "arte",
-    name: "Murales y arte urbano",
+    name: routeLabels.arte,
     badge: "Mirada de artista",
     stops: [
       stop(
@@ -199,7 +200,7 @@ export const routes: Route[] = [
   },
   {
     id: "mercados",
-    name: "Mercados y oficios",
+    name: routeLabels.mercados,
     badge: "Vecino de mercado",
     stops: [
       stop(

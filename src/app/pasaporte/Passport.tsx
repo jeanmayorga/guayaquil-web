@@ -23,7 +23,7 @@ const colors = [
   "#ffcee2",
   "#b8e8ff",
 ];
-export function Passport() {
+export function Passport({ support }: { support: Record<string, string[]> }) {
   const [marks, setMarks] = useState<string[]>([]),
     [ready, setReady] = useState(false),
     [memory, localOnly] = useState(false);
@@ -138,6 +138,14 @@ export function Passport() {
                   {complete ? "¡Ganaste el sello!" : "Sello"} {r.badge}
                 </p>
               </header>
+              {support[r.id].map((ad, j) => (
+                <p
+                  key={j}
+                  className="break-words bg-secondary px-5 py-3 text-sm"
+                >
+                  <strong>Publicidad</strong> · {ad}
+                </p>
+              ))}
               <ol className="divide-y px-5">
                 {r.stops.map((s) => {
                   const marked = marks.includes(s.id);

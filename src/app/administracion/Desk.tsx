@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { destination } from "@/lib/local/sponsors";
 import { Board } from "@/components/Board";
 import { Weekly } from "./Weekly";
 import { useSearchParams } from "next/navigation";
@@ -443,7 +444,11 @@ export function Desk() {
                 i.details.fields?.name ||
                 i.target}
             </h2>
-            <p>{[i.contact, i.target].filter(Boolean).join(" · ")}</p>
+            <p>
+              {[i.contact, destination(i.target)?.name || i.target]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
             {i.kind === "report" && (
               <Link
                 className="link-more"

@@ -1,3 +1,4 @@
+import { destination, placements, sponsorLink } from "../local/sponsors";
 import { slugs } from "../shop/services";
 import { studioPath } from "./model";
 import { boards } from "../local/board";
@@ -8,6 +9,7 @@ export function returnQuery() {
   return k &&
     [
       ...services,
+      ...placements.map((p) => p.id),
       ...community,
       "huecas",
       "cartelera",
@@ -20,6 +22,8 @@ export function returnQuery() {
 }
 export function weeklyReturn() {
   const page = new URLSearchParams(window.location.search).get("volver");
+  const campaign = destination(page);
+  if (campaign) return sponsorLink(campaign.id);
   if (page && services.includes(page)) return "/servicios/" + page;
   if (page && community.includes(page)) return "/" + page + "#registrar";
   if (page === "huecas") return "/huecas";

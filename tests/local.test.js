@@ -154,3 +154,33 @@ test("Pasaporte con seis rutas e identificadores únicos y estables", () => {
   expect(toggleMark([], "noExiste")).toEqual([]);
   expect(toggleMark([], id)).toEqual([id]);
 });
+import {
+  placements,
+  sponsors,
+  sponsorLink,
+  destination,
+} from "../src/lib/local/sponsors";
+import { actions } from "../src/lib/city/input";
+test("Los patrocinios tienen destino propio y no mezclan rutas con votos ni barrios", () => {
+  expect(new Set(placements.map((i) => i.id)).size).toBe(23);
+  expect(new Set(placements.map((i) => i.path)).size).toBe(23);
+  for (const p of placements) {
+    expect(
+      actions.safeParse({
+        action: "campaign",
+        target: p.id,
+        details: { product: "sponsor", title: "Negocio", rate: 5 },
+      }).success,
+    ).toBeTrue();
+    expect(destination(p.id)).toEqual(p);
+    expect(sponsorLink(p.id)).toContain("#editor");
+  }
+  expect(destination("https://ejemplo.com")).toBeUndefined();
+  const ads = [
+    { target: "gye-huecas", title: "Uno", product: "sponsor" },
+    { target: "gye-ruta-huecas", title: "Dos", product: "sponsor" },
+    { target: "gye-ruta-huecas", title: "Tres", product: "premium" },
+  ];
+  expect(sponsors(ads, "gye-ruta-huecas")).toEqual(["Dos"]);
+  expect(sponsors(ads, "gye-barrio-urdesa")).toEqual([]);
+});

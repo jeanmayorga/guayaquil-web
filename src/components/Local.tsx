@@ -13,36 +13,66 @@ import type { Idea } from "@/lib/city/catalog";
 import { formatDate } from "@/lib/shop/model";
 import { mapUrl } from "@/lib/local/barrios";
 const base = "https://www.guayaquil.app";
-export const sections = [
-  ["/barrios", "Mi barrio"],
-  ["/huecas", "Huecas"],
-  ["/hecho-en-guayaquil", "Hecho en Guayaquil"],
-  ["/ayuda", "Guayaquil ayuda"],
-  ["/empleo", "Trabajo en Guayaquil"],
-  ["/pasaporte", "Pasaporte digital"],
-  ["/planes/gratis", "Guayaquil gratis"],
-];
+import {
+  sections,
+  placements,
+  sponsorLink,
+  sponsors,
+} from "@/lib/local/sponsors";
+import { cityData } from "@/lib/city/data";
+async function Support({ path }: { path: string }) {
+  const selected = placements.find((p) => p.path === path);
+  if (!selected) return null;
+  const ads = sponsors((await cityData()).ads, selected.id);
+  return (
+    <aside
+      aria-label="Patrocinadores"
+      className="mb-6 flex flex-wrap items-center gap-3 text-sm"
+    >
+      {ads.map((name, i) => (
+        <p key={i} className="paper min-w-0 break-words px-4 py-2">
+          <span className="font-bold">Publicidad</span> · {name}
+        </p>
+      ))}
+      <Link
+        prefetch={false}
+        rel="nofollow"
+        href={sponsorLink(selected.id)}
+        className="ml-auto font-semibold text-muted-foreground underline underline-offset-4"
+      >
+        {path.startsWith("/barrios/")
+          ? "Patrocinar este barrio"
+          : path === "/pasaporte"
+            ? "Patrocinar el pasaporte o una ruta"
+            : "Patrocinar esta sección"}
+      </Link>
+    </aside>
+  );
+}
 export function LocalNav({ current = "" }: { current?: string }) {
   return (
-    <nav
-      aria-label="Comunidad de Guayaquil"
-      className="my-6 flex flex-wrap items-center gap-2"
-    >
-      <span className="eyebrow mr-2">
-        <MapPinned size={17} /> La ciudad
-      </span>
-      {sections.map(([path, label]) => (
-        <Link
-          prefetch={false}
-          key={path}
-          className={current === path ? "pill" : "chip"}
-          aria-current={current === path ? "page" : undefined}
-          href={path}
-        >
-          {label}
-        </Link>
-      ))}
-    </nav>
+    <>
+      <nav
+        aria-label="Comunidad de Guayaquil"
+        className="my-6 flex flex-wrap items-center gap-2"
+      >
+        <span className="eyebrow mr-2">
+          <MapPinned size={17} /> La ciudad
+        </span>
+        {sections.map(([path, label]) => (
+          <Link
+            prefetch={false}
+            key={path}
+            className={current === path ? "pill" : "chip"}
+            aria-current={current === path ? "page" : undefined}
+            href={path}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {current && <Support path={current} />}
+    </>
   );
 }
 export function localMeta(
