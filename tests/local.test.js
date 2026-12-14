@@ -131,3 +131,26 @@ test("La vacante requiere empleador, horario, remuneración y evita pedidos de p
   ])
     expect(valid(change)).toBeFalse();
 });
+import {
+  routes,
+  readMarks,
+  toggleMark,
+  stopIds,
+} from "../src/lib/local/passport";
+test("Pasaporte con seis rutas e identificadores únicos y estables", () => {
+  expect(routes).toHaveLength(6);
+  expect(new Set(stopIds).size).toBe(32);
+  expect(stopIds).toHaveLength(32);
+  expect(
+    routes.every((r) =>
+      r.stops.every((s) => s.address && /^(https:\/\/|\/)/.test(s.source)),
+    ),
+  ).toBeTrue();
+  const id = stopIds[0];
+  expect(readMarks("{")).toEqual([]);
+  expect(readMarks('{"x":"test"}')).toEqual([]);
+  expect(readMarks(JSON.stringify([id, id, "inventado"]))).toEqual([id]);
+  expect(toggleMark([id], id)).toEqual([]);
+  expect(toggleMark([], "noExiste")).toEqual([]);
+  expect(toggleMark([], id)).toEqual([id]);
+});

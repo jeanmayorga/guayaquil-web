@@ -142,6 +142,13 @@ export default function PoliticaDePrivacidadPage() {
             Desde Mis fichas puedes retirar una publicación. Para solicitar la
             eliminación de datos usa <Link href="/contacto">Contacto</Link>.
           </p>
+          <h2>Pasaporte digital</h2>
+          <p>
+            Guardamos las paradas que marcas en el almacenamiento local de tu
+            navegador. El pasaporte funciona sin GPS y no sincroniza tus visitas
+            con tu cuenta. Puedes retirar cada marca en el pasaporte o borrar
+            los datos del sitio en tu navegador.
+          </p>
           <h2>Listas, votos y negocios</h2>
           <p>
             El voto por una hueca se vincula a tu cuenta para contar una sola

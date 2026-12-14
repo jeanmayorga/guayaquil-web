@@ -19,6 +19,7 @@ export const sections = [
   ["/hecho-en-guayaquil", "Hecho en Guayaquil"],
   ["/ayuda", "Guayaquil ayuda"],
   ["/empleo", "Trabajo en Guayaquil"],
+  ["/pasaporte", "Pasaporte digital"],
   ["/planes/gratis", "Guayaquil gratis"],
 ];
 export function LocalNav({ current = "" }: { current?: string }) {
