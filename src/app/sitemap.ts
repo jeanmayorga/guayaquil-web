@@ -20,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/descubrir",
     "/huecas",
     "/hecho-en-guayaquil",
+    "/ayuda",
     "/barrios",
     ...barrios.map((b) => "/barrios/" + b.slug),
     "/comer",

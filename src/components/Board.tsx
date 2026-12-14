@@ -8,6 +8,7 @@ import {
   type Listing,
   type Submission,
 } from "@/lib/local/board";
+import { reportUrl } from "@/lib/contact";
 import { cellphone } from "@/lib/shop/services";
 import { useShop } from "@/lib/shop/client";
 import { SignIn } from "@/app/espacios/Pay";
@@ -114,6 +115,20 @@ export function Entries({ rows, kind }: { rows: Listing[]; kind: Topic }) {
                     Sitio web
                   </a>
                 )}
+                {!sample && (
+                  <a
+                    className="text-sm underline"
+                    href={reportUrl(
+                      c.name,
+                      "https://www.guayaquil.app/" +
+                        boards[kind].path +
+                        "#" +
+                        p.id,
+                    )}
+                  >
+                    Reportar
+                  </a>
+                )}
                 <small>
                   {sample ? "Selección editorial" : "Ficha revisada"}
                 </small>
@@ -183,6 +198,13 @@ export function Propose({ kind }: { kind: Topic }) {
         Registro gratuito con revisión editorial. Publica solo información
         autorizada para difusión pública.
       </p>
+      {kind !== "marca" && (
+        <p className="mb-4 text-sm">
+          Comparte un enlace público seguro (https). Omite teléfonos, correos,
+          documentos, cuentas bancarias y domicilios. Retira el aviso cuando se
+          resuelva.
+        </p>
+      )}
       {error ? (
         <p>{error}</p>
       ) : !account?.verified ? (
@@ -265,7 +287,9 @@ export function Propose({ kind }: { kind: Topic }) {
               Enlace{" "}
               {kind === "marca"
                 ? "al catálogo o red social (opcional si tienes WhatsApp)"
-                : "oficial de la organización"}
+                : kind === "causa"
+                  ? "público de la iniciativa o del aviso original"
+                  : "oficial de la organización"}
               <input
                 className="field-input"
                 type="url"

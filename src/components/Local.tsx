@@ -17,6 +17,7 @@ export const sections = [
   ["/barrios", "Mi barrio"],
   ["/huecas", "Huecas"],
   ["/hecho-en-guayaquil", "Hecho en Guayaquil"],
+  ["/ayuda", "Guayaquil ayuda"],
   ["/planes/gratis", "Guayaquil gratis"],
 ];
 export function LocalNav({ current = "" }: { current?: string }) {

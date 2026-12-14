@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   if (!r.success)
     return problem(
       422,
-      "Revisa los textos, categoría y contacto. Usa un enlace https o un WhatsApp de Ecuador.",
+      "Revisa la categoría y los textos. Usa un enlace https en el campo correspondiente. Evita datos personales en la descripción.",
     );
   const session = await organizer();
   if (!session) return problem(401, "Inicia sesión para continuar.");

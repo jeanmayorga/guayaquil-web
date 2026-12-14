@@ -72,3 +72,32 @@ test("Presupuesto por persona, fechas locales y exclusiones", () => {
   expect(selectPlans(data, now, 5, "weekend", "")[0].price).toBe(5);
   expect(selectPlans(data, now, 5, "all", "musica")).toHaveLength(0);
 });
+test("Una causa requiere aviso público, vigencia y texto sin contactos privados", () => {
+  const content = {
+    name: "Minga",
+    zone: "Urdesa",
+    description: "Recuperación del parque",
+    category: "Voluntariado",
+    items: [],
+    phone: "",
+    until: "2026-12-30",
+    url: "https://guayaquil.gob.ec/",
+  };
+  const valid = (extra) =>
+    boardInput.safeParse({
+      kind: "causa",
+      action: "send",
+      consent: true,
+      content: { ...content, ...extra },
+    }).success;
+  expect(valid({})).toBeTrue();
+  for (const change of [
+    { url: "" },
+    { until: "" },
+    { phone: "593999999999" },
+    { description: "Llama al 099 999 9999" },
+    { items: ["mi@ejemplo.com"] },
+    { url: "https://test@ejemplo.com/" },
+  ])
+    expect(valid(change)).toBeFalse();
+});

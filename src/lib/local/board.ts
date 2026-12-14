@@ -1,5 +1,23 @@
 import { z } from "zod";
 export const boards = {
+  causa: {
+    path: "ayuda",
+    label: "Guayaquil ayuda",
+    cta: "Publicar un aviso solidario",
+    name: "Iniciativa o nombre de la mascota",
+    description:
+      "Cómo participar o identificar a la mascota. Incluye solo el sector, sin domicilios ni datos personales.",
+    catalog: "Fechas, necesidades o características",
+    categories: [
+      "Voluntariado",
+      "Adopción",
+      "Mascota perdida",
+      "Mascota encontrada",
+      "Mingas y reforestación",
+      "Donaciones en especie",
+      "Fundaciones",
+    ],
+  },
   marca: {
     path: "hecho-en-guayaquil",
     label: "Emprendimientos",
@@ -68,7 +86,12 @@ export const boardInput = z.discriminatedUnion("action", [
         !!(c.url || c.phone) &&
         (kind === "marca"
           ? c.items.length > 0 && !c.until
-          : !!c.until && !!c.url),
+          : !!c.until &&
+            !!c.url &&
+            !c.phone &&
+            !/(?:\d[ .-]*){9}|\S+@\S+|https?:\/\/|www\./i.test(
+              [c.name, c.zone, c.description, ...c.items].join(" "),
+            )),
     ),
   z.strictObject({
     action: z.enum(["withdraw", "close", "reject", "approve"]),
