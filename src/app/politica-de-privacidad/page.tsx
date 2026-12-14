@@ -105,6 +105,24 @@ export default function PoliticaDePrivacidadPage() {
             de tarjeta en su formulario. Para solicitar acceso o eliminación de
             datos, usa <Link href="/contacto">Contacto</Link>.
           </p>
+          <h2>Afiches, menús, organizadores y reservas</h2>
+          <p>
+            Guardamos la selección y el diseño de los afiches para permitir su
+            descarga. La información que el titular publica en una página
+            activa, incluido el número comercial de WhatsApp, es visible para
+            los visitantes. Al abrir WhatsApp se comparte el detalle del pedido
+            con ese servicio. Guayaquil.app no almacena ese carrito. Contamos
+            visitas y clics en perfiles de organizadores por día. Una marca de
+            sesión en la pestaña ayuda a evitar visitas duplicadas.
+          </p>
+          <p>
+            Para confirmar una reserva guardamos nombre, teléfono, horario,
+            cantidad de personas y estado. Son accesibles para el titular del
+            local, quien puede gestionar y eliminar reservas pasadas o
+            canceladas. El navegador conserva la referencia privada de la
+            reserva para que puedas cancelarla. Para corregir o eliminar datos,{" "}
+            <Link href="/contacto">contáctanos</Link>.
+          </p>
           <h2>Carteleras semanales</h2>
           <p>
             Vinculamos los pedidos con tu cuenta y guardamos la selección de

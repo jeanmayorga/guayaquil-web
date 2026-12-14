@@ -138,3 +138,13 @@ El alta en `/publicar` y `/negocios` sigue siendo gratuita. Tras la aprobación,
 Aplica `supabase/migrations/20261214010000_invites_spaces.sql` después de la migración de carteleras. Se reutilizan las cuatro variables de PayPhone y el dominio autorizado. Los nuevos importes incluyen el 15 % de IVA, calculado en centavos. Los pedidos usan referencias `gya-`, retorno explícito `/api/tienda/retorno` y cancelación en `/espacios?pago=cancelado#pedidos`. Las referencias `gye-` siguen reservadas para carteleras. El servidor verifica referencia, transacción, importe exacto, moneda, estado y tienda si PayPhone la devuelve antes de acreditar. Si se interrumpe la vuelta, usar **Verificar pago** de inmediato. El parámetro de la URL jamás acredita el pedido.
 
 Prueba con `bun test tests/shop.test.js tests/weekly.test.js` y en una base local aislada con `psql -X -v ON_ERROR_STOP=1 -f tests/shop.sql`. Las simulaciones cubren los cuatro precios, permisos, doble confirmación, diseño reservado, activación y reingreso con QR. Para comprobar la integración bancaria completa hay que completar una compra autorizada y revisar el destino de la redirección y el pedido acreditado.
+
+## Servicios locales
+
+El catálogo público está en `/servicios`. El afiche individual usa el catálogo de funciones vigentes y entrega dos PNG con un QR hacia la ficha del evento. Cada combinación de función, datos y paleta tiene una referencia de contenido. El comprador recupera ambas descargas en `/espacios#pedidos`. La cartelera semanal mantiene su propia sección.
+
+La migración `20261214030000_local_services.sql` requiere la de invitaciones. Mantiene los permisos privados y usa las mismas credenciales PayPhone y rutas de confirmación de la tienda. Los tres planes mensuales se renuevan con un pago manual. La acreditación es atómica, mantiene el identificador del QR y suma un mes al vencimiento cuando se renueva durante la última semana. Solo una ficha aprobada habilita los servicios de restaurante. Las páginas de los organizadores toman la agenda de su propia cuenta. Las estadísticas cuentan vistas y aperturas de eventos en los últimos 30 días.
+
+Las reservas respetan la zona horaria de Guayaquil. El aforo se asigna por hora de inicio. Las solicitudes para el mismo local se serializan antes de comprobar plazas. El titular administra sus reservas en `/servicios/reservas`. Los clientes pueden cancelar desde el navegador de la reserva. El botón del menú prepara un pedido en WhatsApp que el cliente decide enviar.
+
+Ejecuta `bun test` y, en una instancia PostgreSQL local con las migraciones aplicadas, `psql -X -v ON_ERROR_STOP=1 -f tests/services.sql`. La prueba de base de datos usa transacciones revertidas y datos ficticios.

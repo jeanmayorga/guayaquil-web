@@ -23,6 +23,9 @@ export default async function Page() {
           <Link href="#editor" className="pill">
             Registrar mi local gratis
           </Link>
+          <Link href="/servicios" className="chip">
+            Menú QR, reservas y más
+          </Link>
           <Link href="/espacios" className="chip">
             Comprar espacio destacado
           </Link>

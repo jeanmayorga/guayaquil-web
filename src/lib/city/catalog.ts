@@ -45,6 +45,7 @@ export type Idea = {
   start?: string;
   hours?: string[];
   menu?: string;
+  booking?: string;
   phone?: string;
   kind?: string;
   cuisine?: string;

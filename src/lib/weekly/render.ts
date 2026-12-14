@@ -5,6 +5,8 @@ import { renderAsync } from "@resvg/resvg-js";
 import { PDFDocument, PDFString, rgb } from "pdf-lib";
 import { periodLabel, styles, venueUrl, type Poster } from "./model";
 
+import QRCode from "qrcode";
+import { eventLink, type PosterFile } from "../shop/services";
 const files = ["font500.ttf", "font800.ttf"].map((n) =>
   join(process.cwd(), "src/lib/weekly/fonts", n),
 );
@@ -276,4 +278,125 @@ export async function artwork(poster: Poster, format: Format) {
     page.node.addAnnot(ref);
   }
   return doc.save();
+}
+
+export async function singlePoster(
+  { entry: e, style }: PosterFile,
+  format: "story" | "post",
+  sample = false,
+) {
+  const { ink, base, light, accent } = styles[style],
+    story = format === "story",
+    h = story ? 1920 : 1350;
+  const parts = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="${h}"><rect width="1080" height="${h}" fill="${base}"/>`,
+  ];
+  function label(
+    x: number,
+    y: number,
+    line: string,
+    max: number,
+    sz: number,
+    color = light,
+    f = 1,
+  ) {
+    const s = Array.from(line.normalize("NFC"))
+      .filter((ch) => faces[f].hasGlyphForCodePoint(ch.codePointAt(0)!))
+      .join("")
+      .trim();
+    const size = Math.min(sz, max / Math.max(0.01, width(s, 1, f)));
+    parts.push(
+      `<text x="${x}" y="${y}" font-family="${faces[f].familyName}" font-size="${size}" fill="${color}">${xml(s)}</text>`,
+    );
+  }
+  const center = story ? 460 : 246;
+  parts.push(`<circle cx="782" cy="${center}" r="374" fill="${accent}"/>`);
+  for (let i = 0; i < 11; i++)
+    parts.push(
+      `<ellipse cx="782" cy="${center}" rx="332" ry="98" transform="rotate(${(i * 180) / 11} 782 ${center})" fill="none" stroke="${ink}" stroke-width="8"/>`,
+    );
+  parts.push(
+    `<circle cx="782" cy="${center}" r="80" fill="${light}"/><circle cx="782" cy="${center}" r="28" fill="${ink}"/>`,
+  );
+  const top = story ? 150 : 75;
+  label(64, top, "GUAYAQUIL.APP", 376, 43);
+  const date = new Date(e.at.slice(0, 10) + "T12:00Z");
+  label(58, top + 224, String(date.getUTCDate()).padStart(2, "0"), 330, 234);
+  label(
+    70,
+    top + 310,
+    date
+      .toLocaleDateString("es-EC", {
+        timeZone: "UTC",
+        month: "short",
+        year: "numeric",
+      })
+      .toUpperCase(),
+    302,
+    65,
+  );
+  const middle = story ? 850 : 495;
+  parts.push(
+    `<path fill="${ink}" d="M0 ${middle}L1080 ${middle - 95}V${h}H0Z"/>`,
+  );
+  const lines: string[] = [];
+  for (const word of e.name.split(/\s+/)) {
+    const last = lines.at(-1);
+    if (!last || (lines.length < 3 && width(last + " " + word, 112, 1) > 918))
+      lines.push(word);
+    else lines[lines.length - 1] += " " + word;
+  }
+  const lineStep = story ? 139 : 118;
+  const y = middle + (story ? 244 : 190);
+  lines.forEach((l, i) =>
+    label(
+      68,
+      y + (i - (lines.length - 1) / 2) * lineStep,
+      l,
+      944,
+      lineStep * 1.02,
+    ),
+  );
+  const foot = story ? 1480 : 1038;
+  label(70, foot - 65, e.venue, 932, 62, cream);
+  parts.push(
+    `<rect x="70" y="${foot - 20}" width="938" height="3" fill="${light}"/>`,
+  );
+  label(
+    70,
+    foot + 87,
+    week[date.getUTCDay()] + " · " + e.at.slice(11, 16),
+    650,
+    88,
+    accent,
+  );
+  label(70, foot + 162, e.price || "Ver detalles", 634, 54, cream);
+  label(70, foot + 237, "Escanea para ver el evento  →", 650, 40, light, 0);
+  const q = QRCode.create(eventLink(e.slug), {
+      errorCorrectionLevel: "M",
+    }).modules,
+    step = 220 / (q.size + 8);
+  parts.push(
+    `<rect x="788" y="${foot + 28}" width="220" height="220" rx="10" fill="#fff"/><path fill="#000" transform="translate(788 ${foot + 28}) scale(${step})" d="`,
+  );
+  for (let i = 0; i < q.size; i++)
+    for (let j = 0; j < q.size; j++)
+      if (q.get(i, j)) parts.push(`M${j + 4} ${i + 4}h1.02v1.02h-1.02Z`);
+  parts.push('"/>');
+  if (sample) {
+    parts.push(
+      `<g transform="rotate(-14 540 ${middle})" opacity=".8"><rect y="${middle - 42}" width="1080" height="80" fill="${cream}"/>`,
+    );
+    label(290, middle + 15, "MUESTRA · GUAYAQUIL.APP", 510, 40, ink);
+    parts.push("</g>");
+  }
+  parts.push("</svg>");
+  return new Uint8Array(
+    (
+      await renderAsync(parts.join(""), {
+        font,
+        fitTo: { mode: "width", value: sample ? 540 : 1080 },
+      })
+    ).asPng(),
+  );
 }

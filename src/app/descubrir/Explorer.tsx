@@ -217,7 +217,12 @@ function Card({
               <p className="text-sm">Consulta el horario con el local.</p>
             )}
             <div className="flex flex-wrap gap-3 text-sm font-bold">
-              {i.phone && (
+              {i.booking && (
+                <a href={i.booking} className="link-more">
+                  Reservar mesa →
+                </a>
+              )}
+              {i.phone && !i.booking && (
                 <a
                   className="sea hover:underline"
                   href={

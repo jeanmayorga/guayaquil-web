@@ -1,3 +1,5 @@
+import { weeklyCatalog } from "@/lib/weekly/catalog";
+import { quote } from "@/lib/weekly/quote";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { organizer, sameSite, problem, reply } from "@/lib/organizer/session";
@@ -36,8 +38,11 @@ function failure(code: string) {
       );
   }
 }
-async function member(db: SupabaseClient, input: object) {
-  const { data, error } = await db.rpc("shop_member", { input });
+async function member(db: SupabaseClient, input: object, service = false) {
+  const { data, error } = await db.rpc(
+    service ? "service_member" : "shop_member",
+    { input },
+  );
   return error ? failure(error.code) : data;
 }
 export async function GET(request: Request) {
@@ -169,7 +174,12 @@ export async function POST(req: Request) {
       );
     }
   }
-  if (input.action !== "invite" && input.action !== "space")
+  if (
+    input.action !== "invite" &&
+    input.action !== "space" &&
+    input.action !== "poster" &&
+    input.action !== "service"
+  )
     return failure("PT422");
   const c = config();
   if (!c || req.headers.get("origin") !== c.origin)
@@ -186,9 +196,28 @@ export async function POST(req: Request) {
     target =
       "invite-" +
       createHash("sha256").update(JSON.stringify(design)).digest("hex");
-  } else target = input.target;
+  } else if (input.action === "poster") target = input.quote;
+  else target = input.target;
   const product = input.product;
-  const order = await member(db, { action: "create", target, product, design });
+  let payload: object | undefined;
+  if (input.action === "poster") {
+    const entry = (await weeklyCatalog()).find((e) => e.key === input.key);
+    if (
+      !entry ||
+      Date.parse(entry.at.slice(0, 16) + ":00-05:00") <= Date.now() + 900000 ||
+      quote({ style: input.style, entries: [entry] }) !== input.quote
+    )
+      return problem(
+        409,
+        "El evento cambió o está por comenzar. Actualiza la muestra antes de pagar.",
+      );
+    payload = { style: input.style, entry };
+  } else if (input.action === "service") payload = input.config;
+  const order = await member(
+    db,
+    { action: "create", target, product, design, config: payload },
+    !!payload,
+  );
   if (order instanceof Response) return order;
   if (order.status !== "creating") return resume(order);
   if (order.cents !== products[product].cents || order.product !== product)

@@ -10,6 +10,7 @@ import {
   type Space,
   type Order,
 } from "@/lib/shop/model";
+import { isService, servicePath } from "@/lib/shop/services";
 import { Pay, SignIn } from "./Pay";
 import { Attendance } from "./Attendance";
 
@@ -122,6 +123,37 @@ function Purchase({
       {order.status === "paid" &&
         (invite ? (
           <Attendance order={order} refresh={refresh} />
+        ) : order.product === "poster" ? (
+          <div className="mt-4 flex flex-wrap gap-3">
+            {(["story", "post", "link"] as const).map((format, i) => (
+              <a
+                className={i === 0 ? "pill" : "chip"}
+                key={format}
+                href={
+                  "/api/carteleras/afiche?id=" + order.id + "&format=" + format
+                }
+                target={i === 2 ? "_blank" : undefined}
+                rel="noopener"
+                download={i !== 2}
+              >
+                {["Historia PNG", "Publicación PNG", "Abrir evento"][i]}
+              </a>
+            ))}
+          </div>
+        ) : isService(order.product) ? (
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            Período hasta el {formatDate(order.expires_at!)}
+            <Link
+              className="pill"
+              href={
+                servicePath(order.product) +
+                "?ficha=" +
+                encodeURIComponent(order.target.split(":")[1])
+              }
+            >
+              Administrar servicio
+            </Link>
+          </div>
         ) : (
           <p className="mt-3">
             Vigencia contratada hasta el {formatDate(order.expires_at!)}.{" "}
@@ -151,7 +183,13 @@ function Purchase({
       )}
       {order.status === "failed" && (
         <Link
-          href={invite ? "/invitaciones" : "#fichas"}
+          href={
+            isService(order.product)
+              ? servicePath(order.product)
+              : invite
+                ? "/invitaciones"
+                : "#fichas"
+          }
           className="link-more mt-4"
         >
           Volver a intentar
@@ -245,9 +283,7 @@ export function Storefront() {
               <Purchase key={o.id} order={o} refresh={refresh} />
             ))
           ) : (
-            <p>
-              Cuando compres una invitación o un espacio verás aquí el detalle.
-            </p>
+            <p>Aquí aparecerán tus pedidos, enlaces y descargas.</p>
           )}
         </div>
       </section>

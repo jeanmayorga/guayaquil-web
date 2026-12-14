@@ -75,6 +75,13 @@ export default function Spaces() {
           </section>
         ))}
       </div>
+      <Link
+        href="/servicios"
+        className="paper mt-5 flex flex-wrap items-center justify-between gap-3 p-5"
+      >
+        <b>Afiches, carteleras, menús QR, páginas y reservas</b>
+        <span className="link-more">Ver los cinco servicios →</span>
+      </Link>
       <Storefront />
       <p className="mt-8 text-sm">
         ¿Buscas tus carteleras de $15?{" "}

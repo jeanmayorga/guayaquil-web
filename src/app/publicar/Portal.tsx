@@ -149,6 +149,12 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
             <Link href="/espacios" className="link-more text-sm">
               Mis espacios y compras
             </Link>
+            <Link href="/servicios/organizadores" className="link-more text-sm">
+              Mi página de organizador
+            </Link>
+            <Link href="/servicios/afiche" className="link-more text-sm">
+              Diseñar afiche
+            </Link>
             <Link href="/negocios/cartelera" className="link-more text-sm">
               Crear cartelera semanal
             </Link>

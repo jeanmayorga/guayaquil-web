@@ -1,5 +1,10 @@
 import { z } from "zod";
+import { serviceBuy, posterBuy } from "./services";
 export const products = {
+  poster: { name: "Afiche individual", cents: 700 },
+  menu: { name: "Menú digital QR", cents: 1900 },
+  profile: { name: "Página para organizadores", cents: 2900 },
+  booking: { name: "Reservas para restaurantes", cents: 3900 },
   standard: { name: "Invitación Estándar", cents: 999 },
   premium: { name: "Invitación Premium", cents: 1999 },
   event: { name: "Evento destacado", cents: 1000 },
@@ -62,6 +67,8 @@ export type Design = z.infer<typeof design>;
 const id = z.uuid();
 const guest = { share: id, guest: id };
 export const shopInput = z.discriminatedUnion("action", [
+  serviceBuy,
+  posterBuy,
   z
     .strictObject({
       action: z.literal("invite"),

@@ -27,7 +27,9 @@ export function applyPins(rows: EventCard[], pins: Pins) {
     return Object.hasOwn(pins, key) ? { ...e, locationPin: pins[key] } : e;
   });
 }
+type ToolLink = { target: string; product: "menu" | "booking"; id: string };
 type Directory = {
+  links?: ToolLink[];
   pins: Pins;
   businesses: { id: string; data: Business }[];
   ads: Ad[];
@@ -36,9 +38,15 @@ type Directory = {
 export function approvedDining({
   businesses,
   pins,
-}: Pick<Directory, "businesses" | "pins">) {
+  links = [],
+}: Pick<Directory, "businesses" | "pins" | "links">) {
   return businesses.map((b) => ({
     ...business(b.id, b.data),
+    ...Object.fromEntries(
+      links
+        .filter((l) => l.target === b.id)
+        .map((l) => [l.product, "/s/" + l.id]),
+    ),
     point: pins[b.id]?.point,
   }));
 }
@@ -51,9 +59,12 @@ export const cityData = unstable_cache(
       console.warn("Directorio editorial sin actualización", error.code);
       return { businesses: [], ads: [], top: {}, pins: {} };
     }
-    return data;
+    const { data: links } = await writer.rpc("service_public", {
+      input: { action: "links" },
+    });
+    return { ...data, links: links ?? [] };
   },
-  ["city-directory-v2"],
+  ["city-directory-v3"],
   { revalidate: 300, tags: ["ciudad"] },
 );
 const multicines = unstable_cache(

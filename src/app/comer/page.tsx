@@ -12,10 +12,10 @@ export const metadata = {
 };
 export const revalidate = 300;
 export default async function Dining() {
-  const { businesses, pins, ads, top } = await cityData();
+  const { businesses, pins, ads, top, links } = await cityData();
   const ideas = [
     ...directory().filter((i) => i.kind),
-    ...approvedDining({ businesses, pins }),
+    ...approvedDining({ businesses, pins, links }),
   ].map((i) => ({
     ...i,
     highlight: ads.find(

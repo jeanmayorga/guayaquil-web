@@ -96,6 +96,10 @@ test("Cada checkout fija importe, IVA, moneda, comercio y retorno de Guayaquil",
       ["premium", 1999, 261],
       ["event", 1000, 130],
       ["business", 1500, 196],
+      ["poster", 700, 91],
+      ["menu", 1900, 248],
+      ["profile", 2900, 378],
+      ["booking", 3900, 509],
     ]) {
       expect(products[product].cents).toBe(total);
       expect(includedTax(total)).toBe(iva);

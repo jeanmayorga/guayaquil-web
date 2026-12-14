@@ -112,6 +112,39 @@ export default function TerminosPage() {
             <Link href="/contacto">contáctanos</Link> con la referencia del
             pedido.
           </p>
+          <h2>Servicios para negocios y organizadores</h2>
+          <p>
+            Por USD 7 el afiche individual incluye dos imágenes PNG y un enlace
+            al evento elegido. Revisa la muestra y asegúrate de tener permiso
+            para publicarla. Los archivos reflejan los datos al comprar. La
+            difusión en redes corre por tu cuenta.
+          </p>
+          <p>
+            El menú QR cuesta USD 19 al mes, la página de organizador USD 29 y
+            las reservas USD 39 por local al mes. Los precios incluyen IVA. Cada
+            pago activa un mes desde la confirmación. Puedes renovar manualmente
+            en los últimos siete días para sumar un mes al vencimiento o
+            reactivar después por un mes desde el nuevo pago. No hay débitos
+            automáticos. Pausar una página no detiene el plazo. Los servicios de
+            restaurantes requieren una ficha aprobada y visible. Al vencer, la
+            página queda fuera de línea hasta la renovación.
+          </p>
+          <p>
+            El restaurante mantiene actualizados los precios, productos,
+            horarios y cupos. Los pedidos se coordinan en WhatsApp. Las reservas
+            son gratuitas para el comensal y se confirman según los cupos de
+            cada turno. Si el local cambia los horarios o pausa la página, debe
+            atender las reservas previas o comunicar y gestionar su cancelación.
+            El cliente puede cancelar antes del turno en el mismo navegador. El
+            local solo debe usar los datos para gestionar la reserva.
+          </p>
+          <p>
+            La página del organizador reúne eventos propios, publicados y
+            vigentes. Las visitas y clics son indicadores orientativos. Los
+            servicios no incluyen entradas ni publicidad destacada. Para revisar
+            un cobro, consulta <Link href="/espacios#pedidos">Mis compras</Link>
+            .
+          </p>
           <h2>Cartelera semanal</h2>
           <p>
             La muestra es gratuita. Por un pago único de USD 15 puedes descargar

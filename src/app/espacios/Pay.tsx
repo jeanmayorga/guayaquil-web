@@ -9,6 +9,7 @@ import {
   type Product,
   type Shop,
 } from "@/lib/shop/model";
+import { isService, slugs } from "@/lib/shop/services";
 import { checkout } from "@/lib/shop/client";
 
 export function SignIn({
@@ -85,7 +86,13 @@ export function Pay({
       {!account?.verified ? (
         <SignIn
           account={account}
-          back={remember ? "invitaciones" : "espacios"}
+          back={
+            isService(product)
+              ? slugs[product]
+              : remember
+                ? "invitaciones"
+                : "espacios"
+          }
           remember={remember}
         />
       ) : !account.enabled ? (
@@ -100,9 +107,13 @@ export function Pay({
               key={product}
             />
             <span>
-              {remember
-                ? "Revisé los datos y tengo permiso para compartir el contenido."
-                : "Represento al titular de la ficha y revisé la vigencia."}{" "}
+              {isService(product)
+                ? product === "poster"
+                  ? "Tengo permiso para crear este afiche y revisé la muestra."
+                  : "Tengo permiso para publicar los datos. El plan se renueva manualmente y los cambios se publican al pagar."
+                : remember
+                  ? "Revisé los datos y tengo permiso para compartir el contenido."
+                  : "Represento al titular de la ficha y revisé la vigencia."}{" "}
               Acepto los{" "}
               <Link target="_blank" href="/terminos" className="underline">
                 términos

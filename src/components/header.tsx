@@ -106,6 +106,13 @@ export function Header() {
             Crear invitación
           </Link>
           <Link
+            href="/servicios"
+            className="sm:hidden"
+            onClick={() => setOpen(false)}
+          >
+            Servicios para negocios
+          </Link>
+          <Link
             href="/espacios"
             className="sm:hidden"
             onClick={() => setOpen(false)}

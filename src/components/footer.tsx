@@ -46,6 +46,7 @@ const columns = [
       ["/tickets", "Tickets en venta"],
       ["/tickets/vender", "Vender mis tickets"],
       ["/invitaciones", "Invitaciones digitales"],
+      ["/servicios", "Servicios para negocios"],
       ["/espacios", "Comprar un espacio"],
       ["/espacios#pedidos", "Mis compras e invitados"],
       ["/negocios", "Negocios y publicidad"],

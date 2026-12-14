@@ -185,6 +185,9 @@ export default async function Home() {
           <Link className="pill" href="/invitaciones">
             Crear una invitación <ArrowRight size={16} />
           </Link>
+          <Link className="chip" href="/servicios">
+            Servicios para negocios
+          </Link>
           <Link className="chip" href="/espacios">
             Destacar mi evento o local
           </Link>
