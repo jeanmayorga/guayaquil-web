@@ -148,3 +148,11 @@ La migración `20261214030000_local_services.sql` requiere la de invitaciones. M
 Las reservas respetan la zona horaria de Guayaquil. El aforo se asigna por hora de inicio. Las solicitudes para el mismo local se serializan antes de comprobar plazas. El titular administra sus reservas en `/servicios/reservas`. Los clientes pueden cancelar desde el navegador de la reserva. El botón del menú prepara un pedido en WhatsApp que el cliente decide enviar.
 
 Ejecuta `bun test` y, en una instancia PostgreSQL local con las migraciones aplicadas, `psql -X -v ON_ERROR_STOP=1 -f tests/services.sql`. La prueba de base de datos usa transacciones revertidas y datos ficticios.
+
+## Patrocinios de 30 días
+
+El anunciante elige el destino en Negocios y envía el texto. En Administración → Publicidad, aprobar la solicitud habilita el pago único en Mis solicitudes. Solo la confirmación de PayPhone publica el anuncio. El servidor fija USD 100,00 con USD 13,04 de IVA incluido. El pedido vinculado conserva la referencia y la vigencia. Para volver a anunciarse tras el vencimiento se envía otra solicitud.
+
+Aplica `20261214181000_paid_sponsors.sql` después de los servicios locales. El retorno usa `/api/tienda/retorno`. La tarea protegida con `CRON_SECRET` consulta cada dos minutos los patrocinios pendientes de la última hora. Solo verifica operaciones ya iniciadas. Si no vuelve el navegador, se puede usar Verificar pago en Mis compras. Los enlaces pendientes sin transacción se liberan al verificar después de 15 minutos.
+
+En una base de prueba con las migraciones instaladas, ejecuta `psql -X -v ON_ERROR_STOP=1 -f tests/sponsors.sql` y `bun test tests/shop.test.js`. El pago aprobado se simula sin cargos ni datos de titulares.

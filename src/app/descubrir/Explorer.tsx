@@ -378,7 +378,7 @@ export function Explorer({
     setDeals(false);
     setSort("");
   }
-  const sponsor = ads.find(
+  const sponsors = ads.filter(
     (a) => a.product === "sponsor" && a.target === (dining ? "comer" : theme),
   );
   return (
@@ -537,9 +537,11 @@ export function Explorer({
         {sort === "personal" &&
           "Priorizamos lo que sigues y las categorías de tus favoritos en este dispositivo."}
       </p>
-      {sponsor && (
-        <p className="paper mb-4 p-4">Patrocinado por {sponsor.title}</p>
-      )}
+      {sponsors.map((sponsor, i) => (
+        <p className="paper mb-4 break-words p-4" key={i}>
+          Publicidad · {sponsor.title}
+        </p>
+      ))}
       <div className="mb-4 flex items-center gap-4">
         <b role="status">
           {seed && rows.length

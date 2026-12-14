@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { serviceBuy, posterBuy } from "./services";
 export const products = {
+  sponsor: { name: "Patrocinio por 30 días", cents: 10000 },
   poster: { name: "Afiche individual", cents: 700 },
   menu: { name: "Menú digital QR", cents: 1900 },
   profile: { name: "Página para organizadores", cents: 2900 },
@@ -67,6 +68,13 @@ export type Design = z.infer<typeof design>;
 const id = z.uuid();
 const guest = { share: id, guest: id };
 export const shopInput = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("sponsor"),
+    product: z.literal("sponsor"),
+    campaign: id,
+    target: z.string().regex(/^[a-z0-9_-]{1,120}$/),
+    consent: z.literal(true),
+  }),
   serviceBuy,
   posterBuy,
   z
@@ -105,6 +113,7 @@ export type Order = {
   title: string;
   cents: number;
   share: string | null;
+  campaign?: string | null;
   product: Product;
   target: string;
   created_at: string;

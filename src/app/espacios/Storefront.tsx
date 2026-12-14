@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { forOrder } from "@/lib/local/advertising";
 import { useEffect, useState } from "react";
 import { checkout, useShop, request } from "@/lib/shop/client";
 import {
@@ -81,6 +82,8 @@ function Purchase({
   const [busy, wait] = useState(false),
     [msg, say] = useState("");
   const invite = isInvitation(order.product);
+  const space =
+    order.product === "sponsor" ? forOrder(order.target) : undefined;
   async function act(action: "resume" | "check") {
     wait(true);
     say("");
@@ -120,9 +123,25 @@ function Purchase({
       <p className="break-words text-xs text-muted-foreground">
         {formatDate(order.created_at)} · {order.reference}
       </p>
+      {space && <p className="my-2 font-semibold">{space.name} · 30 días</p>}
       {order.status === "paid" &&
         (invite ? (
           <Attendance order={order} refresh={refresh} />
+        ) : order.product === "sponsor" ? (
+          <div className="mt-4 grid justify-items-start gap-3">
+            <p>
+              Patrocinio pagado hasta el {formatDate(order.expires_at!)}. Sin
+              renovación automática.
+            </p>
+            {space && (
+              <Link className="pill" href={space.path}>
+                Ver espacio patrocinado
+              </Link>
+            )}
+            <Link href="/negocios#solicitudes" className="link-more">
+              Mis solicitudes
+            </Link>
+          </div>
         ) : order.product === "poster" ? (
           <div className="mt-4 flex flex-wrap gap-3">
             {(["story", "post", "link"] as const).map((format, i) => (
@@ -184,11 +203,13 @@ function Purchase({
       {order.status === "failed" && (
         <Link
           href={
-            isService(order.product)
-              ? servicePath(order.product)
-              : invite
-                ? "/invitaciones"
-                : "#fichas"
+            order.product === "sponsor"
+              ? "/negocios#solicitudes"
+              : isService(order.product)
+                ? servicePath(order.product)
+                : invite
+                  ? "/invitaciones"
+                  : "#fichas"
           }
           className="link-more mt-4"
         >

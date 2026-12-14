@@ -1,3 +1,4 @@
+import { adSpace } from "@/lib/local/advertising";
 import { weeklyCatalog } from "@/lib/weekly/catalog";
 import { quote } from "@/lib/weekly/quote";
 import { createHash } from "node:crypto";
@@ -38,11 +39,8 @@ function failure(code: string) {
       );
   }
 }
-async function member(db: SupabaseClient, input: object, service = false) {
-  const { data, error } = await db.rpc(
-    service ? "service_member" : "shop_member",
-    { input },
-  );
+async function member(db: SupabaseClient, input: object, rpc = "shop_member") {
+  const { data, error } = await db.rpc(rpc, { input });
   return error ? failure(error.code) : data;
 }
 export async function GET(request: Request) {
@@ -177,6 +175,7 @@ export async function POST(req: Request) {
   if (
     input.action !== "invite" &&
     input.action !== "space" &&
+    input.action !== "sponsor" &&
     input.action !== "poster" &&
     input.action !== "service"
   )
@@ -213,15 +212,26 @@ export async function POST(req: Request) {
       );
     payload = { style: input.style, entry };
   } else if (input.action === "service") payload = input.config;
-  const order = await member(
-    db,
-    { action: "create", target, product, design, config: payload },
-    !!payload,
-  );
+  if (input.action === "sponsor" && !adSpace(input.target))
+    return problem(422, "Elige un espacio de patrocinio disponible.");
+  const order =
+    input.action === "sponsor"
+      ? await member(db, { campaign: input.campaign, target }, "sponsor_order")
+      : await member(
+          db,
+          { action: "create", target, product, design, config: payload },
+          payload ? "service_member" : "shop_member",
+        );
   if (order instanceof Response) return order;
-  if (order.status !== "creating") return resume(order);
-  if (order.cents !== products[product].cents || order.product !== product)
+  if (
+    order.cents !== products[product].cents ||
+    order.product !== product ||
+    (input.action === "sponsor" &&
+      (order.campaign !== input.campaign ||
+        order.target !== "sponsor:" + input.target))
+  )
     return failure("PT409");
+  if (order.status !== "creating") return resume(order);
   let url;
   try {
     url = await prepare(c, order.reference, product);

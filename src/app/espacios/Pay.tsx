@@ -107,13 +107,15 @@ export function Pay({
               key={product}
             />
             <span>
-              {isService(product)
-                ? product === "poster"
-                  ? "Tengo permiso para crear este afiche y revisé la muestra."
-                  : "Tengo permiso para publicar los datos. El plan se renueva manualmente y los cambios se publican al pagar."
-                : remember
-                  ? "Revisé los datos y tengo permiso para compartir el contenido."
-                  : "Represento al titular de la ficha y revisé la vigencia."}{" "}
+              {product === "sponsor"
+                ? "Revisé mi anuncio. Autorizo el pago único por 30 días de publicación, sin renovación automática."
+                : isService(product)
+                  ? product === "poster"
+                    ? "Tengo permiso para crear este afiche y revisé la muestra."
+                    : "Tengo permiso para publicar los datos. El plan se renueva manualmente y los cambios se publican al pagar."
+                  : remember
+                    ? "Revisé los datos y tengo permiso para compartir el contenido."
+                    : "Represento al titular de la ficha y revisé la vigencia."}{" "}
               Acepto los{" "}
               <Link target="_blank" href="/terminos" className="underline">
                 términos
@@ -141,7 +143,9 @@ export function Pay({
             <CreditCard size={18} />
             {busy
               ? "Abriendo PayPhone…"
-              : "Pagar " + money(price) + " con tarjeta"}
+              : "Pagar " +
+                money(price) +
+                (product === "sponsor" ? " con PayPhone" : " con tarjeta")}
           </button>
           {error && <p role="alert">{error}</p>}
         </>

@@ -75,6 +75,28 @@ test("Cinco plantillas y restricciones por plan", () => {
   ).toBe(false);
 });
 
+test("Patrocinio de 30 días con campaña propia, precio fijo y consentimiento", () => {
+  const data = {
+    action: "sponsor",
+    product: "sponsor",
+    target: "gye-barrio-urdesa",
+    campaign: "10000000-0000-4000-8000-000000000007",
+    consent: true,
+  };
+  expect(shopInput.safeParse(data).success).toBeTrue();
+  for (const update of [
+    { campaign: "" },
+    { product: "business" },
+    { target: "/espacios" },
+    { status: "paid" },
+    { action: "space" },
+    { consent: false },
+    { amount: 1 },
+    { expires_at: "2099-12-31" },
+  ])
+    expect(shopInput.safeParse({ ...data, ...update }).success).toBeFalse();
+});
+
 test("Cada checkout fija importe, IVA, moneda, comercio y retorno de Guayaquil", async () => {
   const original = globalThis.fetch;
   const ref = "gya-" + "1".repeat(32);
@@ -92,6 +114,7 @@ test("Cada checkout fija importe, IVA, moneda, comercio y retorno de Guayaquil",
       return Response.json(tx);
     };
     for (const [product, total, iva] of [
+      ["sponsor", 10000, 1304],
       ["standard", 999, 130],
       ["premium", 1999, 261],
       ["event", 1000, 130],
@@ -126,6 +149,22 @@ test("Cada checkout fija importe, IVA, moneda, comercio y retorno de Guayaquil",
       };
       expect((await verify(c, ref, undefined, product)).action).toBe("paid");
       expect(calls.at(-1).data).toEqual({ id: 44, clientTxId: ref });
+      if (product === "sponsor") {
+        const approved = tx;
+        for (const diff of [
+          { storeId: "other" },
+          { currency: "EUR" },
+          { clientTransactionId: "otra" },
+          { statusCode: 2 },
+          { transactionId: 45 },
+        ]) {
+          tx = { ...approved, ...diff };
+          expect(await verify(c, ref, 44, product)).toBeNull();
+        }
+        tx = { ...approved, statusCode: 2, transactionStatus: "Canceled" };
+        expect((await verify(c, ref, 44, product)).action).toBe("failed");
+        tx = approved;
+      }
       tx.amount -= 1;
       expect(await verify(c, ref, 44, product)).toBeNull();
       expect(await verify(c, ref, 44)).toBeNull();

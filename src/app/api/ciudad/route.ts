@@ -1,6 +1,7 @@
 import { revalidateTag } from "next/cache";
 import { createHash, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
+import { adSpace } from "@/lib/local/advertising";
 import { actions } from "@/lib/city/input";
 import { writer } from "@/scripts/writer";
 import { problem, reply, sameSite, organizer } from "@/lib/organizer/session";
@@ -37,6 +38,12 @@ export async function POST(request: Request) {
   if (!parsed.success)
     return problem(422, "Revisa los campos, enlaces y horarios.");
   const input = parsed.data;
+  if (
+    input.action === "campaign" &&
+    input.details.product === "sponsor" &&
+    !adSpace(input.target)
+  )
+    return problem(422, "Elige un espacio de patrocinio válido.");
   const guest = ["vote", "view", "report", "create", "save"].includes(
     input.action,
   );

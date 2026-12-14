@@ -82,6 +82,13 @@ export default function Spaces() {
         <b>Afiches, carteleras, menús QR, páginas y reservas</b>
         <span className="link-more">Ver los cinco servicios →</span>
       </Link>
+      <Link
+        href="/negocios?patrocinar=gye-barrios#editor"
+        className="paper my-4 flex flex-wrap items-center justify-between gap-3 p-5"
+      >
+        <b>Patrocina un barrio, una sección o una ruta</b>
+        <span className="link-more">$100 por 30 días · PayPhone →</span>
+      </Link>
       <Storefront />
       <p className="mt-8 text-sm">
         ¿Buscas tus carteleras de $15?{" "}

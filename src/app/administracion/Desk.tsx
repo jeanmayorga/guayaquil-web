@@ -36,6 +36,8 @@ type Row = {
     name?: string;
     title?: string;
     message?: string;
+    product?: string;
+    order?: string;
     address?: string;
     fields?: { name: string };
     images?: string[];
@@ -449,6 +451,15 @@ export function Desk() {
                 .filter(Boolean)
                 .join(" · ")}
             </p>
+            {i.kind === "campaign" && i.details.product === "sponsor" && (
+              <p className="mt-2 font-semibold">
+                {i.status === "pending"
+                  ? "Aprobar habilita el pago de $100. PayPhone debe confirmarlo antes de publicar."
+                  : i.details.order
+                    ? "Patrocinio pagado · 30 días"
+                    : "Aprobado · En espera del pago"}
+              </p>
+            )}
             {i.kind === "report" && (
               <Link
                 className="link-more"

@@ -5,6 +5,8 @@ import { upcomingCards } from "../events/listing";
 import { products } from "@/lib/city/input";
 export const metadata = {
   title: "Negocios y publicidad en Guayaquil",
+  description:
+    "Registra tu negocio en Guayaquil o patrocina un barrio, una sección o una ruta durante 30 días por $100, IVA incluido. Paga con PayPhone tras la revisión.",
   alternates: { canonical: "/negocios" },
 };
 export const revalidate = 300;
@@ -22,6 +24,9 @@ export default async function Page() {
         <div className="mb-6 flex flex-wrap items-center gap-4">
           <Link href="#editor" className="pill">
             Registrar mi local gratis
+          </Link>
+          <Link href="/negocios?patrocinar=gye-barrios#editor" className="chip">
+            Patrocinar por $100
           </Link>
           <Link href="/servicios" className="chip">
             Menú QR, reservas y más
@@ -55,10 +60,34 @@ export default async function Page() {
             Crear muestra gratis <ArrowUpRight size={17} />
           </span>
         </Link>
+        <div className="paper my-6 p-5">
+          <p className="eyebrow">Patrocinios · Pago único</p>
+          <h2 className="mb-2 mt-3 text-2xl">
+            $100 por 30 días de publicidad en Guayaquil
+          </h2>
+          <p className="mb-4 max-w-3xl">
+            Elige un barrio, una ruta o una categoría y envía tu mensaje. Tras
+            la revisión podrás pagar con PayPhone en Mis solicitudes. Los 30
+            días empiezan cuando se confirma el pago. IVA incluido.
+          </p>
+          <div className="flex flex-wrap gap-4">
+            <Link
+              href="/negocios?patrocinar=gye-barrios#editor"
+              className="pill"
+            >
+              Elegir mi espacio
+            </Link>
+            <Link href="#solicitudes" className="link-more">
+              Mis solicitudes
+            </Link>
+          </div>
+        </div>
         <h2 className="mb-3 mt-6 text-xl">Otras opciones de publicidad</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(products)
-            .filter(([key]) => !["premium", "featured"].includes(key))
+            .filter(
+              ([key]) => !["premium", "featured", "sponsor"].includes(key),
+            )
             .map(([, [name, price]]) => (
               <div className="paper p-4" key={name}>
                 <h2 className="text-lg">{name}</h2>

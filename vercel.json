@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/tienda/patrocinios",
+      "schedule": "*/2 * * * *"
+    },
+    {
       "path": "/api/events/cron",
       "schedule": "0 6,18 * * *"
     },

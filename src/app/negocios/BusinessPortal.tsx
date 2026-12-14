@@ -2,10 +2,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { destination, placements } from "@/lib/local/sponsors";
+import { adSpaces, adSpace } from "@/lib/local/advertising";
+import { Pay } from "@/app/espacios/Pay";
+import { useShop } from "@/lib/shop/client";
+import { formatDate } from "@/lib/shop/model";
 import { useState, useEffect } from "react";
 import { community } from "@/lib/city/social";
-import { topics, type Business } from "@/lib/city/catalog";
+import { type Business } from "@/lib/city/catalog";
 import {
   kindList,
   products,
@@ -38,14 +41,15 @@ export function BusinessPortal(props: PortalProps) {
   );
 }
 function CampaignQuery(props: PortalProps) {
-  const selected = destination(useSearchParams().get("patrocinar"));
+  const selected = adSpace(useSearchParams().get("patrocinar"));
   return <Portal key={selected?.id || "negocios"} {...props} slot={selected} />;
 }
 function Portal({
   events,
   slot,
-}: PortalProps & { slot?: (typeof placements)[number] }) {
-  const back = slot?.id || "negocios";
+}: PortalProps & { slot?: (typeof adSpaces)[number] }) {
+  const { account, error: shopError } = useShop();
+  const back = slot?.id.startsWith("gye-") ? slot.id : "negocios";
   const [mine, setMine] = useState<Account>(),
     [editing, setEditing] = useState<Entry>(),
     [message, setMessage] = useState(""),
@@ -67,7 +71,11 @@ function Portal({
       await community(input);
       setMine(await community<Account>({ action: "mine" }));
       setEditing(undefined);
-      setMessage("Solicitud registrada. Revisa el estado en Mis solicitudes.");
+      setMessage(
+        "action" in input && input.action === "withdraw"
+          ? "Solicitud retirada."
+          : "Solicitud registrada. Revisa el estado en Mis solicitudes.",
+      );
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
@@ -77,14 +85,14 @@ function Portal({
   if (!mine?.verified)
     return (
       <div id="editor" className="paper mt-6 p-6">
-        <h2 className="text-2xl">
+        <h2 className="text-2xl" id="solicitudes">
           {slot ? "Patrocinar · " + slot.name : "Gestiona tus publicaciones"}
         </h2>
         {slot && (
           <p className="my-3">
-            Referencia de {products.sponsor[1]}. Tu mensaje aparecerá como
-            publicidad después de la aprobación. La solicitud no genera cobros
-            ni cambia el orden de la guía.
+            {products.sponsor[1]} con IVA incluido. Envía tu anuncio a revisión.
+            Una vez aprobado, paga con PayPhone en Mis solicitudes. Tu anuncio
+            se publicará al confirmarse el pago.
           </p>
         )}
         <p className="my-3">
@@ -106,10 +114,7 @@ function Portal({
     );
   const targets =
     product === "sponsor"
-      ? [
-          ...Object.entries(topics).map(([id, name]) => ({ id, name })),
-          ...placements,
-        ]
+      ? adSpaces
       : ["premium", "promo"].includes(product)
         ? mine.rows
             .filter((i) => i.kind === "business" && i.status === "approved")
@@ -316,9 +321,11 @@ function Portal({
             </label>
             {product === "sponsor" && (
               <p className="text-sm">
-                Elige la sección, barrio o ruta. El anuncio se identifica como
-                publicidad. El equipo confirma disponibilidad y condiciones
-                antes de publicar. Esta solicitud no genera cobros.
+                Elige el destino y escribe el mensaje que quieres publicar. La
+                revisión es gratuita. Tras la aprobación, paga en Mis
+                solicitudes con PayPhone. El anuncio aparecerá como publicidad
+                durante 30 días desde la confirmación, sin renovación
+                automática.
               </p>
             )}
             <label>
@@ -346,7 +353,9 @@ function Portal({
               </label>
             )}
             <button className="pill" disabled={busy || !targets.length}>
-              Solicitar revisión
+              {product === "sponsor"
+                ? "Enviar patrocinio a revisión"
+                : "Solicitar revisión"}
             </button>
           </form>
         )}
@@ -354,59 +363,125 @@ function Portal({
           {message}
         </p>
       </section>
-      <section>
+      <section id="solicitudes" className="min-w-0 scroll-mt-5">
         <h2 className="mb-4 text-2xl">Mis solicitudes</h2>
         {!mine.rows.length && <p>Tus solicitudes aparecerán aquí.</p>}
-        {mine.rows.map((i) => (
-          <article key={i.id} className="paper mb-3 p-5">
-            <p className="eyebrow">
-              {i.expires_at && Date.parse(i.expires_at) < Date.now()
-                ? "Vencida"
-                : status[i.status]}
-            </p>
-            <h3 className="my-2 text-xl">
-              {i.details.name || i.details.title}
-            </h3>
-            {i.details.product === "sponsor" && (
-              <p>{destination(i.target)?.name || i.target}</p>
-            )}
-            <p>{i.reason}</p>
-            <div className="mt-3 flex flex-wrap gap-3">
-              {i.kind === "business" && (
-                <a
-                  href="#editor"
-                  className="chip"
-                  onClick={() => {
-                    setMode("business");
-                    setEditing(i);
-                  }}
-                >
-                  Editar ficha
-                </a>
+        {mine.rows.map((i) => {
+          const sponsor = i.details.product === "sponsor";
+          const pending =
+            sponsor &&
+            account?.orders.some(
+              (o) =>
+                o.product === "sponsor" &&
+                o.campaign === i.id &&
+                o.status === "pending",
+            );
+          const payable =
+            sponsor &&
+            i.status === "approved" &&
+            !i.expires_at &&
+            !i.details.order;
+          const space = sponsor ? adSpace(i.target) : undefined;
+          return (
+            <article key={i.id} className="paper mb-3 break-words p-5">
+              <p className="eyebrow">
+                {i.expires_at && Date.parse(i.expires_at) < Date.now()
+                  ? "Vencida"
+                  : payable
+                    ? pending
+                      ? "Verifica tu pago"
+                      : "Aprobado · Falta el pago"
+                    : status[i.status]}
+              </p>
+              <h3 className="my-2 text-xl">
+                {i.details.name || i.details.title}
+              </h3>
+              {sponsor && (
+                <p className="mb-2 text-sm font-semibold">
+                  {space?.name || i.target} · $100 por 30 días
+                </p>
               )}
-              {i.kind === "business" && i.status === "approved" && (
-                <Link className="pill" href={"/espacios#" + i.target}>
-                  Destacar por $15 · 30 días
-                </Link>
+              <p>{i.reason}</p>
+              {sponsor && i.status === "pending" && (
+                <p className="text-sm">
+                  Cuando el equipo apruebe el mensaje podrás pagarlo aquí.
+                </p>
               )}
-              {i.details.order && (
-                <Link className="chip" href="/espacios#pedidos">
-                  Ver compra
-                </Link>
-              )}
-              {!i.details.order &&
-                ["pending", "approved"].includes(i.status) && (
-                  <button
-                    className="chip"
-                    disabled={busy}
-                    onClick={() => send({ action: "withdraw", id: i.id })}
-                  >
-                    Retirar
-                  </button>
+              {payable &&
+                (pending ? (
+                  <Link href="/espacios#pedidos" className="pill mt-3">
+                    Continuar o verificar en Mis compras
+                  </Link>
+                ) : !space ? (
+                  <p>Este destino ya no está disponible.</p>
+                ) : shopError ? (
+                  <p role="alert">{shopError}</p>
+                ) : !account ? (
+                  <p>Cargando opciones de pago…</p>
+                ) : (
+                  <form onSubmit={(e) => e.preventDefault()}>
+                    <Pay
+                      product="sponsor"
+                      order={{
+                        action: "sponsor",
+                        campaign: i.id,
+                        target: i.target,
+                      }}
+                      account={account}
+                    />
+                  </form>
+                ))}
+              {sponsor &&
+                i.status === "approved" &&
+                i.expires_at &&
+                Date.parse(i.expires_at) > Date.now() && (
+                  <p>
+                    Activo hasta el {formatDate(i.expires_at)}.{" "}
+                    {space && (
+                      <Link className="link-more" href={space.path}>
+                        Ver anuncio
+                      </Link>
+                    )}
+                  </p>
                 )}
-            </div>
-          </article>
-        ))}
+              <div className="mt-3 flex flex-wrap gap-3">
+                {i.kind === "business" && (
+                  <a
+                    href="#editor"
+                    className="chip"
+                    onClick={() => {
+                      setMode("business");
+                      setEditing(i);
+                    }}
+                  >
+                    Editar ficha
+                  </a>
+                )}
+                {i.kind === "business" && i.status === "approved" && (
+                  <Link className="pill" href={"/espacios#" + i.target}>
+                    Destacar por $15 · 30 días
+                  </Link>
+                )}
+                {i.details.order && (
+                  <Link className="chip" href="/espacios#pedidos">
+                    Ver compra
+                  </Link>
+                )}
+                {!pending &&
+                  !i.details.order &&
+                  ["pending", "approved"].includes(i.status) && (
+                    <button
+                      className="chip"
+                      disabled={busy}
+                      onClick={() => send({ action: "withdraw", id: i.id })}
+                    >
+                      Retirar
+                    </button>
+                  )}
+              </div>
+            </article>
+          );
+        })}
       </section>
     </div>
   );

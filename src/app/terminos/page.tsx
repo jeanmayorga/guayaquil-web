@@ -83,6 +83,16 @@ export default function TerminosPage() {
             Las campañas llevan una indicación de publicidad. Solicitar una
             propuesta no genera cobros.
           </p>
+          <h2>Patrocinios</h2>
+          <p>
+            Tras la aprobación editorial, el anunciante puede realizar un pago
+            único de USD 100 con IVA incluido a través de PayPhone. El mensaje
+            aprobado se identifica como publicidad en el destino elegido durante
+            30 días desde la confirmación del pago. No se renueva
+            automáticamente. Puede compartir espacio con otros anuncios y no
+            modifica los votos ni garantiza resultados. Consulta el estado en{" "}
+            <Link href="/espacios#pedidos">Mis compras</Link>.
+          </p>
           <h2>Invitaciones y espacios destacados</h2>
           <p>
             Las cinco plantillas se pueden previsualizar gratuitamente con marca
