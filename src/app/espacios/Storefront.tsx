@@ -130,16 +130,16 @@ export function Purchase({
         ) : order.product === "sponsor" ? (
           <div className="mt-4 grid justify-items-start gap-3">
             <p>
-              Patrocinio pagado hasta el {formatDate(order.expires_at!)}. Sin
+              Anuncio pagado hasta el {formatDate(order.expires_at!)}. Sin
               renovación automática.
             </p>
             {space && (
               <Link className="pill" href={space.path}>
-                Ver espacio patrocinado
+                Ver mi anuncio
               </Link>
             )}
             <Link href="/negocios#solicitudes" className="link-more">
-              Mis solicitudes
+              Mis anuncios
             </Link>
           </div>
         ) : order.product === "poster" ? (

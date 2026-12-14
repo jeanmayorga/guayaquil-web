@@ -461,7 +461,7 @@ export function Desk() {
                 {i.status === "pending"
                   ? "Al aprobar, enviaremos al anunciante un correo para pagar $100. El anuncio se publicará cuando PayPhone confirme el pago."
                   : i.details.order
-                    ? "Patrocinio pagado · 30 días"
+                    ? "Anuncio pagado · 30 días"
                     : i.notification === "sent"
                       ? "Aprobado · Correo enviado · Pago pendiente"
                       : i.notification === "queued"

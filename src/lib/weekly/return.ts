@@ -19,6 +19,7 @@ export function returnQuery() {
       "cartelera",
       "invitaciones",
       "negocios",
+      "mis-anuncios",
       "espacios",
     ].includes(k)
     ? "?volver=" + k
@@ -41,6 +42,7 @@ export function weeklyReturn() {
   if (page === "huecas") return "/huecas";
   if (page === "invitaciones" || page === "espacios") return "/" + page;
   if (page === "negocios") return "/negocios#editor";
+  if (page === "mis-anuncios") return "/negocios#solicitudes";
   if (page !== "cartelera") return null;
   try {
     const path = sessionStorage.getItem("weekly-return");

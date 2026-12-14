@@ -22,7 +22,7 @@ export function Payment() {
     <Review key={id.data} id={id.data} />
   ) : (
     <p>
-      Este enlace está incompleto. Abre Mis solicitudes para buscar tu anuncio.
+      Este enlace está incompleto. Abre Mis anuncios para buscar tu anuncio.
     </p>
   );
 }

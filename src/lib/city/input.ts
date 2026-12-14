@@ -46,7 +46,7 @@ export const products = {
   home: ["En portada", "$25 · 7 días"],
   premium: ["Perfil premium", "$15 · 30 días"],
   promo: ["Promoción", "$5 · 7 días"],
-  sponsor: ["Patrocinio de categoría", "$100 · 30 días"],
+  sponsor: ["Anuncio por 30 días", "$100 · 30 días"],
   commission: ["Intermediación de tickets", "5 a 10 % · 30 días"],
 } as const;
 export type Product = keyof typeof products;

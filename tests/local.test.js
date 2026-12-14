@@ -173,7 +173,7 @@ test("Los patrocinios tienen destino propio y no mezclan rutas con votos ni barr
       }).success,
     ).toBeTrue();
     expect(destination(p.id)).toEqual(p);
-    expect(sponsorLink(p.id)).toBe("/publicidad?patrocinar=" + p.id);
+    expect(sponsorLink(p.id)).toBe("/publicidad?espacio=" + p.id);
   }
   expect(destination("https://ejemplo.com")).toBeUndefined();
   const ads = [

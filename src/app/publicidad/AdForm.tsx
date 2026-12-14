@@ -22,7 +22,9 @@ const group = (id: string) =>
         ? 0
         : 3;
 export function AdForm() {
-  const initial = adSpace(useSearchParams().get("patrocinar")) ?? adSpaces[0];
+  const params = useSearchParams();
+  const initial =
+    adSpace(params.get("espacio") ?? params.get("patrocinar")) ?? adSpaces[0];
   return <Builder key={initial.id} initial={initial} />;
 }
 function Builder({ initial }: { initial: (typeof adSpaces)[number] }) {
@@ -82,13 +84,20 @@ function Builder({ initial }: { initial: (typeof adSpaces)[number] }) {
         </p>
         <p>No se ha realizado ningún cobro.</p>
         <Link href="/negocios#solicitudes" className="pill">
-          Ver mis solicitudes
+          Ver mis anuncios
         </Link>
       </section>
     );
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1.1fr_1fr]">
-      <form onSubmit={submit} className="paper grid min-w-0 gap-5 p-5 sm:p-7">
+      <form
+        onSubmit={submit}
+        aria-labelledby="crear-anuncio"
+        className="paper grid min-w-0 gap-5 p-5 sm:p-7"
+      >
+        <h2 id="crear-anuncio" className="text-2xl">
+          Crea tu anuncio
+        </h2>
         <label className="font-bold">
           ¿Dónde quieres aparecer?
           <select

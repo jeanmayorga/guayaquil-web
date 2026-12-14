@@ -5,6 +5,7 @@ import {
   paymentPath,
   resolvePayment,
 } from "../src/lib/local/payment-link";
+import { account, publish } from "../src/components/navigation";
 import { returnQuery, weeklyReturn } from "../src/lib/weekly/return";
 
 const campaign = "30000000-0000-4000-8000-000000000044";
@@ -14,6 +15,14 @@ const job = {
   email: "local@example.invalid",
   target: "gye-barrio-urdesa",
 };
+test("Accesos para crear y consultar anuncios", () => {
+  expect(publish.find((item) => item.href === "/publicidad")?.label).toBe(
+    "Anúnciate aquí",
+  );
+  expect(account.find((item) => item.label === "Mis anuncios")?.href).toBe(
+    "/negocios#solicitudes",
+  );
+});
 test("Correo de aprobación con enlace al anuncio y una clave por campaña", async () => {
   const sent = [];
   async function send(url, options) {
@@ -32,13 +41,15 @@ test("Correo de aprobación con enlace al anuncio y una clave por campaña", asy
   );
   expect(sent[1].options.body).toBe(first.body);
   const message = JSON.parse(first.body);
+  expect(message.subject).toBe("¡Tu anuncio fue aprobado!");
   expect(message.to).toEqual([job.email]);
   expect(message.from).toBe("Guayaquil.app <cuenta@guayaquil.app>");
   for (const body of [message.text, message.html]) {
     expect(body).toContain(
       "https://www.guayaquil.app/publicidad/pagar?solicitud=" + campaign,
     );
-    expect(body).toContain("$100");
+    expect(body).toContain("Pagar $100 y publicar mi anuncio");
+    expect(body).not.toMatch(/patrocin|ppls\.me|\[PRUEBA\]/i);
     expect(body).toContain("30 días");
     expect(body).toContain("Urdesa");
     expect(body).not.toContain(job.email);
@@ -70,8 +81,10 @@ test("Retorno tras autenticación al pago o al borrador sin redirecciones abiert
     const back = payBack(campaign);
     for (const [value, url] of [
       [back, paymentPath(campaign)],
-      ["anuncio-gye-barrio-urdesa", "/publicidad?patrocinar=gye-barrio-urdesa"],
-      ["anuncio-comer", "/publicidad?patrocinar=comer"],
+      ["mis-anuncios", "/negocios#solicitudes"],
+      ["negocios", "/negocios#editor"],
+      ["anuncio-gye-barrio-urdesa", "/publicidad?espacio=gye-barrio-urdesa"],
+      ["anuncio-comer", "/publicidad?espacio=comer"],
     ]) {
       globalThis.window = { location: { search: "?volver=" + value } };
       expect(returnQuery()).toBe("?volver=" + value);

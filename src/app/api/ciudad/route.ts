@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     input.details.product === "sponsor" &&
     !adSpace(input.target)
   )
-    return problem(422, "Elige un espacio de patrocinio válido.");
+    return problem(422, "Elige un espacio publicitario válido.");
   const guest = ["vote", "view", "report", "create", "save"].includes(
     input.action,
   );

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { paymentPath, campaignId } from "./payment-link";
 import { adSpace } from "./advertising";
-import { products, money } from "../shop/model";
+import { adPaymentLabel, products, money } from "../shop/model";
 const notice = z.strictObject({
   campaign: campaignId,
   email: z.email().max(254),
@@ -26,16 +26,14 @@ export async function sendApproval(
   if (!space) return null;
   const link = "https://www.guayaquil.app" + paymentPath(campaign);
   const price = money(products.sponsor.cents);
-  const heading = "¡Aprobamos tu anuncio!";
-  const intro =
-    "Tu espacio publicitario en " + space.name + " está listo para el pago.";
+  const heading = "¡Tu anuncio fue aprobado!";
+  const intro = "Ya puedes publicar tu anuncio en «" + space.name + "».";
   const terms =
     "El pago único de " +
     price +
     " incluye IVA. Tu anuncio se publicará durante 30 días desde la confirmación de PayPhone, sin renovación automática.";
   const access =
-    "Ingresa con la cuenta que envió la solicitud para revisar tu anuncio y pagar con tarjeta.";
-  const cta = "Pagar " + price + " con PayPhone";
+    "Ingresa a Guayaquil.app con la cuenta que envió el anuncio. Revisa el mensaje y paga con tarjeta en PayPhone.";
   const note =
     "Si ya pagaste, consulta Mis compras antes de volver a intentarlo. Si no solicitaste este anuncio, ignora este correo.";
   const text = [
@@ -43,7 +41,7 @@ export async function sendApproval(
     intro,
     terms,
     access,
-    cta,
+    adPaymentLabel,
     link,
     note,
     "Guayaquil.app",
@@ -51,7 +49,7 @@ export async function sendApproval(
   const html = `<div lang="es" style="max-width:520px;margin:24px auto;padding:28px;background:#f1faf7;color:#123534;border-radius:18px;font:16px/1.6 Arial,sans-serif">
  <strong style="font-size:20px">Guayaquil.app</strong><h1 style="font-size:27px;line-height:1.2">${heading}</h1>
  <p>${escape(intro)}</p><p>${terms}</p><p>${access}</p>
- <p style="margin:24px 0"><a style="display:inline-block;padding:13px 22px;border-radius:28px;background:#0b3b3c;color:#fff;text-decoration:none;font-weight:bold" href="${link}">${cta}</a></p>
+ <p style="margin:24px 0"><a style="display:inline-block;text-align:center;padding:13px 22px;border-radius:28px;background:#0b3b3c;color:#fff;text-decoration:none;font-weight:bold" href="${link}">${adPaymentLabel}</a></p>
  <p style="font-size:14px">${note}</p>
  <p style="font-size:13px">Si el botón no se abre, copia este enlace en tu navegador.</p>
  <a style="font-size:12px;word-break:break-all;color:#0b5757" href="${link}">${link}</a></div>`;
@@ -66,8 +64,7 @@ export async function sendApproval(
       body: JSON.stringify({
         from: "Guayaquil.app <cuenta@guayaquil.app>",
         to: [email],
-        subject:
-          "Tu anuncio fue aprobado · Paga " + price + " en Guayaquil.app",
+        subject: heading,
         html,
         text,
       }),

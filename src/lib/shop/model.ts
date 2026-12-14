@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { serviceBuy, posterBuy } from "./services";
 export const products = {
-  sponsor: { name: "Patrocinio por 30 días", cents: 10000 },
+  sponsor: { name: "Anuncio por 30 días", cents: 10000 },
   poster: { name: "Afiche individual", cents: 700 },
   menu: { name: "Menú digital QR", cents: 1900 },
   profile: { name: "Página para organizadores", cents: 2900 },
@@ -16,6 +16,8 @@ export const isInvitation = (sku: Product) =>
   sku === "standard" || sku === "premium";
 export const money = (n: number) =>
   "$" + (n / 100).toFixed(n % 100 ? 2 : 0).replace(".", ",");
+export const adPaymentLabel =
+  "Pagar " + money(products.sponsor.cents) + " y publicar mi anuncio";
 export const includedTax = (cents: number) => Math.round((cents * 15) / 115);
 export const templates = {
   garden: ["Jardín", "Boda", "Ana & Daniel"],

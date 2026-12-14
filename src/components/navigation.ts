@@ -22,6 +22,7 @@ import {
   Store,
   Sun,
   Tag,
+  Target,
   Ticket,
   Trophy,
   UserRound,
@@ -102,6 +103,7 @@ export const account: Destination[] = [
     label: "Mis carteleras",
     icon: PanelsTopLeft,
   },
+  { href: "/negocios#solicitudes", label: "Mis anuncios", icon: Megaphone },
 ];
 
 export const publish: Destination[] = [
@@ -124,7 +126,13 @@ export const publish: Destination[] = [
     label: "Registrar mi local",
     icon: Store,
   },
-  { href: "/espacios", label: "Destacar mi evento o local", icon: Megaphone },
+  {
+    href: "/publicidad",
+    label: "Anúnciate aquí",
+    hint: "$100 por 30 días · IVA incluido",
+    icon: Megaphone,
+  },
+  { href: "/espacios", label: "Destacar mi evento o local", icon: Target },
   {
     href: "/servicios",
     label: "Servicios para negocios",

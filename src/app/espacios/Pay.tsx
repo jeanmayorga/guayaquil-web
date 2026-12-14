@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CreditCard } from "lucide-react";
 import {
   money,
+  adPaymentLabel,
   products,
   includedTax,
   type Product,
@@ -140,12 +141,12 @@ export function Pay({
               }
             }}
           >
-            <CreditCard size={18} />
+            <CreditCard size={18} className="shrink-0" />
             {busy
               ? "Abriendo PayPhone…"
-              : "Pagar " +
-                money(price) +
-                (product === "sponsor" ? " con PayPhone" : " con tarjeta")}
+              : product === "sponsor"
+                ? adPaymentLabel
+                : "Pagar " + money(price) + " con tarjeta"}
           </button>
           {error && <p role="alert">{error}</p>}
         </>

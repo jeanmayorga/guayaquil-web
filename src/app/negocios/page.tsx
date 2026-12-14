@@ -6,7 +6,7 @@ import { products } from "@/lib/city/input";
 export const metadata = {
   title: "Negocios y publicidad en Guayaquil",
   description:
-    "Registra tu negocio en Guayaquil o patrocina un barrio, una sección o una ruta durante 30 días por $100, IVA incluido. Paga con PayPhone tras la revisión.",
+    "Registra tu local gratis o anuncia tu negocio en Guayaquil por $100 durante 30 días, IVA incluido. Elige un barrio, una ruta o una categoría y paga con PayPhone.",
   alternates: { canonical: "/negocios" },
 };
 export const revalidate = 300;
@@ -18,15 +18,15 @@ export default async function Page() {
         <p className="eyebrow mb-3">Para negocios y organizadores</p>
         <h1 className="page-title">Haz que te encuentren</h1>
         <p className="my-4 max-w-xl">
-          Envía tu ficha gratis o solicita una campaña. El equipo revisará tus
-          datos antes de publicar.
+          Registra tu local gratis o anuncia tu negocio por $100 durante 30
+          días. Revisamos tus datos antes de publicar.
         </p>
         <div className="mb-6 flex flex-wrap items-center gap-4">
           <Link href="#editor" className="pill">
             Registrar mi local gratis
           </Link>
           <Link href="/publicidad" className="chip">
-            Comprar publicidad · $100
+            Quiero anunciar mi negocio
           </Link>
           <Link href="/servicios" className="chip">
             Menú QR, reservas y más
@@ -61,22 +61,22 @@ export default async function Page() {
           </span>
         </Link>
         <div className="paper my-6 p-5">
-          <p className="eyebrow">Espacio publicitario · Pago único</p>
+          <p className="eyebrow">$100 por 30 días · IVA incluido</p>
           <h2 className="mb-2 mt-3 text-2xl">
-            $100 por 30 días de publicidad en Guayaquil
+            Anuncia tu negocio en Guayaquil
           </h2>
           <p className="mb-4 max-w-3xl">
-            Tu marca y un mensaje de hasta 120 caracteres aparecerán con la
-            etiqueta «Publicidad» en el barrio, la ruta o la sección que elijas.
-            Te enviaremos un correo con el enlace de pago cuando aprobemos el
-            anuncio. El precio incluye IVA.
+            Elige el barrio, la ruta o la categoría donde quieres aparecer. Tu
+            anuncio llevará el nombre de tu negocio y un mensaje de hasta 120
+            caracteres en total. Cuando lo aprobemos, te enviaremos por correo
+            el enlace para pagar con PayPhone.
           </p>
           <div className="flex flex-wrap gap-4">
             <Link href="/publicidad" className="pill">
-              Elegir mi espacio
+              Quiero anunciar mi negocio
             </Link>
             <Link href="#solicitudes" className="link-more">
-              Mis solicitudes
+              Mis anuncios
             </Link>
           </div>
         </div>

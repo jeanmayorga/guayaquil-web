@@ -6,7 +6,7 @@ import { adSpaces, adSpace } from "@/lib/local/advertising";
 import { Pay } from "@/app/espacios/Pay";
 import { useShop } from "@/lib/shop/client";
 import { formatDate } from "@/lib/shop/model";
-import { useState, useEffect } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { community } from "@/lib/city/social";
 import { type Business } from "@/lib/city/catalog";
 import {
@@ -44,12 +44,21 @@ function CampaignQuery(props: PortalProps) {
   const selected = adSpace(useSearchParams().get("patrocinar"));
   return <Portal key={selected?.id || "negocios"} {...props} slot={selected} />;
 }
+function subscribePanel(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
 function Portal({
   events,
   slot,
 }: PortalProps & { slot?: (typeof adSpaces)[number] }) {
   const { account, error: shopError } = useShop();
-  const back = slot?.id.startsWith("gye-") ? slot.id : "negocios";
+  const panel = useSyncExternalStore(
+    subscribePanel,
+    () => (location.hash === "#solicitudes" ? "mis-anuncios" : "negocios"),
+    () => "negocios",
+  );
+  const back = slot?.id.startsWith("gye-") ? slot.id : panel;
   const [mine, setMine] = useState<Account>(),
     [editing, setEditing] = useState<Entry>(),
     [message, setMessage] = useState(""),
@@ -86,7 +95,9 @@ function Portal({
           ? "Solicitud retirada."
           : product === "sponsor" && mode === "campaign"
             ? "Anuncio recibido. Te enviaremos el enlace de pago por correo cuando lo aprobemos."
-            : "Solicitud registrada. Revisa el estado en Mis solicitudes.",
+            : mode === "business"
+              ? "Ficha recibida. Revisa el estado en Mis locales."
+              : "Solicitud recibida. Revisa el estado en Mis anuncios.",
       );
     } catch (e) {
       setMessage((e as Error).message);
@@ -98,13 +109,13 @@ function Portal({
     return (
       <div id="editor" className="paper mt-6 p-6">
         <h2 className="text-2xl" id="solicitudes">
-          {slot ? "Patrocinar · " + slot.name : "Gestiona tus publicaciones"}
+          {slot ? "Crea tu anuncio · " + slot.name : "Mis anuncios y locales"}
         </h2>
         {slot && (
           <p className="my-3">
             {products.sponsor[1]} con IVA incluido. Envía tu anuncio a revisión.
-            Una vez aprobado, paga con PayPhone en Mis solicitudes. Tu anuncio
-            se publicará al confirmarse el pago.
+            Una vez aprobado, paga con PayPhone en Mis anuncios. Tu anuncio se
+            publicará al confirmarse el pago.
           </p>
         )}
         <p className="my-3">
@@ -132,6 +143,8 @@ function Portal({
             .filter((i) => i.kind === "business" && i.status === "approved")
             .map((i) => ({ id: i.target, name: i.details.name }))
         : events;
+  const ads = mine.rows.filter((row) => row.kind === "campaign");
+  const businesses = mine.rows.filter((row) => row.kind === "business");
   return (
     <div className="mt-7 grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
       <section className="paper min-w-0 p-5 sm:p-7" id="editor">
@@ -151,7 +164,7 @@ function Portal({
             aria-pressed={mode === "campaign"}
             onClick={() => setMode("campaign")}
           >
-            Solicitar campaña
+            Crear anuncio
           </button>
         </div>
         {mode === "business" ? (
@@ -293,7 +306,7 @@ function Portal({
               <Link className="link-more" href="/espacios">
                 Comprar un espacio
               </Link>
-              . Para otras campañas, solicita una propuesta aquí.
+              . Aquí puedes solicitar otros espacios publicitarios.
             </p>
             <label>
               Producto
@@ -366,7 +379,7 @@ function Portal({
             )}
             <button className="pill" disabled={busy || !targets.length}>
               {product === "sponsor"
-                ? "Enviar patrocinio a revisión"
+                ? "Enviar anuncio a revisión"
                 : "Solicitar revisión"}
             </button>
           </form>
@@ -376,126 +389,137 @@ function Portal({
         </p>
       </section>
       <section id="solicitudes" className="min-w-0 scroll-mt-5">
-        <h2 className="mb-4 text-2xl">Mis solicitudes</h2>
-        {!mine.rows.length && <p>Tus solicitudes aparecerán aquí.</p>}
-        {mine.rows.map((i) => {
-          const sponsor = i.details.product === "sponsor";
-          const pending =
-            sponsor &&
-            account?.orders.some(
-              (o) =>
-                o.product === "sponsor" &&
-                o.campaign === i.id &&
-                o.status === "pending",
-            );
-          const payable =
-            sponsor &&
-            i.status === "approved" &&
-            !i.expires_at &&
-            !i.details.order;
-          const space = sponsor ? adSpace(i.target) : undefined;
-          return (
-            <article key={i.id} className="paper mb-3 break-words p-5">
-              <p className="eyebrow">
-                {i.expires_at && Date.parse(i.expires_at) < Date.now()
-                  ? "Vencida"
-                  : payable
-                    ? pending
-                      ? "Verifica tu pago"
-                      : "Aprobado · Falta el pago"
-                    : status[i.status]}
-              </p>
-              <h3 className="my-2 text-xl">
-                {i.details.name || i.details.title}
-              </h3>
-              {sponsor && (
-                <p className="mb-2 text-sm font-semibold">
-                  {space?.name || i.target} · $100 por 30 días
-                </p>
-              )}
-              <p>{i.reason}</p>
-              {sponsor && i.status === "pending" && (
-                <p className="text-sm">
-                  Cuando aprobemos el anuncio, recibirás el enlace de pago en el
-                  correo de tu cuenta. También podrás pagarlo aquí.
-                </p>
-              )}
-              {payable &&
-                (pending ? (
-                  <Link href="/espacios#pedidos" className="pill mt-3">
-                    Continuar o verificar en Mis compras
-                  </Link>
-                ) : !space ? (
-                  <p>Este destino ya no está disponible.</p>
-                ) : shopError ? (
-                  <p role="alert">{shopError}</p>
-                ) : !account ? (
-                  <p>Cargando opciones de pago…</p>
-                ) : (
-                  <form onSubmit={(e) => e.preventDefault()}>
-                    <Pay
-                      product="sponsor"
-                      order={{
-                        action: "sponsor",
-                        campaign: i.id,
-                        target: i.target,
-                      }}
-                      account={account}
-                    />
-                  </form>
-                ))}
-              {sponsor &&
-                i.status === "approved" &&
-                i.expires_at &&
-                Date.parse(i.expires_at) > Date.now() && (
-                  <p>
-                    Activo hasta el {formatDate(i.expires_at)}.{" "}
-                    {space && (
-                      <Link className="link-more" href={space.path}>
-                        Ver anuncio
-                      </Link>
-                    )}
-                  </p>
-                )}
-              <div className="mt-3 flex flex-wrap gap-3">
-                {i.kind === "business" && (
-                  <a
-                    href="#editor"
-                    className="chip"
-                    onClick={() => {
-                      setMode("business");
-                      setEditing(i);
-                    }}
-                  >
-                    Editar ficha
-                  </a>
-                )}
-                {i.kind === "business" && i.status === "approved" && (
-                  <Link className="pill" href={"/espacios#" + i.target}>
-                    Destacar por $15 · 30 días
-                  </Link>
-                )}
-                {i.details.order && (
-                  <Link className="chip" href="/espacios#pedidos">
-                    Ver compra
-                  </Link>
-                )}
-                {!pending &&
-                  !i.details.order &&
-                  ["pending", "approved"].includes(i.status) && (
-                    <button
-                      className="chip"
-                      disabled={busy}
-                      onClick={() => send({ action: "withdraw", id: i.id })}
-                    >
-                      Retirar
-                    </button>
-                  )}
-              </div>
-            </article>
-          );
-        })}
+        <h2 className="mb-4 text-2xl">Mis anuncios</h2>
+        {ads.length ? (
+          ads.map(renderEntry)
+        ) : (
+          <p>
+            Aún no tienes anuncios.{" "}
+            <Link className="link-more" href="/publicidad">
+              Crea tu anuncio
+            </Link>
+          </p>
+        )}
+        {businesses.length > 0 && (
+          <>
+            <h2 className="mb-4 mt-6 text-2xl">Mis locales</h2>
+            {businesses.map(renderEntry)}
+          </>
+        )}
       </section>
     </div>
   );
+
+  function renderEntry(i: Entry) {
+    const sponsor = i.details.product === "sponsor";
+    const pending =
+      sponsor &&
+      account?.orders.some(
+        (o) =>
+          o.product === "sponsor" &&
+          o.campaign === i.id &&
+          o.status === "pending",
+      );
+    const payable =
+      sponsor && i.status === "approved" && !i.expires_at && !i.details.order;
+    const space = sponsor ? adSpace(i.target) : undefined;
+    return (
+      <article key={i.id} className="paper mb-3 break-words p-5">
+        <p className="eyebrow">
+          {i.expires_at && Date.parse(i.expires_at) < Date.now()
+            ? "Vencido"
+            : payable
+              ? pending
+                ? "Verifica tu pago"
+                : "Aprobado · Falta el pago"
+              : status[i.status]}
+        </p>
+        <h3 className="my-2 text-xl">{i.details.name || i.details.title}</h3>
+        {sponsor && (
+          <p className="mb-2 text-sm font-semibold">
+            {space?.name || i.target} · $100 por 30 días
+          </p>
+        )}
+        <p>{i.reason}</p>
+        {sponsor && i.status === "pending" && (
+          <p className="text-sm">
+            Cuando aprobemos el anuncio, recibirás el enlace de pago en el
+            correo de tu cuenta. También podrás pagarlo aquí.
+          </p>
+        )}
+        {payable &&
+          (pending ? (
+            <Link href="/espacios#pedidos" className="pill mt-3">
+              Continuar o verificar en Mis compras
+            </Link>
+          ) : !space ? (
+            <p>Este destino ya no está disponible.</p>
+          ) : shopError ? (
+            <p role="alert">{shopError}</p>
+          ) : !account ? (
+            <p>Cargando opciones de pago…</p>
+          ) : (
+            <form onSubmit={(e) => e.preventDefault()}>
+              <Pay
+                product="sponsor"
+                order={{
+                  action: "sponsor",
+                  campaign: i.id,
+                  target: i.target,
+                }}
+                account={account}
+              />
+            </form>
+          ))}
+        {sponsor &&
+          i.status === "approved" &&
+          i.expires_at &&
+          Date.parse(i.expires_at) > Date.now() && (
+            <p>
+              Activo hasta el {formatDate(i.expires_at)}.{" "}
+              {space && (
+                <Link className="link-more" href={space.path}>
+                  Ver anuncio
+                </Link>
+              )}
+            </p>
+          )}
+        <div className="mt-3 flex flex-wrap gap-3">
+          {i.kind === "business" && (
+            <a
+              href="#editor"
+              className="chip"
+              onClick={() => {
+                setMode("business");
+                setEditing(i);
+              }}
+            >
+              Editar ficha
+            </a>
+          )}
+          {i.kind === "business" && i.status === "approved" && (
+            <Link className="pill" href={"/espacios#" + i.target}>
+              Destacar por $15 · 30 días
+            </Link>
+          )}
+          {i.details.order && (
+            <Link className="chip" href="/espacios#pedidos">
+              Ver compra
+            </Link>
+          )}
+          {!pending &&
+            !i.details.order &&
+            ["pending", "approved"].includes(i.status) && (
+              <button
+                className="chip"
+                disabled={busy}
+                onClick={() => send({ action: "withdraw", id: i.id })}
+              >
+                Retirar
+              </button>
+            )}
+        </div>
+      </article>
+    );
+  }
 }

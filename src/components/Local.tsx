@@ -26,7 +26,7 @@ async function Support({ path }: { path: string }) {
   const ads = sponsors((await cityData()).ads, selected.id);
   return (
     <aside
-      aria-label="Patrocinadores"
+      aria-label="Publicidad"
       className="mb-6 flex flex-wrap items-center gap-3 text-sm"
     >
       {ads.map((name, i) => (
@@ -43,7 +43,7 @@ async function Support({ path }: { path: string }) {
         {path.startsWith("/barrios/")
           ? "Anunciar mi negocio en este barrio"
           : path === "/pasaporte"
-            ? "Comprar publicidad en el pasaporte o una ruta"
+            ? "Anunciar mi negocio en el pasaporte o en una ruta"
             : "Anunciar mi negocio en esta sección"}
       </Link>
     </aside>

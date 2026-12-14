@@ -138,8 +138,8 @@ export function Food({ items }: { items: Stop[] }) {
         )}
       </div>
       <p className="mb-4 text-sm">
-        Elige un favorito por cuenta confirmada. Puedes cambiar tu voto. El
-        patrocinio no influye en el orden de los más votados.{" "}
+        Elige un favorito por cuenta confirmada. Puedes cambiar tu voto. La
+        publicidad no influye en el orden de los más votados.{" "}
         {vote && !vote.signed && (
           <Link href="/login?volver=huecas" className="link-more">
             Entra para votar

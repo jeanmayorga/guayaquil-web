@@ -31,10 +31,7 @@ export async function notifySponsors(id?: string) {
     totals.waiting++;
   }
   if (totals.waiting)
-    console.warn(
-      "Avisos de patrocinio pendientes de reintento",
-      totals.waiting,
-    );
+    console.warn("Avisos de anuncios pendientes de reintento", totals.waiting);
   return totals;
 }
 export async function noticeStates(): Promise<Record<string, string>> {

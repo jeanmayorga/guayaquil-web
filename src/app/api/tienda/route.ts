@@ -213,7 +213,7 @@ export async function POST(req: Request) {
     payload = { style: input.style, entry };
   } else if (input.action === "service") payload = input.config;
   if (input.action === "sponsor" && !adSpace(input.target))
-    return problem(422, "Elige un espacio de patrocinio disponible.");
+    return problem(422, "Elige un espacio publicitario disponible.");
   const order =
     input.action === "sponsor"
       ? await member(db, { campaign: input.campaign, target }, "sponsor_order")

@@ -83,7 +83,7 @@ export default function TerminosPage() {
             Las campañas llevan una indicación de publicidad. Solicitar una
             propuesta no genera cobros.
           </p>
-          <h2>Patrocinios</h2>
+          <h2>Anuncios por 30 días</h2>
           <p>
             Tras la aprobación editorial, el anunciante puede realizar un pago
             único de USD 100 con IVA incluido a través de PayPhone. El mensaje
