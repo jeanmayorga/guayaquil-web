@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "13 de diciembre de 2026";
+const UPDATED = "14 de diciembre de 2026";
 
 export default function PoliticaDePrivacidadPage() {
   return (
@@ -87,6 +87,23 @@ export default function PoliticaDePrivacidadPage() {
             datos personales. Al despublicar, la ficha vuelve a tus borradores.
             Para pedir la eliminación de tu cuenta, usa la página de{" "}
             <Link href="/contacto">contacto</Link>.
+          </p>
+          <h2>Invitaciones y espacios destacados</h2>
+          <p>
+            Guardamos el diseño, los archivos autorizados y la fecha de las
+            invitaciones para compartirlos con quien tenga el enlace. El
+            anfitrión puede pausarlo. El borrador puede permanecer en la pestaña
+            durante el inicio de sesión. El navegador del invitado guarda un
+            identificador aleatorio para recuperar su respuesta. El anfitrión ve
+            el nombre, la respuesta y, cuando corresponde, el registro de
+            ingreso. El lector procesa las imágenes de la cámara en el
+            dispositivo.
+          </p>
+          <p>
+            Vinculamos la compra con tu cuenta, importe, referencia, estado y,
+            para destacados, la ficha y su vigencia. PayPhone recibe los datos
+            de tarjeta en su formulario. Para solicitar acceso o eliminación de
+            datos, usa <Link href="/contacto">Contacto</Link>.
           </p>
           <h2>Carteleras semanales</h2>
           <p>

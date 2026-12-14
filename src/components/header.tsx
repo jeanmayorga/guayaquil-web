@@ -98,6 +98,20 @@ export function Header() {
           >
             Publicar mi evento
           </Link>
+          <Link
+            href="/invitaciones"
+            className="sm:hidden"
+            onClick={() => setOpen(false)}
+          >
+            Crear invitación
+          </Link>
+          <Link
+            href="/espacios"
+            className="sm:hidden"
+            onClick={() => setOpen(false)}
+          >
+            Espacios y compras
+          </Link>
           <div className="flex items-center gap-3 sm:hidden">
             <ModeToggle /> Tema
           </div>

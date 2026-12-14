@@ -347,9 +347,10 @@ export function Explorer({
         ? (a.price ?? Infinity) - (b.price ?? Infinity)
         : sort === "personal"
           ? affinity(b) - affinity(a)
-          : sort === "popular" || dining
+          : sort === "popular"
             ? (top[itemKey(b)] || 0) - (top[itemKey(a)] || 0)
-            : Number(!!b.highlight) - Number(!!a.highlight),
+            : Number(!!b.highlight) - Number(!!a.highlight) ||
+              (dining ? (top[itemKey(b)] || 0) - (top[itemKey(a)] || 0) : 0),
     );
   function update(next: string, text = q) {
     setTheme(next);
@@ -489,7 +490,7 @@ export function Explorer({
           value={sort}
           onChange={(e) => setSort(e.target.value)}
         >
-          <option value="">{dining ? "Ranking semanal" : "Sugeridos"}</option>
+          <option value="">Sugeridos</option>
           <option value="personal">Para mí</option>
           <option value="popular">Más guardados</option>
           <option value="precio">Menor precio</option>

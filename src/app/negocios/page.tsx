@@ -19,6 +19,17 @@ export default async function Page() {
           Envía tu ficha gratis o solicita una campaña. El equipo revisará tus
           datos antes de publicar.
         </p>
+        <div className="mb-6 flex flex-wrap items-center gap-4">
+          <Link href="#editor" className="pill">
+            Registrar mi local gratis
+          </Link>
+          <Link href="/espacios" className="chip">
+            Comprar espacio destacado
+          </Link>
+          <Link href="/invitaciones" className="link-more">
+            Crear invitación
+          </Link>
+        </div>
         <Link
           href="/negocios/cartelera"
           className="mb-5 flex flex-wrap items-center gap-4 rounded-2xl bg-[#293dd9] p-5 text-white sm:p-6"
@@ -37,12 +48,14 @@ export default async function Page() {
         </Link>
         <h2 className="mb-3 mt-6 text-xl">Otras opciones de publicidad</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {Object.values(products).map(([name, price]) => (
-            <div className="paper p-4" key={name}>
-              <h2 className="text-lg">{name}</h2>
-              <p className="sea font-bold">{price}</p>
-            </div>
-          ))}
+          {Object.entries(products)
+            .filter(([key]) => !["premium", "featured"].includes(key))
+            .map(([, [name, price]]) => (
+              <div className="paper p-4" key={name}>
+                <h2 className="text-lg">{name}</h2>
+                <p className="sea font-bold">{price}</p>
+              </div>
+            ))}
         </div>
         <p className="mt-4 text-sm">
           Valores de referencia en USD. La solicitud no genera cobros. El equipo

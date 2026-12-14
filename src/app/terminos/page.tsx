@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "13 de diciembre de 2026";
+const UPDATED = "14 de diciembre de 2026";
 
 export default function TerminosPage() {
   return (
@@ -82,6 +82,35 @@ export default function TerminosPage() {
             datos e imágenes. Podemos devolver o retirar contenido incorrecto.
             Las campañas llevan una indicación de publicidad. Solicitar una
             propuesta no genera cobros.
+          </p>
+          <h2>Invitaciones y espacios destacados</h2>
+          <p>
+            Las cinco plantillas se pueden previsualizar gratuitamente con marca
+            de agua. Estándar cuesta USD 9,99 por invitación e incluye enlace,
+            mapa, cuenta regresiva y confirmaciones. Premium cuesta USD 19,99 e
+            incluye además música y control de ingreso por QR. Los datos del
+            diseño quedan fijos al pagar. Comparte el enlace solo con los
+            invitados. Puedes pausarlo desde Mis compras. Se admite una
+            respuesta por navegador y hasta 1.000 respuestas por invitación. La
+            lista cierra doce horas después del inicio. Usa únicamente textos,
+            imágenes y música que tengas permiso de compartir.
+          </p>
+          <p>
+            Registrar un evento o local es gratis y requiere revisión. Los
+            eventos destacados cuestan USD 10 por hasta siete días en Descubrir,
+            con límite al inicio del evento. Los negocios destacados cuestan USD
+            15 por treinta días en Dónde comer y Descubrir. El plazo corre desde
+            la confirmación del pago. Retirar la ficha interrumpe su
+            visibilidad. Las posiciones se comparten y se identifican como
+            publicidad. No se garantizan visitas ni ventas.
+          </p>
+          <p>
+            Son pagos únicos con IVA incluido a través de PayPhone. Si el
+            regreso se interrumpe, pulsa Verificar pago en{" "}
+            <Link href="/espacios#pedidos">Mis compras</Link> antes de volver a
+            pagar. Para problemas o solicitudes de devolución,{" "}
+            <Link href="/contacto">contáctanos</Link> con la referencia del
+            pedido.
           </p>
           <h2>Cartelera semanal</h2>
           <p>

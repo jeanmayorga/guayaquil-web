@@ -143,6 +143,12 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
             <Link href="/cuenta" className="link-more text-sm">
               Confirmar correo
             </Link>
+            <Link href="/invitaciones" className="link-more text-sm">
+              Crear invitación
+            </Link>
+            <Link href="/espacios" className="link-more text-sm">
+              Mis espacios y compras
+            </Link>
             <Link href="/negocios/cartelera" className="link-more text-sm">
               Crear cartelera semanal
             </Link>
@@ -265,6 +271,9 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
                       >
                         Ver ficha <ArrowUpRight size={16} />
                       </a>
+                      <Link className="pill" href={"/espacios#" + item.slug}>
+                        Destacar por $10
+                      </Link>
                       <button
                         className="chip"
                         disabled={busy}

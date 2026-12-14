@@ -10,7 +10,7 @@ import {
   LockKeyhole,
   Mail,
 } from "lucide-react";
-import { weeklyReturn } from "@/lib/weekly/return";
+import { weeklyReturn, returnQuery } from "@/lib/weekly/return";
 import { request } from "./client";
 
 export function Access({ team = false }: { team?: boolean }) {
@@ -37,9 +37,7 @@ export function Access({ team = false }: { team?: boolean }) {
           "administracion";
       window.location.replace(
         result.confirm
-          ? new URLSearchParams(location.search).get("volver") === "cartelera"
-            ? "/cuenta?volver=cartelera"
-            : "/cuenta"
+          ? "/cuenta" + returnQuery()
           : team
             ? "/tickets/revision"
             : admin
@@ -59,15 +57,15 @@ export function Access({ team = false }: { team?: boolean }) {
           <div className="px-6 pt-7 sm:px-10 sm:pt-10 lg:px-14 lg:pt-14">
             <p className="eyebrow !text-[#075851]">
               <CalendarPlus size={17} />{" "}
-              {team ? "Equipo de Guayaquil.app" : "Para organizadores"}
+              {team ? "Equipo de Guayaquil.app" : "Tu cuenta de Guayaquil.app"}
             </p>
             <h1 className="page-title mt-4">
-              {team ? "Revisión de tickets" : "Publica tu evento"}
+              {team ? "Revisión de tickets" : "Organiza en Guayaquil"}
             </h1>
             <p className="mt-4 max-w-sm text-pretty leading-relaxed md:text-lg">
               {team
                 ? "Acceso privado para revisar anuncios y coordinar las consultas de compra."
-                : "Suma tu plan a la agenda de Guayaquil. Puedes guardar un borrador, agregar fotos y cambiar los detalles cuando quieras."}
+                : "Crea invitaciones, publica eventos o registra tu negocio. Gestiona tus compras y confirmaciones desde tu cuenta."}
             </p>
           </div>
           <div className="relative mt-3 aspect-[3.2] w-full flex-1 max-md:max-h-36 md:aspect-[2.16]">
@@ -96,14 +94,10 @@ export function Access({ team = false }: { team?: boolean }) {
                   className="sea font-bold underline underline-offset-4"
                   onNavigate={(event) => {
                     if (pending) event.preventDefault();
-                    else if (
-                      new URLSearchParams(location.search).get("volver") ===
-                      "cartelera"
-                    ) {
+                    else if (returnQuery()) {
                       event.preventDefault();
                       location.assign(
-                        (register ? "/login" : "/publicar") +
-                          "?volver=cartelera",
+                        (register ? "/login" : "/publicar") + returnQuery(),
                       );
                     }
                   }}

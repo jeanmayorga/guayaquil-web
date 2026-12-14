@@ -428,17 +428,23 @@ export default function Editor({ item, onCancel, onSave }: Props) {
               {progress}
             </p>
           ) : (
-            <div className="flex flex-wrap justify-end gap-2 max-sm:flex-col [&>button]:justify-center">
-              {!live && (
-                <button type="submit" className="chip" value="draft">
-                  <Save size={17} /> Guardar borrador
+            <>
+              <p className="mb-3 text-sm text-muted-foreground">
+                La publicación básica es gratis. Tras la aprobación, podrás
+                destacar tu evento en Descubrir por $10 hasta 7 días.
+              </p>
+              <div className="flex flex-wrap justify-end gap-2 max-sm:flex-col [&>button]:justify-center">
+                {!live && (
+                  <button type="submit" className="chip" value="draft">
+                    <Save size={17} /> Guardar borrador
+                  </button>
+                )}
+                <button type="submit" className="pill" value="publish">
+                  <Send size={17} />{" "}
+                  {live ? "Enviar cambios a revisión" : "Enviar a revisión"}
                 </button>
-              )}
-              <button type="submit" className="pill" value="publish">
-                <Send size={17} />{" "}
-                {live ? "Enviar cambios a revisión" : "Enviar a revisión"}
-              </button>
-            </div>
+              </div>
+            </>
           )}
         </div>
       </form>

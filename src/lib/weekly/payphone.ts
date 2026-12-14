@@ -1,3 +1,11 @@
+import { validCheckout } from "../shop/url";
+export { validCheckout };
+import {
+  products,
+  includedTax,
+  shopPattern,
+  type Product,
+} from "../shop/model";
 import { priceCents, studioPath } from "./model";
 import { z } from "zod";
 const api = "https://pay.payphonetodoesposible.com/api/";
@@ -20,17 +28,6 @@ export function config() {
   return { token, storeId, origin, tax: Number(tax) };
 }
 type Config = NonNullable<ReturnType<typeof config>>;
-export function validCheckout(raw: unknown): raw is string {
-  if (typeof raw !== "string" || !URL.canParse(raw)) return false;
-  const url = new URL(raw);
-  return (
-    url.protocol === "https:" &&
-    !url.username &&
-    !url.password &&
-    !url.port &&
-    /(^|\.)(payphonetodoesposible\.com|payphone\.app)$/.test(url.hostname)
-  );
-}
 async function call(c: Config, path: string, body?: object) {
   const res = await fetch(api + path, {
     method: body ? "POST" : "GET",
@@ -49,20 +46,30 @@ async function call(c: Config, path: string, body?: object) {
   if (!res.ok) throw Error("PayPhone no disponible");
   return res.json();
 }
-export async function prepare(c: Config, reference: string) {
+export async function prepare(c: Config, reference: string, product?: Product) {
+  if (!(product ? shopPattern : referencePattern).test(reference))
+    throw Error("Referencia inválida");
+  const amount = product ? products[product].cents : priceCents;
+  const tax = product ? includedTax(amount) : c.tax;
   const result = await call(c, "button/Prepare", {
-    amount: priceCents,
-    amountWithTax: c.tax ? priceCents - c.tax : 0,
-    amountWithoutTax: c.tax ? 0 : priceCents,
-    tax: c.tax,
+    amount,
+    amountWithTax: tax ? amount - tax : 0,
+    amountWithoutTax: tax ? 0 : amount,
+    tax,
     service: 0,
     tip: 0,
     currency: "USD",
     storeId: c.storeId,
     clientTransactionId: reference,
-    reference: "Cartelera semanal Guayaquil.app",
-    responseUrl: c.origin + "/api/carteleras/retorno",
-    cancellationUrl: c.origin + studioPath + "?pago=cancelado#pedidos",
+    reference: product
+      ? products[product].name + " Guayaquil.app"
+      : "Cartelera semanal Guayaquil.app",
+    responseUrl:
+      c.origin + (product ? "/api/tienda/retorno" : "/api/carteleras/retorno"),
+    cancellationUrl:
+      c.origin +
+      (product ? "/espacios" : studioPath) +
+      "?pago=cancelado#pedidos",
     timeZone: -5,
   });
   if (!validCheckout(result?.payWithCard))
@@ -73,7 +80,7 @@ const transaction = z.object({
   transactionId: z.number().int().positive(),
   clientTransactionId: z.string(),
   currency: z.literal("USD"),
-  amount: z.literal(priceCents),
+  amount: z.number().int().positive(),
   statusCode: z.number(),
   transactionStatus: z.string(),
   storeId: z.string().optional(),
@@ -83,11 +90,13 @@ export function outcome(
   ref: string,
   id: number,
   storeId: string,
+  expected: number = priceCents,
 ) {
   const parsed = transaction.safeParse(value);
   if (!parsed.success) return null;
   const tx = parsed.data;
   if (
+    tx.amount !== expected ||
     tx.clientTransactionId !== ref ||
     tx.transactionId !== id ||
     (tx.storeId && tx.storeId !== storeId)
@@ -110,14 +119,20 @@ export function outcome(
     : null;
 }
 // Como en EcuadorAPI, una referencia puede tener varios intentos. La consulta no sustituye la confirmación.
-export async function verify(c: Config, ref: string, id?: number) {
-  if (!referencePattern.test(ref)) return null;
+export async function verify(
+  c: Config,
+  ref: string,
+  id?: number,
+  product?: Product,
+) {
+  const expected = product ? products[product].cents : priceCents;
+  if (!(product ? shopPattern : referencePattern).test(ref)) return null;
   if (!id) {
     const data = await call(c, "Sale/client/" + ref);
     if (Array.isArray(data) && data.length === 0)
       return { action: "empty", reference: ref };
     const candidates = (Array.isArray(data) ? data : [data])
-      .map((x) => outcome(x, ref, x?.transactionId, c.storeId))
+      .map((x) => outcome(x, ref, x?.transactionId, c.storeId, expected))
       .filter((x) => x !== null);
     id = (
       candidates.find((x) => x.action === "paid") ??
@@ -130,5 +145,6 @@ export async function verify(c: Config, ref: string, id?: number) {
     ref,
     id,
     c.storeId,
+    expected,
   );
 }

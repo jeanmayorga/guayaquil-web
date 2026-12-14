@@ -173,6 +173,23 @@ export default async function Home() {
         )}
       </section>
       <Moods />
+      <section className="mt-10 flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-secondary p-6 md:p-8">
+        <div>
+          <p className="eyebrow mb-2">
+            <Sparkles size={16} />
+            Para anfitriones y negocios
+          </p>
+          <h2 className="text-2xl">¿Qué estás organizando?</h2>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Link className="pill" href="/invitaciones">
+            Crear una invitación <ArrowRight size={16} />
+          </Link>
+          <Link className="chip" href="/espacios">
+            Destacar mi evento o local
+          </Link>
+        </div>
+      </section>
       {!!paid.length && (
         <section className="my-9">
           <h2 className="section-title mb-5">Publicidad · En portada</h2>

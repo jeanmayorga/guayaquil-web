@@ -15,7 +15,7 @@ type Entry = {
   target: string;
   kind: "business" | "campaign";
   status: string;
-  details: Business & { title: string; product: Product };
+  details: Business & { title: string; product: Product; order?: string };
   reason: string;
   expires_at: string;
 };
@@ -35,7 +35,7 @@ export function BusinessPortal({
     [editing, setEditing] = useState<Entry>(),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
-    [product, setProduct] = useState<Product>("featured"),
+    [product, setProduct] = useState<Product>("home"),
     [mode, setMode] = useState<"business" | "campaign">("business");
   useEffect(() => {
     community<Account>({ action: "mine" })
@@ -59,20 +59,20 @@ export function BusinessPortal({
   }
   if (!mine?.verified)
     return (
-      <div className="paper mt-6 p-6">
+      <div id="editor" className="paper mt-6 p-6">
         <h2 className="text-2xl">Gestiona tus publicaciones</h2>
         <p className="my-3">
           {message ||
             "Usa tu cuenta de organizador y confirma tu correo para continuar."}
         </p>
         <div className="flex flex-wrap gap-4">
-          <Link className="pill" href="/login">
+          <Link className="pill" href="/login?volver=negocios">
             Iniciar sesión
           </Link>
-          <Link className="link-more" href="/publicar">
+          <Link className="link-more" href="/publicar?volver=negocios">
             Crear cuenta
           </Link>
-          <Link className="link-more" href="/cuenta">
+          <Link className="link-more" href="/cuenta?volver=negocios">
             Confirmar correo
           </Link>
         </div>
@@ -242,6 +242,13 @@ export function BusinessPortal({
               });
             }}
           >
+            <p>
+              Para destacar una ficha propia aprobada, visita{" "}
+              <Link className="link-more" href="/espacios">
+                Comprar un espacio
+              </Link>
+              . Para otras campañas, solicita una propuesta aquí.
+            </p>
             <label>
               Producto
               <select
@@ -249,11 +256,13 @@ export function BusinessPortal({
                 value={product}
                 onChange={(e) => setProduct(e.target.value as Product)}
               >
-                {Object.entries(products).map(([k, [name]]) => (
-                  <option value={k} key={k}>
-                    {name}
-                  </option>
-                ))}
+                {Object.entries(products)
+                  .filter(([key]) => !["featured", "premium"].includes(key))
+                  .map(([k, [name]]) => (
+                    <option value={k} key={k}>
+                      {name}
+                    </option>
+                  ))}
               </select>
             </label>
             <p className="sea font-bold">{products[product][1]}</p>
@@ -335,15 +344,26 @@ export function BusinessPortal({
                   Editar ficha
                 </a>
               )}
-              {["pending", "approved"].includes(i.status) && (
-                <button
-                  className="chip"
-                  disabled={busy}
-                  onClick={() => send({ action: "withdraw", id: i.id })}
-                >
-                  Retirar
-                </button>
+              {i.kind === "business" && i.status === "approved" && (
+                <Link className="pill" href={"/espacios#" + i.target}>
+                  Destacar por $15 · 30 días
+                </Link>
               )}
+              {i.details.order && (
+                <Link className="chip" href="/espacios#pedidos">
+                  Ver compra
+                </Link>
+              )}
+              {!i.details.order &&
+                ["pending", "approved"].includes(i.status) && (
+                  <button
+                    className="chip"
+                    disabled={busy}
+                    onClick={() => send({ action: "withdraw", id: i.id })}
+                  >
+                    Retirar
+                  </button>
+                )}
             </div>
           </article>
         ))}
