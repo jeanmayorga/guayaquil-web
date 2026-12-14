@@ -39,6 +39,7 @@ const navItems: [string, string, LucideIcon][] = [
   ["business", "Negocios", Store],
   ["campaign", "Publicidad", Megaphone],
   ["weekly", "Carteleras semanales", WalletCards],
+  ["comunidad", "Comunidad", Users],
   ["agenda", "Cartelera", CalendarDays],
   ["map", "Ubicaciones", MapPin],
   ["duplicates", "Duplicados", CopyCheck],

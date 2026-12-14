@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Board } from "@/components/Board";
 import { Weekly } from "./Weekly";
 import { useSearchParams } from "next/navigation";
 import { RefreshCw, Search, LockKeyhole } from "lucide-react";
@@ -324,7 +325,13 @@ export function Desk() {
     !stats && "las métricas",
     !cinema && "los cines",
   ].filter(Boolean);
-  const search = !["resumen", "metricas", "sources", "weekly"].includes(tab);
+  const search = ![
+    "resumen",
+    "metricas",
+    "sources",
+    "weekly",
+    "comunidad",
+  ].includes(tab);
   const audit = state.history.filter((i) =>
     match([decisions[i.action] || i.action, i.note, i.target].join(" ")),
   );
@@ -391,9 +398,8 @@ export function Desk() {
             go={go}
           />
         )}
-        {tab === "weekly" && (
-          <Weekly key={updated} />
-        )}
+        {tab === "comunidad" && <Board key={updated} />}
+        {tab === "weekly" && <Weekly key={updated} />}
         {tab === "metricas" && <MetricsView stats={stats} />}
         {search && (
           <div className="mb-5 flex flex-wrap items-center gap-2">

@@ -24,3 +24,26 @@ test("Las huecas muestran fuentes, precios conocidos y negocios aprobados", () =
     ]).at(-1).cents,
   ).toBe(400);
 });
+import { boardInput } from "../src/lib/local/board";
+test("El registro de marca valida consentimiento, catálogo y contacto", () => {
+  const content = {
+    name: "Marca",
+    zone: "Sur",
+    category: "Alimentos",
+    description: "Descripción para la comunidad",
+    phone: "593999999999",
+    url: "",
+    items: ["Pan de yuca"],
+    until: "",
+  };
+  const send = { action: "send", kind: "marca", consent: true, content };
+  expect(boardInput.safeParse(send).success).toBeTrue();
+  for (const change of [
+    { consent: false },
+    { status: "approved" },
+    { content: { ...content, url: "javascript:alert(1)" } },
+    { content: { ...content, items: [] } },
+    { content: { ...content, phone: "" } },
+  ])
+    expect(boardInput.safeParse({ ...send, ...change }).success).toBeFalse();
+});

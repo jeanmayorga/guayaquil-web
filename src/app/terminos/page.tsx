@@ -177,6 +177,14 @@ export default function TerminosPage() {
             <Link href="/contacto">página de contacto</Link>.
           </p>
 
+          <h2>Comunidad de Guayaquil</h2>
+          <p>
+            Solo puedes proponer fichas locales que estés autorizado a
+            representar. Revisamos las solicitudes antes de publicarlas y
+            podemos retirarlas. El responsable debe mantener los datos vigentes
+            y retirar la ficha cuando deje de ser válida. Las compras y acuerdos
+            con terceros se gestionan directamente con ellos.
+          </p>
           <h2>Uso aceptable</h2>
           <p>
             Te comprometes a usar el sitio de forma lícita y a no intentar

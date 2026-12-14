@@ -134,6 +134,14 @@ export default function PoliticaDePrivacidadPage() {
             datos. Si compartes una muestra, el enlace identifica las funciones
             públicas y el diseño elegido.
           </p>
+          <h2>Fichas de comunidad</h2>
+          <p>
+            Vinculamos tu cuenta con las fichas enviadas. El equipo editorial
+            puede consultar tu correo para comprobar la solicitud. Al aprobarla
+            publicamos los textos, enlaces y contacto comercial que autorizaste.
+            Desde Mis fichas puedes retirar una publicación. Para solicitar la
+            eliminación de datos usa <Link href="/contacto">Contacto</Link>.
+          </p>
           <h2>Listas, votos y negocios</h2>
           <p>
             El voto por una hueca se vincula a tu cuenta para contar una sola
