@@ -1,3 +1,4 @@
+import { barrios } from "@/lib/local/barrios";
 import type { MetadataRoute } from "next";
 import { upcomingIndex } from "./events/actions";
 import { clubs } from "./futbol/clubs";
@@ -17,6 +18,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/",
     "/events",
     "/descubrir",
+    "/barrios",
+    ...barrios.map((b) => "/barrios/" + b.slug),
     "/comer",
     "/hoy",
     "/cine",

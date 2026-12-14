@@ -1,3 +1,4 @@
+import { LocalNav } from "@/components/Local";
 import { Moods } from "./descubrir/CityNav";
 import { cityData } from "@/lib/city/data";
 import { shortcuts } from "@/components/navigation";
@@ -208,6 +209,7 @@ export default async function Home() {
           </Link>
         </div>
         <GuideCards />
+        <LocalNav />
       </section>
     </div>
   );

@@ -1,3 +1,4 @@
+import { LocalNav } from "@/components/Local";
 import { Metadata } from "next";
 import Link from "next/link";
 
@@ -46,6 +47,7 @@ export default function SobreGuayaquilPage() {
   return (
     <div className="wrap">
       <GuideHero />
+      <LocalNav />
       <PlaceExplorer cards={places.map(placeCard)} />
       <section className="mt-14 border-t pt-9">
         <h2 className="section-title">Antes de salir</h2>

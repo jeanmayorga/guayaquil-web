@@ -67,6 +67,7 @@ export const shortcuts = [
 export const discover: Destination[] = [
   { href: "/descubrir", label: "Explorar todos los planes", icon: Compass },
   nearby,
+  { href: "/barrios", label: "Mi barrio", icon: Map },
   { href: "/comer", label: "Dónde comer", icon: Utensils },
   dinner,
   { href: "/hoy?ver=promos", label: "Promos de hoy", icon: BadgePercent },
