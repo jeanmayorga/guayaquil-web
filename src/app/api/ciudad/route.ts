@@ -1,3 +1,4 @@
+import { notifySponsors, noticeStates } from "@/lib/local/notice-queue";
 import { revalidateTag } from "next/cache";
 import { createHash, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
@@ -134,6 +135,20 @@ export async function POST(request: Request) {
   ) {
     revalidateTag("ciudad", { expire: 0 });
     refreshAgenda();
+  }
+  if (input.action === "approve") {
+    const notices = await notifySponsors(input.id);
+    if (notices.sent) return reply({ ...data, notification: "sent" });
+  }
+  if (input.action === "desk" && Array.isArray(data?.rows)) {
+    const states = await noticeStates();
+    return reply({
+      ...data,
+      rows: data.rows.map((row: { id: string }) => ({
+        ...row,
+        notification: states[row.id],
+      })),
+    });
   }
   return reply(data);
 }

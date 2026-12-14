@@ -29,6 +29,7 @@ type Row = {
   id: string;
   kind: string;
   contact: string;
+  notification?: string;
   target: string;
   status: string;
   created_at: string;
@@ -226,7 +227,7 @@ export function Desk() {
     setDecision(undefined);
     setBusy(true);
     try {
-      await community({
+      const result = await community<{ notification?: string }>({
         action,
         reason,
         details,
@@ -234,7 +235,11 @@ export function Desk() {
           ? { target: id }
           : { id }),
       });
-      setMessage("Decisión registrada.");
+      setMessage(
+        result?.notification === "sent"
+          ? "Anuncio aprobado. Se envió el correo con el enlace para pagar $100."
+          : "Decisión registrada.",
+      );
       await load();
     } catch (e) {
       setMessage((e as Error).message);
@@ -454,10 +459,16 @@ export function Desk() {
             {i.kind === "campaign" && i.details.product === "sponsor" && (
               <p className="mt-2 font-semibold">
                 {i.status === "pending"
-                  ? "Aprobar habilita el pago de $100. PayPhone debe confirmarlo antes de publicar."
+                  ? "Al aprobar, enviaremos al anunciante un correo para pagar $100. El anuncio se publicará cuando PayPhone confirme el pago."
                   : i.details.order
                     ? "Patrocinio pagado · 30 días"
-                    : "Aprobado · En espera del pago"}
+                    : i.notification === "sent"
+                      ? "Aprobado · Correo enviado · Pago pendiente"
+                      : i.notification === "queued"
+                        ? "Aprobado · Correo en cola · Pago pendiente"
+                        : i.notification === "failed"
+                          ? "Aprobado · No se pudo enviar el correo. Revisa el contacto del anunciante."
+                          : "Aprobado · En espera del pago"}
               </p>
             )}
             {i.kind === "report" && (

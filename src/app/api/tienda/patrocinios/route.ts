@@ -1,3 +1,4 @@
+import { notifySponsors } from "@/lib/local/notice-queue";
 import { writer } from "@/scripts/writer";
 import { settle } from "@/lib/shop/gateway";
 import { config } from "@/lib/weekly/payphone";
@@ -11,6 +12,17 @@ export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== "Bearer " + secret)
     return problem(401, "Acceso restringido.");
+  const [notices, billing] = await Promise.all([
+    notifySponsors(),
+    verifyPending(),
+  ]);
+  if (billing instanceof Response) return billing;
+  return reply(
+    { ...billing, notices },
+    billing.errors || notices.waiting ? 503 : 200,
+  );
+}
+async function verifyPending() {
   if (!config()) return problem(503, "Pago sin configurar.");
   const { data, error } = await writer.rpc("sponsor_waiting");
   if (error || !Array.isArray(data))
@@ -26,5 +38,5 @@ export async function GET(request: Request) {
       else if (result.value === "paid") paid++;
     }
   }
-  return reply({ checked: data.length, paid, errors }, errors ? 503 : 200);
+  return { checked: data.length, paid, errors };
 }

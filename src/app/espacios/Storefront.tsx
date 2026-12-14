@@ -72,7 +72,7 @@ function Placement({
     </form>
   );
 }
-function Purchase({
+export function Purchase({
   order,
   refresh,
 }: {

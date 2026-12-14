@@ -37,7 +37,7 @@ export const placements = [
 export const destination = (key: string | null) =>
   placements.find((p) => p.id === key);
 export const sponsorLink = (id: string) =>
-  "/negocios?patrocinar=" + encodeURIComponent(id) + "#editor";
+  "/publicidad?patrocinar=" + encodeURIComponent(id);
 export const sponsors = (ads: Ad[], id: string) =>
   ads
     .filter((a) => a.product === "sponsor" && a.target === id)

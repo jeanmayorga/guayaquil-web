@@ -156,3 +156,11 @@ El anunciante elige el destino en Negocios y envía el texto. En Administración
 Aplica `20261214181000_paid_sponsors.sql` después de los servicios locales. El retorno usa `/api/tienda/retorno`. La tarea protegida con `CRON_SECRET` consulta cada dos minutos los patrocinios pendientes de la última hora. Solo verifica operaciones ya iniciadas. Si no vuelve el navegador, se puede usar Verificar pago en Mis compras. Los enlaces pendientes sin transacción se liberan al verificar después de 15 minutos.
 
 En una base de prueba con las migraciones instaladas, ejecuta `psql -X -v ON_ERROR_STOP=1 -f tests/sponsors.sql` y `bun test tests/shop.test.js`. El pago aprobado se simula sin cargos ni datos de titulares.
+
+### Correo de aprobación y compra de publicidad
+
+El formulario de `/publicidad` permite elegir el destino y preparar el texto antes de iniciar sesión. La migración `20261214183000_sponsor_approval_mail.sql` registra un aviso privado por cada patrocinio recién aprobado. La API intenta enviarlo en producción mediante Resend con la configuración ya usada para las cuentas. La tarea de patrocinios reintenta los envíos pendientes con la misma clave, hasta diez intentos dentro de 23 horas. El estado «Correo enviado» indica que el proveedor aceptó el envío. El panel no confirma lectura ni llegada a la bandeja.
+
+El enlace abre `/publicidad/pagar?solicitud=…`. La cuenta debe ser titular del anuncio. Abrir un correo o seguir su enlace no crea un pedido. El anunciante confirma la compra en la página y la tienda genera o reanuda su pago. El aviso deja de ser elegible al retirar o pagar el anuncio.
+
+Ejecuta `bun test tests/sponsor-mail.test.js` para simular el proveedor y `psql -X -v ON_ERROR_STOP=1 -f tests/sponsor-mail.sql` en PostgreSQL de prueba para comprobar permisos, exclusiones y reintentos.

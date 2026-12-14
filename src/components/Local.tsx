@@ -41,10 +41,10 @@ async function Support({ path }: { path: string }) {
         className="ml-auto font-semibold text-muted-foreground underline underline-offset-4"
       >
         {path.startsWith("/barrios/")
-          ? "Patrocinar este barrio"
+          ? "Anunciar mi negocio en este barrio"
           : path === "/pasaporte"
-            ? "Patrocinar el pasaporte o una ruta"
-            : "Patrocinar esta sección"}
+            ? "Comprar publicidad en el pasaporte o una ruta"
+            : "Anunciar mi negocio en esta sección"}
       </Link>
     </aside>
   );

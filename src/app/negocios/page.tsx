@@ -25,8 +25,8 @@ export default async function Page() {
           <Link href="#editor" className="pill">
             Registrar mi local gratis
           </Link>
-          <Link href="/negocios?patrocinar=gye-barrios#editor" className="chip">
-            Patrocinar por $100
+          <Link href="/publicidad" className="chip">
+            Comprar publicidad · $100
           </Link>
           <Link href="/servicios" className="chip">
             Menú QR, reservas y más
@@ -38,7 +38,7 @@ export default async function Page() {
             Publicar una vacante
           </Link>
           <Link href="/espacios" className="chip">
-            Comprar espacio destacado
+            Destacar evento o local
           </Link>
           <Link href="/invitaciones" className="link-more">
             Crear invitación
@@ -61,20 +61,18 @@ export default async function Page() {
           </span>
         </Link>
         <div className="paper my-6 p-5">
-          <p className="eyebrow">Patrocinios · Pago único</p>
+          <p className="eyebrow">Espacio publicitario · Pago único</p>
           <h2 className="mb-2 mt-3 text-2xl">
             $100 por 30 días de publicidad en Guayaquil
           </h2>
           <p className="mb-4 max-w-3xl">
-            Elige un barrio, una ruta o una categoría y envía tu mensaje. Tras
-            la revisión podrás pagar con PayPhone en Mis solicitudes. Los 30
-            días empiezan cuando se confirma el pago. IVA incluido.
+            Tu marca y un mensaje de hasta 120 caracteres aparecerán con la
+            etiqueta «Publicidad» en el barrio, la ruta o la sección que elijas.
+            Te enviaremos un correo con el enlace de pago cuando aprobemos el
+            anuncio. El precio incluye IVA.
           </p>
           <div className="flex flex-wrap gap-4">
-            <Link
-              href="/negocios?patrocinar=gye-barrios#editor"
-              className="pill"
-            >
+            <Link href="/publicidad" className="pill">
               Elegir mi espacio
             </Link>
             <Link href="#solicitudes" className="link-more">

@@ -63,6 +63,16 @@ function Portal({
       .then(setMine)
       .catch((e) => setMessage(e.message));
   }, []);
+  useEffect(() => {
+    if (
+      (mine || message) &&
+      ["#editor", "#solicitudes"].includes(location.hash)
+    ) {
+      document
+        .getElementById(location.hash.slice(1))
+        ?.scrollIntoView({ block: "start" });
+    }
+  }, [mine, message]);
   const b = editing?.details;
   async function send(input: object) {
     setBusy(true);
@@ -74,7 +84,9 @@ function Portal({
       setMessage(
         "action" in input && input.action === "withdraw"
           ? "Solicitud retirada."
-          : "Solicitud registrada. Revisa el estado en Mis solicitudes.",
+          : product === "sponsor" && mode === "campaign"
+            ? "Anuncio recibido. Te enviaremos el enlace de pago por correo cuando lo aprobemos."
+            : "Solicitud registrada. Revisa el estado en Mis solicitudes.",
       );
     } catch (e) {
       setMessage((e as Error).message);
@@ -322,9 +334,9 @@ function Portal({
             {product === "sponsor" && (
               <p className="text-sm">
                 Elige el destino y escribe el mensaje que quieres publicar. La
-                revisión es gratuita. Tras la aprobación, paga en Mis
-                solicitudes con PayPhone. El anuncio aparecerá como publicidad
-                durante 30 días desde la confirmación, sin renovación
+                revisión es gratuita. Tras la aprobación, te enviaremos un
+                correo para pagar con PayPhone. El anuncio aparecerá como
+                publicidad durante 30 días desde la confirmación, sin renovación
                 automática.
               </p>
             )}
@@ -404,7 +416,8 @@ function Portal({
               <p>{i.reason}</p>
               {sponsor && i.status === "pending" && (
                 <p className="text-sm">
-                  Cuando el equipo apruebe el mensaje podrás pagarlo aquí.
+                  Cuando aprobemos el anuncio, recibirás el enlace de pago en el
+                  correo de tu cuenta. También podrás pagarlo aquí.
                 </p>
               )}
               {payable &&

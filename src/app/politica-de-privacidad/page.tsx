@@ -105,6 +105,14 @@ export default function PoliticaDePrivacidadPage() {
             de tarjeta en su formulario. Para solicitar acceso o eliminación de
             datos, usa <Link href="/contacto">Contacto</Link>.
           </p>
+          <h2>Espacios publicitarios</h2>
+          <p>
+            Conservamos el texto de tu anuncio en la pestaña mientras accedes a
+            tu cuenta. Si se aprueba la solicitud, usamos tu correo verificado
+            para enviarte un enlace de pago a través de Resend. Registramos el
+            estado del envío para gestionar reintentos y evitar duplicados. Solo
+            el titular puede abrir la solicitud y pagarla.
+          </p>
           <h2>Afiches, menús, organizadores y reservas</h2>
           <p>
             Guardamos la selección y el diseño de los afiches para permitir su

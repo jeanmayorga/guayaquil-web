@@ -17,6 +17,14 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: "/negocios",
+        has: [
+          { type: "query", key: "patrocinar", value: "(?<slot>[a-z0-9_-]+)" },
+        ],
+        destination: "/publicidad?patrocinar=:slot",
+        permanent: false,
+      },
+      {
         source: "/eventos/november-fest",
         destination: "/events/ts-november-fest-santana-garden-guayaquil-2026",
         permanent: true,
