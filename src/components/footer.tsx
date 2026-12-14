@@ -5,54 +5,52 @@ import {
   Compass,
   Heart,
   Plus,
-  Users,
+  UserRound,
+  Store,
 } from "lucide-react";
 import { FooterGroup } from "./FooterGroup";
 import { IntentLink as Link } from "./IntentLink";
 import { Logo } from "./Logo";
+import { discover, events, tickets, publish, account } from "./navigation";
 
 const columns = [
   {
-    title: "Agenda",
+    title: "Eventos",
     icon: <CalendarDays size={20} className="text-[#ff9065]" aria-hidden />,
     links: [
-      ["/events", "Todos los eventos"],
-      ["/planes/hoy", "Hoy en Guayaquil"],
-      ["/planes/fin-de-semana", "Fin de semana"],
-      ["/planes/gratis", "Planes gratis"],
-      ["/planes/conciertos", "Conciertos"],
-      ["/cine", "Cartelera de cine"],
-      ["/futbol", "Fútbol"],
+      ...events,
+      { href: "/cine", label: "Cartelera de cine" },
+      { href: "/planes/lugares", label: "Escenarios" },
     ],
   },
   {
-    title: "La ciudad",
+    title: "Descubrir",
     icon: <Compass size={20} className="text-[#64e3cd]" aria-hidden />,
     links: [
-      ["/descubrir", "Descubrir planes"],
-      ["/armar-plan", "Arma tu plan"],
-      ["/sobre-guayaquil", "Guía de Guayaquil"],
-      ["/sobre-guayaquil/guayaquil-en-un-dia", "Guayaquil en un día"],
-      ["/comer", "Dónde comer"],
-      ["/sobre-guayaquil/gastronomia", "Gastronomía"],
-      ["/planes/lugares", "Escenarios"],
+      ...discover,
+      {
+        href: "/sobre-guayaquil/guayaquil-en-un-dia",
+        label: "Guayaquil en un día",
+      },
+      { href: "/sobre-guayaquil/gastronomia", label: "Gastronomía" },
     ],
   },
   {
-    title: "Comunidad",
-    icon: <Users size={20} className="text-[#ffd17c]" aria-hidden />,
+    title: "Mi actividad",
+    icon: <UserRound size={20} className="text-[#ffd17c]" aria-hidden />,
     links: [
-      ["/mis-planes", "Mis planes"],
-      ["/tickets", "Tickets en venta"],
-      ["/tickets/vender", "Vender mis tickets"],
-      ["/invitaciones", "Invitaciones digitales"],
-      ["/servicios", "Servicios para negocios"],
-      ["/espacios", "Comprar un espacio"],
-      ["/espacios#pedidos", "Mis compras e invitados"],
-      ["/negocios", "Negocios y publicidad"],
-      ["/negocios/cartelera", "Crear cartelera semanal"],
-      ["/quienes-somos", "Quiénes somos"],
-      ["/contacto", "Contacto"],
+      { href: "/mis-planes", label: "Mis planes" },
+      ...tickets,
+      ...account.filter(({ href }) => href !== "/login"),
+    ],
+  },
+  {
+    title: "Publicar",
+    icon: <Store size={20} className="text-[#64e3cd]" aria-hidden />,
+    links: [
+      ...publish.filter(({ href }) => href !== "/publicar"),
+      { href: "/negocios", label: "Negocios y publicidad" },
+      { href: "/negocios/cartelera", label: "Crear cartelera semanal" },
     ],
     action: (
       <Link
@@ -69,8 +67,8 @@ export function Footer() {
   return (
     <footer className="site-footer google-auto-adsense-exclude">
       <div className="wrap">
-        <div className="grid gap-6 pb-7 pt-9 sm:gap-9 sm:py-10 lg:grid-cols-[1fr_2.2fr] lg:py-12">
-          <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left lg:flex-col lg:items-start">
+        <div className="grid gap-6 pb-7 pt-9 sm:gap-9 sm:py-10 xl:grid-cols-[1fr_3.6fr] lg:py-12">
+          <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left xl:flex-col xl:items-start">
             <div>
               <Link
                 href="/"
@@ -89,20 +87,20 @@ export function Footer() {
               width={320}
               height={150}
               alt=""
-              className="h-auto w-60 sm:w-72 lg:w-full lg:max-w-80"
+              className="h-auto w-60 sm:w-72 xl:w-full xl:max-w-80"
             />
           </div>
           <nav
             aria-label="Pie de página"
-            className="border-t border-white/15 sm:flex sm:justify-between sm:gap-4 sm:border-0"
+            className="border-t border-white/15 sm:grid sm:grid-cols-2 sm:gap-6 sm:border-0 lg:grid-cols-4"
           >
             {columns.map(({ title, icon, links, action }) => (
               <div key={title}>
                 <FooterGroup title={title} icon={icon}>
-                  {links.map(([url, label]) => (
-                    <li key={url}>
+                  {links.map(({ href, label }) => (
+                    <li key={href}>
                       <Link
-                        href={url}
+                        href={href}
                         className="footer-link min-h-11 max-sm:w-full sm:min-h-8"
                       >
                         {label}
@@ -130,7 +128,13 @@ export function Footer() {
               en Guayaquil, Ecuador
             </span>
           </div>
-          <div className="flex items-center gap-5 sm:ml-auto">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 sm:ml-auto">
+            <Link className="footer-link min-h-11" href="/quienes-somos">
+              Quiénes somos
+            </Link>
+            <Link className="footer-link min-h-11" href="/contacto">
+              Contacto
+            </Link>
             <Link
               className="footer-link min-h-11"
               href="/politica-de-privacidad"

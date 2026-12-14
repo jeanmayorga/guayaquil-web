@@ -1,20 +1,12 @@
 import { Moods } from "./descubrir/CityNav";
 import { cityData } from "@/lib/city/data";
-import {
-  Clapperboard,
-  Utensils,
-  Compass,
-  LocateFixed,
-  BadgePercent,
-} from "lucide-react";
+import { shortcuts } from "@/components/navigation";
 import { TicketBanner } from "./tickets/TicketBanner";
 import Image from "next/image";
 import {
   ArrowRight,
   CalendarDays,
   Search,
-  Ticket,
-  Sun,
   Music2,
   Drama,
   Moon,
@@ -23,9 +15,7 @@ import {
   Mic2,
   Paintbrush,
   Palette,
-  CalendarRange,
   Sparkles,
-  Trophy,
 } from "lucide-react";
 import Link from "next/link";
 import { IntentLink } from "@/components/IntentLink";
@@ -41,20 +31,6 @@ import { eventDate, localNow } from "./events/calendar";
 export const revalidate = 300;
 export const metadata = { alternates: { canonical: "/" } };
 const icons = [Music2, Drama, Palette, Moon, Dumbbell, Users, Paintbrush, Mic2];
-const shortcuts = [
-  { url: "/hoy", icon: Sparkles, label: "¿Qué hacemos hoy?" },
-  { url: "/hoy?ver=cerca", icon: LocateFixed, label: "Cerca de mí" },
-  { url: "/hoy?ver=promos", icon: BadgePercent, label: "Promos de hoy" },
-  { url: "/descubrir", icon: Compass, label: "Descubrir" },
-  { url: "/cine", icon: Clapperboard, label: "Cine" },
-  { url: "/comer", icon: Utensils, label: "Dónde comer" },
-  { url: "/planes/hoy", icon: Sun, label: "Hoy" },
-  { url: "/planes/fin-de-semana", icon: CalendarRange, label: "Fin de semana" },
-  { url: "/planes/gratis", icon: Ticket, label: "Gratis" },
-  { url: "/planes/conciertos", icon: Music2, label: "Conciertos" },
-  { url: "/futbol", icon: Trophy, label: "Fútbol" },
-  { url: "#nuevos", icon: Sparkles, label: "Recién añadidos" },
-];
 const picks = [
   /da pawn/i,
   /cuento de navidad/i,
@@ -147,11 +123,11 @@ export default async function Home() {
         </div>
       </section>
       <nav
-        className="mt-5 flex flex-wrap gap-2 sm:gap-3"
+        className="home-shortcuts mt-5 gap-2 sm:gap-3"
         aria-label="Explorar la agenda"
       >
-        {shortcuts.map(({ url, icon: Icon, label }) => (
-          <IntentLink key={url} href={url} className="chip">
+        {shortcuts.map(({ href, icon: Icon, label }) => (
+          <IntentLink key={href} href={href} className="chip">
             <Icon className="sea" size={17} />
             {label}
           </IntentLink>

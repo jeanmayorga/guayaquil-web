@@ -1,7 +1,6 @@
 import { catalog } from "@/lib/city/data";
 import { bookingUrl } from "@/lib/city/cinema-links";
 import { showKey } from "@/lib/city/cinema";
-import { CityNav } from "../descubrir/CityNav";
 import { Today } from "./Today";
 export const metadata = {
   title: "¿Qué hacemos hoy? Planes cerca de mí en Guayaquil",
@@ -43,7 +42,6 @@ export default async function Page({
   });
   return (
     <div className="wrap pt-6">
-      <CityNav current="hoy" />
       <Today
         key={JSON.stringify(p)}
         now={now}

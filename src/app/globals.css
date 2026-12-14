@@ -114,28 +114,96 @@
   .primary-nav {
     display: flex;
     align-items: center;
-    white-space: nowrap;
-    gap: clamp(1.2rem, 1.85vw, 2rem);
+    gap: clamp(1rem, 1.7vw, 1.6rem);
     font-size: 0.96rem;
-    font-weight: 600;
+    font-weight: 650;
   }
-  .primary-nav a {
+  .nav-group {
     position: relative;
-    padding: 0.65rem 0;
   }
-  .primary-nav a[aria-current],
-  .primary-nav a:hover {
+  .nav-cuenta {
+    margin-left: 1.25rem;
+  }
+  .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  .nav-item:is(
+      [aria-current],
+      [aria-expanded="true"],
+      [data-current="true"],
+      :hover
+    ) {
     color: var(--sea);
   }
-  .primary-nav a[aria-current]:after {
-    content: "";
-    position: absolute;
-    bottom: 1px;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: #fa683c;
-    border-radius: 5px;
+  .nav-panel {
+    padding: 0.5rem;
+    font-size: 0.9rem;
+  }
+  .nav-option {
+    display: flex;
+    gap: 0.7rem;
+    align-items: center;
+    padding: 0.55rem 0.65rem;
+    min-height: 44px;
+    line-height: 1.3;
+    border-radius: 0.7rem;
+  }
+  .nav-option:is(:hover, :focus-visible) {
+    background: hsl(var(--accent));
+    color: var(--sea);
+  }
+  .nav-panel .eyebrow {
+    padding: 0.6rem 0.65rem 0.25rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+  }
+  .nav-panel .eyebrow:not(:first-child) {
+    border-top: 1px solid hsl(var(--border));
+    margin-top: 0.4rem;
+    padding-top: 0.9rem;
+  }
+  [aria-expanded="true"] > .nav-chevron {
+    transform: rotate(180deg);
+  }
+  @media (min-width: 1024px) {
+    .nav-item:is(
+        [aria-current],
+        [aria-expanded="true"],
+        [data-current="true"]
+      ):after {
+      content: "";
+      position: absolute;
+      bottom: 1px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: #fa683c;
+      border-radius: 5px;
+    }
+    .nav-panel {
+      position: absolute;
+      top: calc(100% + 0.55rem);
+      left: -1rem;
+      min-width: 16rem;
+      width: max-content;
+      max-width: 19.5rem;
+      max-height: calc(100dvh - 5.5rem);
+      overflow-y: auto;
+      background: hsl(var(--card));
+      border: 1px solid hsl(var(--border));
+      border-radius: 1.1rem;
+      box-shadow: 0 12px 28px #00233126;
+    }
+    .nav-cuenta .nav-panel,
+    .nav-publicar .nav-panel {
+      left: auto;
+      right: 0;
+    }
   }
   .pill {
     display: inline-flex;
@@ -403,6 +471,29 @@
   .chip:hover {
     border-color: var(--sea);
   }
+  .home-shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 839px) {
+    .home-shortcuts {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .home-shortcuts .chip {
+      grid-column: span 2;
+      justify-content: center;
+      min-height: 44px;
+      padding-inline: 2px;
+      gap: 4px;
+      font-size: clamp(0.75rem, 3.5vw, 0.9rem);
+      white-space: normal;
+      text-align: center;
+    }
+    .home-shortcuts .chip:nth-child(-n + 2) {
+      grid-column: span 3;
+    }
+  }
   .field-input {
     min-width: 0;
     border: 1px solid hsl(var(--border));
@@ -433,22 +524,52 @@
       gap: 0.8rem;
       font-size: 0.9rem;
     }
+    .nav-cuenta {
+      margin-left: 0;
+    }
   }
   @media (max-width: 1023px) {
     .primary-nav {
       display: none;
     }
     .primary-nav.expanded {
-      display: flex;
-      align-items: flex-start;
+      display: block;
       position: absolute;
       inset: 100% 0 auto;
+      max-height: calc(100dvh - 84px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
       background: hsl(var(--background));
       z-index: 12;
-      flex-direction: column;
-      gap: 0.45rem;
-      padding: 1rem 5% 2rem;
+      border-top: 1px solid hsl(var(--border));
+      padding: 0.5rem 4.5% 1rem;
       box-shadow: 0 8px 15px #092e3820;
+    }
+    .nav-item {
+      width: 100%;
+      gap: 0.7rem;
+      padding: 0.55rem;
+      border-radius: 0.7rem;
+    }
+    .nav-item > svg:first-child {
+      color: var(--sea);
+    }
+    .nav-item[aria-expanded="true"] {
+      background: hsl(var(--accent));
+    }
+    .nav-item .nav-chevron {
+      margin-left: auto;
+    }
+    .nav-cuenta {
+      margin: 0.4rem 0;
+      border-top: 1px solid hsl(var(--border));
+      padding-top: 0.4rem;
+    }
+    .nav-publish {
+      width: 100%;
+    }
+    .nav-panel {
+      padding: 0.25rem 0 0.5rem 1rem;
     }
     .tile-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));

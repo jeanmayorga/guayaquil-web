@@ -1,163 +1,207 @@
 "use client";
 
-import { IntentLink as Link } from "./IntentLink";
-import { Menu, Plus, UserRound, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useRef, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useSaved } from "@/app/events/components/SavePlan";
 import { useOrganizerHint } from "@/app/publicar/organizer-hint";
+import { IntentLink as Link } from "./IntentLink";
 import { Logo } from "./Logo";
 import { ModeToggle } from "./mode-toggle";
-
-const nav = [
-  ["/descubrir", "Descubrir"],
-  ["/events", "Eventos"],
-  ["/futbol", "Fútbol"],
-  ["/tickets", "Tickets"],
-  ["/mis-planes", "Mis planes"],
-  ["/sobre-guayaquil", "Guía"],
-];
+import { navigation } from "./navigation";
 
 export function Header() {
   const path = usePathname();
-  const [open, setOpen] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const links = useRef<HTMLElement>(null);
   const saved = useSaved();
   const organizer = useOrganizerHint();
+  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const nav = useRef<HTMLElement>(null);
+
+  function close() {
+    setOpen(false);
+    setExpanded(null);
+  }
+
   useEffect(() => {
-    if (!open) return;
-    links.current?.querySelector("a")?.focus();
-    function close(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setOpen(false);
+    if (open) nav.current?.querySelector("button")?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open && !expanded) return;
+    const group = expanded
+      ? document.getElementById("toggle-" + expanded)?.parentElement
+      : null;
+    if (open) group?.scrollIntoView({ block: "nearest" });
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    function dismiss(e: Event) {
+      // El selector de tema se abre en un portal fuera de la navegación.
+      if (!(e.target instanceof Element) || e.target.closest('[role="menu"]'))
+        return;
+      if (
+        !nav.current?.contains(e.target) &&
+        !toggle.current?.contains(e.target)
+      ) {
+        close();
+      } else if (
+        desktop.matches &&
+        e.type === "focusin" &&
+        !group?.contains(e.target)
+      ) {
+        setExpanded(null);
+      }
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (expanded) {
+        document.getElementById("toggle-" + expanded)?.focus();
+        setExpanded(null);
+      } else {
+        close();
         toggle.current?.focus();
       }
     }
-    function outside(e: Event) {
-      // El selector de tema se abre en un portal fuera de la navegación.
-      if (e.target instanceof Element && e.target.closest('[role="menu"]'))
-        return;
-      if (
-        e.target instanceof Node &&
-        !links.current?.contains(e.target) &&
-        !toggle.current?.contains(e.target)
-      )
-        setOpen(false);
-    }
-    document.addEventListener("keydown", close);
-    document.addEventListener("focusin", outside);
-    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("pointerdown", dismiss);
+    desktop.addEventListener("change", close);
+    window.addEventListener("popstate", close);
     return () => {
-      document.removeEventListener("keydown", close);
-      document.removeEventListener("focusin", outside);
-      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("pointerdown", dismiss);
+      desktop.removeEventListener("change", close);
+      window.removeEventListener("popstate", close);
     };
-  }, [open]);
+  }, [open, expanded]);
+
   return (
     <header className="masthead google-auto-adsense-exclude">
-      <div className="wrap flex items-center justify-between gap-2 sm:gap-4">
+      <div className="wrap flex items-center justify-between gap-4">
         <Link
           href="/"
           className="min-w-0"
           aria-label="Guayaquil.app, inicio"
-          onClick={() => setOpen(false)}
+          onClick={close}
         >
           <Logo />
         </Link>
+        <button
+          type="button"
+          className="grid size-11 shrink-0 place-items-center lg:hidden"
+          ref={toggle}
+          aria-expanded={open}
+          aria-controls="navigation"
+          aria-label={open ? "Cerrar menú" : "Abrir menú"}
+          onClick={() => (open ? close() : setOpen(true))}
+        >
+          {open ? <X /> : <Menu />}
+        </button>
         <nav
-          ref={links}
+          ref={nav}
           id="navigation"
           className={open ? "primary-nav expanded" : "primary-nav"}
           aria-label="Principal"
         >
-          {nav.map(([url, title]) => (
-            <Link
-              key={url}
-              eager={url === "/events" && path === "/"}
-              href={url}
-              onClick={() => setOpen(false)}
-              aria-current={
-                path === url ||
-                (url !== "/" && path.startsWith(url + "/")) ||
-                (url === "/events" && path.startsWith("/planes/"))
-                  ? "page"
-                  : undefined
-              }
-            >
-              {title}
-              {url === "/mis-planes" && saved.length > 0
-                ? " (" + saved.length + ")"
-                : ""}
-            </Link>
-          ))}
-          <Link
-            href="/publicar"
-            className="sm:hidden"
-            onClick={() => setOpen(false)}
-          >
-            Publicar mi evento
-          </Link>
-          <Link
-            href="/invitaciones"
-            className="sm:hidden"
-            onClick={() => setOpen(false)}
-          >
-            Crear invitación
-          </Link>
-          <Link
-            href="/servicios"
-            className="sm:hidden"
-            onClick={() => setOpen(false)}
-          >
-            Servicios para negocios
-          </Link>
-          <Link
-            href="/espacios"
-            className="sm:hidden"
-            onClick={() => setOpen(false)}
-          >
-            Espacios y compras
-          </Link>
-          <div className="flex items-center gap-3 sm:hidden">
-            <ModeToggle /> Tema
-          </div>
+          {navigation.map(({ id, icon: Icon, label, href, links }) => {
+            if (!links)
+              return (
+                <Link
+                  key={id}
+                  className="nav-item"
+                  href={href}
+                  aria-current={path === href ? "page" : undefined}
+                  onClick={close}
+                >
+                  <Icon
+                    size={18}
+                    aria-hidden
+                    className={id === "cine" ? "lg:hidden" : ""}
+                  />
+                  {label}
+                  {id === "planes" &&
+                    saved.length > 0 &&
+                    " (" + saved.length + ")"}
+                </Link>
+              );
+            const account = id === "cuenta";
+            const publish = id === "publicar";
+            const shown = expanded === id;
+            const current = account
+              ? path === "/cuenta" ||
+                path === "/login" ||
+                (organizer && path === "/publicar")
+              : (id === "eventos" && path.startsWith("/planes/")) ||
+                links.some(
+                  ({ href }) => path === href || path.startsWith(href + "/"),
+                );
+            return (
+              <div className={"nav-group nav-" + id} key={id}>
+                <button
+                  type="button"
+                  id={"toggle-" + id}
+                  className={publish ? "pill nav-publish" : "nav-item"}
+                  aria-expanded={shown}
+                  aria-controls={"menu-" + id}
+                  data-current={current}
+                  onClick={() => setExpanded(shown ? null : id)}
+                >
+                  <Icon
+                    size={18}
+                    aria-hidden
+                    className={account || publish ? "" : "lg:hidden"}
+                  />
+                  <span className={account ? "lg:max-xl:sr-only" : ""}>
+                    {label}
+                  </span>
+                  <ChevronDown className="nav-chevron" size={15} aria-hidden />
+                </button>
+                <div
+                  role="group"
+                  className="nav-panel"
+                  hidden={!shown}
+                  id={"menu-" + id}
+                  aria-labelledby={"toggle-" + id}
+                >
+                  {links.map(
+                    ({ href, label, icon: ItemIcon, heading, hint }) =>
+                      organizer && href === "/login" ? null : (
+                        <Fragment key={href}>
+                          {heading && <p className="eyebrow">{heading}</p>}
+                          <Link
+                            href={href}
+                            eager={href === "/events" && path === "/"}
+                            onClick={close}
+                            className="nav-option"
+                          >
+                            <ItemIcon
+                              size={18}
+                              className="sea shrink-0"
+                              aria-hidden
+                            />
+                            <span>
+                              {label}
+                              {hint && (
+                                <small className="mt-0.5 block text-xs font-medium text-muted-foreground">
+                                  {hint}
+                                </small>
+                              )}
+                            </span>
+                          </Link>
+                        </Fragment>
+                      ),
+                  )}
+                  {account && (
+                    <div className="mt-1 flex items-center justify-between border-t px-2 pt-2">
+                      Tema <ModeToggle />
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </nav>
-        <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap sm:gap-3 xl:gap-4">
-          <div className="hidden sm:flex">
-            <ModeToggle />
-          </div>
-          <Link
-            href={organizer ? "/publicar" : "/login"}
-            className="sea inline-flex min-h-11 items-center gap-1.5 px-1 text-[13px] font-bold underline-offset-4 hover:underline sm:text-sm"
-            onClick={() => setOpen(false)}
-          >
-            <UserRound size={17} aria-hidden className="hidden sm:block" />
-            {organizer ? "Mis eventos" : "Iniciar sesión"}
-          </Link>
-          <Link
-            href="/publicar"
-            className="pill max-sm:size-10 max-sm:min-h-10 max-sm:p-0"
-            title="Publicar mi evento"
-            onClick={() => setOpen(false)}
-          >
-            <Plus size={17} strokeWidth={2.5} aria-hidden />
-            <span className="max-sm:sr-only">
-              Publicar
-              <span className="lg:max-[1160px]:sr-only"> mi evento</span>
-            </span>
-          </Link>
-          <button
-            className="p-2 lg:hidden"
-            ref={toggle}
-            aria-expanded={open}
-            aria-controls="navigation"
-            aria-label={open ? "Cerrar menú" : "Abrir menú"}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <X /> : <Menu />}
-          </button>
-        </div>
       </div>
     </header>
   );

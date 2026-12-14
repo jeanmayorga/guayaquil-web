@@ -3,7 +3,7 @@ import {
   Map,
   Clapperboard,
   Compass,
-  LocateFixed,
+  Popcorn,
   Utensils,
   Heart,
   Users,
@@ -30,7 +30,7 @@ export function Moods() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="section-title">¿Qué te provoca hacer?</h2>
         <Link className="link-more" href="/armar-plan">
-          <Map size={18} /> Armar un plan
+          <Map size={18} /> Armar una ruta
         </Link>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
@@ -70,10 +70,10 @@ export function CityNav({ current }: { current: string }) {
       {(
         [
           ["descubrir", "Explorar", Compass],
-          ["hoy", "Hoy", LocateFixed],
+          ["hoy", "Cena y cine", Popcorn],
           ["comer", "Dónde comer", Utensils],
           ["cine", "Cine", Clapperboard],
-          ["armar-plan", "Arma tu plan", Map],
+          ["armar-plan", "Armar una ruta", Map],
         ] as const
       ).map(([path, name, Icon]) => (
         <Link

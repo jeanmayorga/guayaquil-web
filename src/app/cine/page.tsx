@@ -396,21 +396,16 @@ export default async function Cine({
                 Elige una película y compara los horarios de cada cine.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-              <Link
-                className="pill shrink-0 max-sm:!px-3"
-                href={cinemaUrl({
-                  ...(films.length ? selection : {}),
-                  vista: "timeline",
-                })}
-                prefetch={false}
-              >
-                <ChartGantt size={18} aria-hidden /> Línea de tiempo
-              </Link>
-              <Link href="/hoy" className="link-more">
-                Cena y cine →
-              </Link>
-            </div>
+            <Link
+              className="pill shrink-0 max-sm:!px-3"
+              href={cinemaUrl({
+                ...(films.length ? selection : {}),
+                vista: "timeline",
+              })}
+              prefetch={false}
+            >
+              <ChartGantt size={18} aria-hidden /> Línea de tiempo
+            </Link>
           </header>
           <nav
             aria-label="Filtrar por cadena"
