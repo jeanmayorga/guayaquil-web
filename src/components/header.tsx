@@ -171,7 +171,7 @@ export function Header() {
                           {heading && <p className="eyebrow">{heading}</p>}
                           <Link
                             href={href}
-                            eager={href === "/events" && path === "/"}
+                            eager={href === "/eventos" && path === "/"}
                             onClick={close}
                             className="nav-option"
                           >

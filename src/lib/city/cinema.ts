@@ -81,6 +81,7 @@ export const show = z.strictObject({
   priceCents: z.int().positive().max(10000).optional(),
 });
 export type Showing = z.infer<typeof show> & {
+  publicPath?: string;
   super?: SuperTicket;
   sourceTitle?: string;
   poster?: string;
@@ -164,8 +165,8 @@ export function formatName(s: Showing) {
     .filter(Boolean)
     .join(" · ");
 }
-export const movieUrl = (title: string) =>
-  "/cine?pelicula=" + encodeURIComponent(title);
+export const movieUrl = (film: Pick<Showing, "title" | "publicPath">) =>
+  film.publicPath ?? "/cine?pelicula=" + encodeURIComponent(film.title);
 export const showKey = (s: Showing) =>
   slugify(
     ["cine", s.cinema, s.title, s.format, s.time, s.room]
@@ -184,7 +185,7 @@ export function movieIdeas(shows: Showing[], now: string): Idea[] {
       info: s.cinema + " · " + formatName(s),
       address: fullCinema(s.cinema) + ", Ecuador",
       point: cinemaPoints[s.cinema],
-      href: movieUrl(s.title),
+      href: movieUrl(s),
       tags: ["cine", "lluvia", "pareja", "amigos"],
       zone: s.cinema,
       photo: s.poster ?? posterUrl(s.filmId),

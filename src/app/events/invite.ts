@@ -1,3 +1,4 @@
+import { eventPath, domain } from "@/lib/urls";
 import { eventDate } from "./calendar";
 import type { EventCard } from "./types";
 import { sessions } from "./sessions";
@@ -30,11 +31,7 @@ function fold(line: string) {
   return output;
 }
 export function eventUrl(e: EventCard, time: string) {
-  return (
-    "https://www.guayaquil.app/events/" +
-    encodeURIComponent(e.slug) +
-    (sessions(e).length ? "?funcion=" + encodeURIComponent(time) : "")
-  );
+  return domain + eventPath(e, sessions(e).length ? time : undefined);
 }
 export function invitation(e: EventCard, time: string, now = new Date()) {
   const url = eventUrl(e, time);

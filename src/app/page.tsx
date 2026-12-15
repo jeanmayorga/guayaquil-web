@@ -137,7 +137,7 @@ export default async function Home() {
       <section className="mt-10 md:mt-12">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <h2 className="section-title">Planes destacados</h2>
-          <Link href="/events" className="link-more">
+          <Link href="/eventos" className="link-more">
             Ver agenda <ArrowRight size={17} />
           </Link>
         </div>
@@ -186,7 +186,7 @@ export default async function Home() {
               <IntentLink
                 key={key}
                 className="flex flex-col items-center gap-2 text-center text-sm font-bold hover:underline"
-                href={"/events?categoria=" + key}
+                href={"/eventos?categoria=" + key}
               >
                 <Icon size={30} strokeWidth={1.65} className="sea" />
                 {label}

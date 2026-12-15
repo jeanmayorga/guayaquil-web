@@ -90,7 +90,7 @@ export function GuideHero() {
       <div className={styles.controls}>
         <span aria-live="polite" aria-atomic="true">
           <Link
-            href={"/sobre-guayaquil/" + view.slug}
+            href={"/lugares/" + view.slug}
             className="mr-1 flex items-center gap-1.5 py-3 text-sm font-bold underline-offset-4 hover:underline"
           >
             <MapPin size={16} aria-hidden /> {view.name}

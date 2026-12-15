@@ -77,7 +77,15 @@ export function Entries({ rows, kind }: { rows: Listing[]; kind: Topic }) {
               <p className="eyebrow">
                 {c.category} · {c.zone}
               </p>
-              <h3 className="text-2xl">{c.name}</h3>
+              <h3 className="text-2xl">
+                {p.path ? (
+                  <Link className="hover:underline" href={p.path}>
+                    {c.name}
+                  </Link>
+                ) : (
+                  c.name
+                )}
+              </h3>
               <p>{c.description}</p>
               {c.items.length > 0 && (
                 <ul className="grid gap-1.5 border-t py-3 text-sm font-semibold">
@@ -122,10 +130,8 @@ export function Entries({ rows, kind }: { rows: Listing[]; kind: Topic }) {
                     className="text-sm underline"
                     href={reportUrl(
                       c.name,
-                      "https://www.guayaquil.app/" +
-                        boards[kind].path +
-                        "#" +
-                        p.id,
+                      "https://www.guayaquil.app" +
+                        (p.path || "/" + boards[kind].path + "#" + p.id),
                     )}
                   >
                     Reportar

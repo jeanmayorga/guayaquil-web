@@ -1,4 +1,5 @@
 "use client";
+import { eventPath } from "@/lib/urls";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -271,10 +272,7 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
                 <>
                   {item.published && (
                     <>
-                      <a
-                        className="link-more mr-2"
-                        href={"/events/" + item.slug}
-                      >
+                      <a className="link-more mr-2" href={eventPath(item)}>
                         Ver ficha <ArrowUpRight size={16} />
                       </a>
                       <Link className="pill" href={"/espacios#" + item.slug}>

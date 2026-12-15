@@ -38,6 +38,10 @@ export type Action = keyof typeof actions;
 const paths: Record<string, Section> = {
   "": "inicio",
   events: "events",
+  eventos: "events",
+  lugares: "guia",
+  restaurantes: "comer",
+  huecas: "comer",
   event: "ficha",
   descubrir: "descubrir",
   hoy: "hoy",
@@ -53,7 +57,7 @@ const paths: Record<string, Section> = {
 export function sectionFor(path: string): Section | undefined {
   const [, root, detail] = path.split(/[?#]/, 1)[0].split("/");
   if (!Object.hasOwn(paths, root) || (root === "tickets" && detail)) return;
-  return root === "events" && detail ? "ficha" : paths[root];
+  return paths[root] === "events" && detail ? "ficha" : paths[root];
 }
 export type Daily = {
   day: string;

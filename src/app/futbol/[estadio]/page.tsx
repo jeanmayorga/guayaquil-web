@@ -1,6 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import {
+  EventDetail,
+  eventMetadata,
+} from "../../events/components/EventDetail";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -21,16 +24,17 @@ import { clubs, photo, isMatch } from "../clubs";
 import { Fixtures, PhotoCredit, Results } from "../Fixtures";
 
 export const revalidate = 300;
-export const dynamicParams = false;
+export const dynamicParams = true;
 type Props = { params: Promise<{ estadio: string }> };
 export const generateStaticParams = () =>
   clubs.map((c) => ({ estadio: c.slug }));
 async function stadium({ params }: Props) {
   const { estadio } = await params;
-  return clubs.find((c) => c.slug === estadio) ?? notFound();
+  return clubs.find((c) => c.slug === estadio);
 }
 export async function generateMetadata(props: Props) {
   const club = await stadium(props);
+  if (!club) return eventMetadata("/futbol/" + (await props.params).estadio);
   const title = club.stadium + " · Partidos y entradas de " + club.team;
   const url = "/futbol/" + club.slug;
   const description =
@@ -48,6 +52,8 @@ export async function generateMetadata(props: Props) {
 }
 export default async function Page(props: Props) {
   const club = await stadium(props);
+  if (!club)
+    return <EventDetail lookup={"/futbol/" + (await props.params).estadio} />;
   const now = localNow();
   const [events, results] = await Promise.all([
     upcomingCards(now),

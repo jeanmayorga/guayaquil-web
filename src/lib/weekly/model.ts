@@ -34,6 +34,7 @@ export type Selection = z.infer<typeof selection>;
 export type Entry = {
   key: string;
   slug: string;
+  public_path?: string | null;
   name: string;
   venue: string;
   address: string;
@@ -73,7 +74,7 @@ export const input = z.discriminatedUnion("action", [
   }),
 ]);
 export const venueUrl = (name: string) =>
-  "https://www.guayaquil.app/events?" + new URLSearchParams({ q: name });
+  "https://www.guayaquil.app/eventos?" + new URLSearchParams({ q: name });
 const day = (at: string) => Date.parse(at.slice(0, 10) + "T00:00:00Z");
 export function fits(rows: Entry[], e: Entry) {
   const times = [...rows, e].map((r) => day(r.at));

@@ -66,9 +66,10 @@ export function Analytics() {
         "a.event-tile,a[data-plan]",
       );
       if (anchor) {
-        const slug = new URL(anchor.href).pathname.split("/").pop();
+        const slug =
+          anchor.dataset.slug || new URL(anchor.href).pathname.split("/").pop();
         if (
-          ["/events", "/mis-planes"].includes(location.pathname) ||
+          ["/eventos", "/events", "/mis-planes"].includes(location.pathname) ||
           location.pathname.startsWith("/futbol")
         ) {
           try {

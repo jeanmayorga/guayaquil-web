@@ -1,3 +1,4 @@
+import { eventPath, uniqueEvents } from "@/lib/urls";
 import { diningIdeas, pins } from "./dining";
 import { places } from "@/app/sobre-guayaquil/places";
 import { slugify } from "@/lib/utils";
@@ -39,6 +40,8 @@ export type Idea = {
   address: string;
   info: string;
   href: string;
+  eventSlug?: string;
+  handle?: string | null;
   tags: string[];
   price: number | null;
   photo?: string;
@@ -63,6 +66,7 @@ export type Idea = {
   highlight?: string;
 };
 export type Business = {
+  linkProfiles?: boolean;
   name: string;
   zone: string;
   address: string;
@@ -81,7 +85,9 @@ export function business(id: string, b: Business): Idea {
   return {
     ...b,
     id,
-    href: "/comer#" + id,
+    href: id.startsWith("local-")
+      ? "/restaurantes/" + id.slice(6)
+      : "/comer#" + id,
     tags: [
       "comer",
       "amigos",
@@ -322,7 +328,7 @@ export function directory(): Idea[] {
   return [
     ...places.map((p) => ({
       id: "lugar-" + p.slug,
-      href: "/sobre-guayaquil/" + p.slug,
+      href: "/lugares/" + p.slug,
       name: p.name,
       address: p.mapsQuery,
       zone: p.zone,
@@ -392,7 +398,7 @@ export function directory(): Idea[] {
   ];
 }
 export function eventIdeas(rows: EventCard[], now: string): Idea[] {
-  return rows.flatMap((e) => {
+  return uniqueEvents(rows).flatMap((e) => {
     if (["sold_out", "postponed", "inactive"].includes(e.sale_status || ""))
       return [];
     const times = sessions(e);
@@ -430,10 +436,8 @@ export function eventIdeas(rows: EventCard[], now: string): Idea[] {
           info: venue(e),
           address: e.location_name,
           photo: e.cover_image,
-          href:
-            "/events/" +
-            e.slug +
-            (times.length ? "?funcion=" + encodeURIComponent(start) : ""),
+          eventSlug: e.slug,
+          href: eventPath(e, times.length ? start : undefined),
           tags,
           price:
             p.length && e.sale_status !== "exchange" ? Math.min(...p) : null,

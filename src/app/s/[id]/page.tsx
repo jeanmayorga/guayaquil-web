@@ -1,7 +1,9 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { z } from "zod";
-import { writer } from "@/scripts/writer";
-import { Showcase } from "../../servicios/Showcase";
+import { publicRoutes } from "@/lib/public-routes";
+import { withQuery, type Query } from "@/lib/urls";
+import { readService, ServicePage } from "../../servicios/PublicPage";
+
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "En Guayaquil",
@@ -9,19 +11,16 @@ export const metadata = {
 };
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Query>;
 }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const { data, error } = await writer.rpc("service_public", {
-    input: { action: "read", id },
-  });
-  if (error?.code === "PT404") notFound();
-  if (error || !data) throw Error("Servicio no disponible");
-  return (
-    <div className="mx-auto max-w-2xl px-3 py-7 google-auto-adsense-exclude">
-      <Showcase data={data} />
-    </div>
+  const route = (await publicRoutes()).find(
+    (r) => r.kind === "service" && r.key === id.toLowerCase(),
   );
+  if (route) permanentRedirect(withQuery(route.path, await searchParams));
+  return <ServicePage data={await readService(id)} />;
 }

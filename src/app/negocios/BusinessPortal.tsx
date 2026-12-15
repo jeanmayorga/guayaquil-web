@@ -17,6 +17,8 @@ import {
   type Product,
 } from "@/lib/city/input";
 type Entry = {
+  publicPath?: string;
+  handle?: string;
   id: string;
   target: string;
   kind: "business" | "campaign";
@@ -178,6 +180,7 @@ function Portal({
               fd.delete("day");
               const parsed = businessInput.safeParse({
                 ...Object.fromEntries(fd),
+                linkProfiles: fd.has("linkProfiles"),
                 price: Number(fd.get("price")),
                 hours,
               });
@@ -197,6 +200,32 @@ function Portal({
             <h2 className="text-2xl">
               {b ? "Editar ficha" : "Datos del local"}
             </h2>
+            {!editing && (
+              <label>
+                Enlace personalizado (opcional)
+                <input
+                  name="handle"
+                  className="field-input"
+                  maxLength={40}
+                  pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                  placeholder="cafe-de-tere"
+                />
+                <span className="mt-1 block text-xs font-normal">
+                  Usa minúsculas, números y guiones. Al aprobar tu ficha se
+                  reservarán el enlace y tu perfil @. Si ya existen, agregaremos
+                  un sufijo.
+                </span>
+              </label>
+            )}
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                name="linkProfiles"
+                defaultChecked={b?.linkProfiles}
+              />
+              Enlazar este local con mis otras sucursales y mi agenda de
+              organizador que también tengan esta opción activa.
+            </label>
             <label>
               Tipo
               <select
@@ -439,6 +468,11 @@ function Portal({
           <p className="mb-2 text-sm font-semibold">
             {space?.name || i.target} · $100 por 30 días
           </p>
+        )}
+        {i.publicPath && (
+          <Link className="link-more my-2" href={i.publicPath}>
+            guayaquil.app{i.handle ?? i.publicPath}
+          </Link>
         )}
         <p>{i.reason}</p>
         {sponsor && i.status === "pending" && (

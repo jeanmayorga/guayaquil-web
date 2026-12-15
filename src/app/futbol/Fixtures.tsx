@@ -1,3 +1,4 @@
+import { eventPath } from "@/lib/urls";
 import Link from "next/link";
 import { ArrowRight, Bell, CalendarDays, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
@@ -20,7 +21,8 @@ function Schedule({ games }: { games: EventCard[] }) {
           <Link
             data-plan
             prefetch={false}
-            href={"/events/" + e.slug}
+            data-slug={e.slug}
+            href={eventPath(e)}
             className="group flex items-center gap-3 py-4 pl-3 pr-16 sm:gap-6 sm:pl-5 sm:pr-20"
           >
             {e.sale_status === "postponed" ? (

@@ -1,6 +1,6 @@
 import { Hero, LocalNav, localMeta, Trail } from "@/components/Local";
 import { cityData, approvedDining } from "@/lib/city/data";
-import { withHuecas } from "@/lib/local/food";
+import { foodPath, withHuecas } from "@/lib/local/food";
 import { Food, Suggest } from "./Food";
 const title = "Huecas de Guayaquil",
   description =
@@ -14,7 +14,7 @@ export default async function Page() {
     <div className="wrap pb-10 pt-3">
       <Trail
         steps={[["/huecas", title]]}
-        items={stops.map((r) => ["/huecas#" + r.id, r.name])}
+        items={stops.map((r) => [foodPath(r), r.name])}
         description={description}
       />
       <Hero

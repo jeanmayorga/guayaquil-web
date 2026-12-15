@@ -54,7 +54,7 @@ Configura AGENDA_WRITE_TOKEN con el token original y CRON_SECRET con un secreto 
 - `bun run scrap:ts --dry-run` contrasta TicketShow y Supabase sin escribir. `bun run scrap:ts` y `bun run scrap:m2g` actualizan cada fuente.
 - Vercel llama a GET /api/events/cron a la 01h00 y 13h00 de Ecuador con autorización Bearer. El proceso ejecuta Meet2Go y TicketShow, después Ticket Éxito, Smarticket, BuenPlan y One More Ticket. Los fallos de una fuente no borran las demás.
 - GET /api/events/health publica conteos y tiempos por fuente. Devuelve 503 si falla una importación o si el último registro supera 14 horas. El cron devuelve 502 y emite un error de servidor en caso de fallo parcial. Las métricas completas se guardan en public.agenda_runs.
-- En /events se pueden compartir los parámetros tab, q, categoria, precio y zona. Se mantienen los enlaces históricos por fragmento y la redirección /event/[slug]. Clasificación y recomendaciones están en src/app/events/discover.ts y src/app/page.tsx.
+- En `/eventos` se pueden compartir los parámetros tab, q, categoria, precio y zona. Se mantienen los enlaces históricos por fragmento y la redirección /event/[slug]. Clasificación y recomendaciones están en src/app/events/discover.ts y src/app/page.tsx.
 
 ## Medición
 
@@ -84,13 +84,26 @@ Las acciones de la interfaz usan `plan_save`, `plan_remove`, `saved_open`, `agen
 
 ## Rendimiento de la agenda
 
-- Next.js genera la portada y las páginas de eventos con una vigencia de cinco minutos. La lista de tarjetas públicas usa la etiqueta `agenda-cards-v1` y se invalida tras cada sincronización con resultados. El sitemap solo solicita los identificadores de las fichas vigentes. Las alertas leen la base directamente.
+- Next.js genera la portada y las páginas de eventos con una vigencia de cinco minutos. La lista de tarjetas públicas usa la etiqueta `agenda-cards-v2` y se invalida tras cada sincronización con resultados. El sitemap solo solicita los identificadores de las fichas vigentes. Las alertas leen la base directamente.
 - `GET /api/events?tab=past&page=1&limit=12&view=cards` devuelve las tarjetas del archivo. Sin `view` conserva la respuesta completa. Vercel conserva las páginas del archivo sin búsqueda ni fichas de organizadores durante cinco minutos y puede servir la versión previa hasta un minuto mientras lo actualiza. Las consultas con texto y las de próximos eventos no usan esta caché compartida.
 - Para verificar la caché, hacer dos lecturas GET de la misma página del archivo y revisar `x-vercel-cache` y `age`. Probar también con `query` y confirmar `Cache-Control: private, no-store`. Vercel consume la cabecera específica de la CDN antes de enviar la respuesta al visitante.
 - La negociación de imágenes ofrece AVIF y WebP según el navegador. Comparar el mismo ancho, calidad y URL con ambas cabeceras Accept. Separar el tiempo de la primera transformación de las lecturas desde caché. Las imágenes vectoriales conservan su formato.
 - Los accesos secundarios de portada, cabecera y pie se preparan al recibir el foco o el puntero. La ruta principal de la agenda mantiene la precarga automática desde el inicio.
 
 En producción, el evento de GA4 `web_vital` recoge `metric_name` (LCP, INP, CLS, FCP o TTFB), `metric_value`, `metric_unit`, `metric_rating` y `navigation_type`. CLS se expresa como puntuación y las demás medidas en milisegundos. La URL del evento excluye filtros y fragmentos. Para verificarlo localmente, compilar con `VERCEL_ENV=production bun run build`, ejecutar `bun run start` e inspeccionar la cola `dataLayer` tras interactuar y cambiar de pestaña. En GA4 se puede comprobar el evento en Tiempo real y registrar los parámetros como definiciones personalizadas para informes. Para interpretar el rendimiento real, comparar el percentil 75 por métrica, dispositivo y página usando datos de visitantes.
+
+## Direcciones públicas y enlaces históricos
+
+Aplica `supabase/migrations/20261215170000_public_paths.sql` después de las migraciones de comunidad y servicios y antes de desplegar la web. La migración asigna rutas a las fichas existentes en una transacción. El servidor usa el mismo `AGENDA_WRITE_TOKEN` que el directorio y la cartelera. Publica la app móvil después de la web.
+
+- `events.slug` sigue identificando la fuente, los favoritos, las alertas, las entradas y los planes. Comparte la ruta que devuelve `events.public_path` mediante `eventPath`. El cliente anterior y los afiches impresos siguen abriendo `/events/{slug}` o `/event/{slug}`.
+- La agenda usa `/eventos`. Cada ficha se publica en `/eventos/{nombre}` o `/futbol/{partido}`. Los estadios y las rutas históricas de November Fest y La Reina del Flow quedan reservados. Las coincidencias entre boleterías requieren título, lugar, hora y funciones iguales. Una compra conserva el destino de su boletería.
+- Al publicar se reserva el nombre en `agenda_private.public_routes`. Ante una coincidencia se intenta añadir el lugar, la fecha y finalmente un número. Cambiar el título, reprogramar o retirar una ficha conserva su dirección. Evita borrar las reservas al retirar contenido.
+- `/lugares`, `/restaurantes` y `/huecas` contienen las fichas editoriales. Los negocios registrados aparecen en `/negocios/{nombre}`. Cada publicación aprobada de empleo, ayuda o emprendimiento tiene una ruta propia en su sección. Los enlaces por fragmento del directorio siguen disponibles.
+- Los perfiles `/@nombre` llevan a la ficha pública del negocio o del organizador. Solo se enlazan entre sí los perfiles de la misma cuenta que hayan activado esa opción. Los QR anteriores de `/s/{uuid}` llevan a `/menu`, `/reservas` o `/organizadores` mientras el servicio esté vigente. Se conserva su exclusión del índice y del sitemap.
+- Las películas en cartelera obtienen una ruta en `/cine/{titulo}`. La consulta anterior `/cine?pelicula=…` conserva sala, cadena y hora. Cuando la película sale de cartelera, su ruta sigue permitiendo buscar otras funciones.
+
+Para comprobar la actualización, ejecuta `bun test tests/urls.test.js` y `tests/public-paths.sql` en una copia local del esquema. Revisa que un enlace histórico responda con 308 y que el destino coincida con la dirección canónica, sin perder `?funcion=`. Comprueba también las fichas sin publicar, que deben seguir ocultas.
 
 ## Rastreo de la agenda
 

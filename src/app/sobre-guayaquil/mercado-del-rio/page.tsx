@@ -29,7 +29,7 @@ export default function MercadoDelRioPage() {
           Imbabura y sigue hasta los cafés y restaurantes de la calle Panamá.
         </p>
         <div className="mt-6 flex flex-wrap gap-5">
-          <Link className="pill" href="/sobre-guayaquil/calle-panama">
+          <Link className="pill" href="/lugares/calle-panama">
             Cómo llegar a la calle Panamá <ArrowRight size={17} aria-hidden />
           </Link>
           <Link className="link-more" href="/sobre-guayaquil/gastronomia">

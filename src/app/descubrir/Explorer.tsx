@@ -49,7 +49,7 @@ type Props = {
 const uniq = (a: string[]) => [...new Set(a.filter(Boolean))].sort();
 const colors = ["#ffdfae", "#bce5dd", "#f7ccbd", "#ccdeef"];
 const names = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-function Card({
+export function Card({
   i,
   cinemas,
   now,
@@ -161,7 +161,7 @@ function Card({
           </p>
         )}
         <h2 className="break-words text-2xl">
-          <Link prefetch={false} href={href} className="hover:underline">
+          <Link prefetch={false} href={i.href} className="hover:underline">
             {i.name}
           </Link>
         </h2>
@@ -222,7 +222,7 @@ function Card({
                   Reservar mesa →
                 </a>
               )}
-              {i.phone && !i.booking && (
+              {i.phone && (
                 <a
                   className="sea hover:underline"
                   href={
@@ -234,7 +234,7 @@ function Card({
                     )
                   }
                 >
-                  Reservar por WhatsApp
+                  {i.booking ? "WhatsApp" : "Reservar por WhatsApp"}
                 </a>
               )}
               {i.source && i.source !== i.menu && (

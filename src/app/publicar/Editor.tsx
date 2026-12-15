@@ -1,3 +1,4 @@
+import { publicName } from "@/lib/urls";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import {
@@ -206,6 +207,25 @@ export default function Editor({ item, onCancel, onSave }: Props) {
                 maxLength={120}
               />
             </label>
+            {!live && (
+              <label>
+                Enlace del evento (opcional)
+                <input
+                  {...field("publicSlug")}
+                  value={values.publicSlug ?? ""}
+                  maxLength={72}
+                  pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                  placeholder={publicName(values.name) || "festival-del-rio"}
+                />
+                <span className="mt-1 block break-all text-xs font-normal text-muted-foreground">
+                  guayaquil.app/eventos/
+                  {publicName(values.publicSlug || values.name) ||
+                    "festival-del-rio"}{" "}
+                  · Se confirma al publicar. Si ya existe, añadiremos el lugar o
+                  la fecha.
+                </span>
+              </label>
+            )}
             <div className="grid min-w-0 gap-5 sm:grid-cols-2">
               <label>
                 Organizador

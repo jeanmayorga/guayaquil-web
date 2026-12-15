@@ -1,4 +1,5 @@
 "use client";
+import { eventPath } from "@/lib/urls";
 import { useEffect, useState } from "react";
 import { destination } from "@/lib/local/sponsors";
 import { Board } from "@/components/Board";
@@ -106,6 +107,9 @@ const fieldLabels: Record<string, string> = {
   field: "Campo",
   message: "Reporte",
   url: "Enlace",
+  publicSlug: "Enlace solicitado",
+  handle: "Perfil solicitado",
+  linkProfiles: "Enlazar perfiles públicos",
 };
 const queues = ["business", "campaign", "event", "report"];
 async function agenda() {
@@ -474,7 +478,9 @@ export function Desk() {
             {i.kind === "report" && (
               <Link
                 className="link-more"
-                href={"/events/" + encodeURIComponent(i.target)}
+                href={eventPath(
+                  list.find((e) => e.slug === i.target) ?? { slug: i.target },
+                )}
               >
                 Ver ficha
               </Link>
@@ -590,7 +596,7 @@ export function Desk() {
                 className="paper mb-3 flex flex-wrap items-center justify-between gap-3 break-words p-4"
               >
                 <div>
-                  <Link className="link-more" href={"/events/" + i.slug}>
+                  <Link className="link-more" href={eventPath(i)}>
                     {i.name}
                   </Link>
                   <p>

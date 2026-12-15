@@ -289,7 +289,7 @@ export function Plans({
           <p className="mt-2 text-muted-foreground">
             Toca el corazón de un evento para verlo aquí.
           </p>
-          <Link className="pill mt-5" href="/events">
+          <Link className="pill mt-5" href="/eventos">
             Explorar eventos
           </Link>
         </div>

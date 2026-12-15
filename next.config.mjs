@@ -16,6 +16,7 @@ const nextConfig = {
   // Solo rutas antiguas con una ficha o un recurso equivalente comprobado.
   async redirects() {
     return [
+      { source: "/events", destination: "/eventos", permanent: true },
       {
         source: "/negocios",
         has: [

@@ -27,6 +27,10 @@ const web = z
 export const businessInput = z
   .strictObject({
     name: text(80).min(2),
+    linkProfiles: z.boolean().optional(),
+    handle: text(40)
+      .regex(/^([a-z0-9]+(-[a-z0-9]+)*)?$/)
+      .optional(),
     zone: text(60).min(2),
     address: text(150).min(4),
     kind: z.enum(kindList),

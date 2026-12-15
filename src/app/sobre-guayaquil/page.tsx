@@ -87,7 +87,7 @@ export default function SobreGuayaquilPage() {
               Combina tu paseo con un concierto, una obra de teatro o un
               partido.
             </p>
-            <Link href="/events" className="link-more mt-3">
+            <Link href="/eventos" className="link-more mt-3">
               Ver eventos <ArrowRight size={16} aria-hidden />
             </Link>
           </div>

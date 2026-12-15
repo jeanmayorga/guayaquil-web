@@ -1,3 +1,4 @@
+import { eventPath, domain, type EventRef } from "@/lib/urls";
 import { z } from "zod";
 import { hour, styleSchema, type Entry } from "../weekly/model";
 
@@ -13,8 +14,10 @@ export const isService = (v: string): v is Service => Object.hasOwn(slugs, v);
 export function servicePath(s: Service) {
   return "/servicios/" + slugs[s];
 }
-export function eventLink(slug: string) {
-  return "https://www.guayaquil.app/events/" + encodeURIComponent(slug);
+export function eventLink(entry: string | EventRef) {
+  return (
+    domain + eventPath(typeof entry === "string" ? { slug: entry } : entry)
+  );
 }
 export const plan = z.enum(["menu", "profile", "booking"]);
 const target = z.string().regex(/^[a-zA-Z0-9_-]{1,180}$/);
@@ -49,6 +52,10 @@ const configs = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("profile"),
+    linkProfiles: z.boolean().optional(),
+    handle: text(40)
+      .regex(/^([a-z0-9]+(-[a-z0-9]+)*)?$/)
+      .optional(),
     name: text(70, 2),
     bio: text(350, 5),
     phone: z.union([phone, z.literal("")]),
@@ -66,6 +73,7 @@ const configs = z.discriminatedUnion("kind", [
 export type Config = z.infer<typeof configs>;
 export type PosterFile = { entry: Entry; style: z.infer<typeof styleSchema> };
 export type PageEvent = {
+  public_path?: string | null;
   slug: string;
   name: string;
   venue: string;
@@ -80,6 +88,8 @@ export type Booking = {
   status: "attended" | "confirmed" | "cancelled";
 };
 export type PageData = {
+  publicPath?: string;
+  handle?: string | null;
   id: string;
   title: string;
   config: Config;
@@ -89,6 +99,7 @@ export type PageData = {
 export type Live = PageData & {
   events: PageEvent[];
   related?: string | null;
+  relatedPath?: string;
   used: Record<string, number>;
 };
 export type Owned = PageData & {

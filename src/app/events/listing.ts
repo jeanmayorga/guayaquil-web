@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { readUpcomingCards } from "./actions";
 import { localNow, visibleUntil } from "./calendar";
 
-export const listingTag = "agenda-cards-v1";
+export const listingTag = "agenda-cards-v2";
 
 // Inicio, agenda, fichas y Mis planes leen la misma lista pública.
 // Las preferencias del visitante nunca se incorporan a la clave ni al contenido.

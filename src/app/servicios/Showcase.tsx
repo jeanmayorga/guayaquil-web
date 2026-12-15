@@ -1,4 +1,5 @@
 "use client";
+import { eventPath } from "@/lib/urls";
 import { useEffect, useState } from "react";
 import {
   Minus,
@@ -389,7 +390,7 @@ function Profile({ data, draft, c }: View<"profile">) {
           <a
             key={e.slug}
             className="flex items-center justify-between gap-3 border-t py-4"
-            href={draft ? undefined : "/events/" + encodeURIComponent(e.slug)}
+            href={draft ? undefined : eventPath(e)}
             onClick={() => {
               if (!draft)
                 service({ action: "click", id: data.id }).catch(() => {});
@@ -446,7 +447,7 @@ export function Showcase({
       <div className="p-4 sm:p-6">
         {data.related && (
           <Link
-            href={"/s/" + data.related}
+            href={data.relatedPath ?? "/s/" + data.related}
             className="link-more mb-4 inline-flex text-sm"
           >
             {c.kind === "menu" ? "Reservar mesa →" : "Consultar el menú →"}

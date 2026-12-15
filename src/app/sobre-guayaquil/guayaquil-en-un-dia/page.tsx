@@ -56,7 +56,7 @@ const stops = [
     title: "Parque Seminario y la Catedral",
     body: "Mira las copas de los árboles del Parque Seminario para encontrar iguanas. Al otro lado de la calle Chimborazo está la Catedral Metropolitana.",
     link: {
-      href: "/sobre-guayaquil/parque-seminario-iguanas",
+      href: "/lugares/parque-seminario-iguanas",
       label: "Parque Seminario",
     },
   },
@@ -64,14 +64,14 @@ const stops = [
     time: "10:30",
     title: "Malecón 2000",
     body: "Camina hacia el río y sigue el Malecón hacia el norte. Pasa por la Torre Morisca y La Rotonda antes de descansar en los jardines junto al Guayas.",
-    link: { href: "/sobre-guayaquil/malecon-2000", label: "Malecón 2000" },
+    link: { href: "/lugares/malecon-2000", label: "Malecón 2000" },
   },
   {
     time: "13:00",
     title: "Almuerzo en la calle Panamá",
     body: "Sal del Malecón por Imbabura. En la calle Panamá puedes sentarte a almorzar y tomar un café. Si te queda tiempo, entra al Museo Nacional del Cacao.",
     link: {
-      href: "/sobre-guayaquil/calle-panama",
+      href: "/lugares/calle-panama",
       label: "Calle Panamá",
     },
   },
@@ -80,7 +80,7 @@ const stops = [
     title: "Las Peñas y el Cerro Santa Ana",
     body: "Camina por la calle Numa Pompilio Llona entre galerías y casas de colores. Si prefieres evitar los 444 escalones hasta el faro, sigue hacia Puerto Santa Ana por la parte baja del barrio.",
     link: {
-      href: "/sobre-guayaquil/las-penas-cerro-santa-ana",
+      href: "/lugares/las-penas-cerro-santa-ana",
       label: "Las Peñas",
     },
   },
@@ -89,7 +89,7 @@ const stops = [
     title: "Atardecer en Puerto Santa Ana",
     body: "Termina la tarde en el paseo de Puerto Santa Ana. Elige una mesa junto al río para tomar un café o pide un helado para llevar.",
     link: {
-      href: "/sobre-guayaquil/puerto-santa-ana",
+      href: "/lugares/puerto-santa-ana",
       label: "Puerto Santa Ana",
     },
   },
@@ -97,7 +97,7 @@ const stops = [
     time: "20:00",
     title: "Cena en Urdesa",
     body: "Toma un taxi a la avenida Víctor Emilio Estrada. Si quieres compartir una cangrejada, llama antes para confirmar disponibilidad y reservar mesa.",
-    link: { href: "/sobre-guayaquil/urdesa", label: "Urdesa" },
+    link: { href: "/lugares/urdesa", label: "Urdesa" },
   },
 ];
 
@@ -225,21 +225,21 @@ export default function GuayaquilEnUnDiaPage() {
           <li>
             ¿Tienes un segundo día? Suma la{" "}
             <Link
-              href="/sobre-guayaquil/isla-santay"
+              href="/lugares/isla-santay"
               className="font-medium text-cyan-600 underline dark:text-cyan-400"
             >
               Isla Santay
             </Link>{" "}
             con acceso confirmado, el{" "}
             <Link
-              href="/sobre-guayaquil/parque-historico"
+              href="/lugares/parque-historico"
               className="font-medium text-cyan-600 underline dark:text-cyan-400"
             >
               Parque Histórico
             </Link>{" "}
             o el{" "}
             <Link
-              href="/sobre-guayaquil/cerro-blanco"
+              href="/lugares/cerro-blanco"
               className="font-medium text-cyan-600 underline dark:text-cyan-400"
             >
               Bosque Protector Cerro Blanco
@@ -256,7 +256,7 @@ export default function GuayaquilEnUnDiaPage() {
             Revisa la agenda de conciertos, obras y shows de la ciudad.
           </p>
           <Button asChild className="rounded-full">
-            <Link href="/events">
+            <Link href="/eventos">
               Ver eventos
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>

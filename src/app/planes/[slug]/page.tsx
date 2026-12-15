@@ -79,7 +79,7 @@ export default async function Page({ params }: Props) {
             {name}
           </Link>
         ))}
-        <Link href="/events" className="link-more mx-2">
+        <Link href="/eventos" className="link-more mx-2">
           Ver agenda <ArrowRight size={17} />
         </Link>
       </nav>
@@ -90,7 +90,7 @@ export default async function Page({ params }: Props) {
           </h2>
           <p className="mt-2 text-muted-foreground">
             Puedes explorar los paseos de la guía o consultar{" "}
-            <Link className="link-more" href="/events">
+            <Link className="link-more" href="/eventos">
               otras fechas
             </Link>
             .
@@ -107,7 +107,7 @@ export default async function Page({ params }: Props) {
                   <Link
                     className="hover:underline"
                     href={
-                      "/events?vista=mapa&q=" +
+                      "/eventos?vista=mapa&q=" +
                       encodeURIComponent(venue(events[0]))
                     }
                   >

@@ -74,7 +74,10 @@ export async function deliver({
             if (!validEndpoint(sub.endpoint)) throw Error("Destino no válido");
             await send(
               { endpoint: sub.endpoint, keys: sub.keys },
-              JSON.stringify(payload),
+              JSON.stringify({
+                ...payload,
+                path: events.find((e) => e.slug === payload.slug)?.public_path,
+              }),
               {
                 vapidDetails: {
                   subject: "https://www.guayaquil.app/contacto",

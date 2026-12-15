@@ -144,7 +144,7 @@ export default function GuideMap({ places }: { places: PlaceCard[] }) {
                 </span>
               </button>
               <Link
-                href={"/sobre-guayaquil/" + place.slug}
+                href={"/lugares/" + place.slug}
                 className="sea inline-flex min-h-11 items-center gap-1 px-1 text-sm font-bold hover:underline"
                 aria-label={"Ver ficha de " + place.name}
               >

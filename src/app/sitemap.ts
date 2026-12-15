@@ -1,3 +1,9 @@
+import { eventPath } from "@/lib/urls";
+import { publicRoutes } from "@/lib/public-routes";
+import { directory } from "@/lib/city/catalog";
+import { food, foodPath } from "@/lib/local/food";
+import { cinema } from "@/lib/city/data";
+import { localNow } from "./events/calendar";
 import { barrios } from "@/lib/local/barrios";
 import type { MetadataRoute } from "next";
 import { upcomingIndex } from "./events/actions";
@@ -10,13 +16,18 @@ export const revalidate = 300;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const domain = "https://www.guayaquil.app";
 
-  const events = await upcomingIndex();
+  const [events, routes, shows] = await Promise.all([
+    upcomingIndex(),
+    publicRoutes(),
+    cinema(),
+  ]);
+  const day = localNow().slice(0, 10);
 
   // last_updated indica una consulta a la fuente. No es la fecha de edición.
   // Omitir lastmod hasta disponer de una fecha de cambio real del contenido.
   const paths = [
     "/",
-    "/events",
+    "/eventos",
     "/descubrir",
     "/huecas",
     "/hecho-en-guayaquil",
@@ -50,8 +61,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/politica-de-privacidad",
     "/terminos",
     ...Object.keys(pages).map((slug) => "/planes/" + slug),
-    ...places.map(({ slug }) => "/sobre-guayaquil/" + slug),
-    ...events.map(({ slug }) => "/events/" + encodeURIComponent(slug)),
+    ...places.map(({ slug }) => "/lugares/" + slug),
+    ...events.map((e) => eventPath(e)),
+    ...routes.filter((r) => r.kind !== "service").map((r) => r.path),
+    ...directory()
+      .filter((i) => i.kind)
+      .map((i) => i.href),
+    ...food.map(foodPath),
+    ...shows.flatMap((s) =>
+      s.publicPath && s.time.startsWith(day) ? [s.publicPath] : [],
+    ),
   ];
   return [...new Set(paths)].map((path) => ({ url: domain + path }));
 }

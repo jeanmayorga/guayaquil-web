@@ -47,7 +47,7 @@ export function Seller({
     return (
       <p>
         Por ahora no hay funciones disponibles.{" "}
-        <Link className="link-more" href="/events">
+        <Link className="link-more" href="/eventos">
           Ver agenda
         </Link>
       </p>

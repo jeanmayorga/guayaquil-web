@@ -218,7 +218,7 @@ export function diningIdeas(): Idea[] {
     const id = "local-" + slugify(r.name);
     return {
       id,
-      href: "/comer#" + id,
+      href: "/restaurantes/" + id.slice(6),
       tags: ["comer", "pareja", "amigos"],
       kind: "Restaurante",
       estimate: true,

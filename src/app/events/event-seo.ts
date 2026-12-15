@@ -1,3 +1,4 @@
+import { eventPath } from "@/lib/urls";
 import { format } from "date-fns";
 import { es } from "date-fns/locale/es";
 import { isMatch } from "../futbol/clubs";
@@ -171,7 +172,7 @@ export function eventDescription(event: EventType) {
 }
 
 export function eventSchema(event: EventType, now: string) {
-  const url = "https://www.guayaquil.app/events/" + event.slug;
+  const url = "https://www.guayaquil.app" + eventPath(event);
   const postponed = event.sale_status === "postponed";
   const times = sessions(event);
   const start = postponed

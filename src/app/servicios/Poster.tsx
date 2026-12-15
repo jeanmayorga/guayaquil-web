@@ -94,7 +94,7 @@ export function Poster({ catalog }: { catalog: Entry[] }) {
             className="link-more"
             target="_blank"
             rel="noopener"
-            href={eventLink(entry.slug)}
+            href={eventLink(entry)}
           >
             Ver enlace del evento ↗
           </a>

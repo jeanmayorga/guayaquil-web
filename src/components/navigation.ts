@@ -77,7 +77,7 @@ export const discover: Destination[] = [
 ];
 
 export const events: Destination[] = [
-  { href: "/events", label: "Todos los eventos", icon: CalendarDays },
+  { href: "/eventos", label: "Todos los eventos", icon: CalendarDays },
   today,
   weekend,
   free,

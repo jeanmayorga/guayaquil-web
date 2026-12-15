@@ -160,7 +160,7 @@ export default function GastronomiaPage() {
           </p>
           <p>
             <Link
-              href="/sobre-guayaquil/calle-panama"
+              href="/lugares/calle-panama"
               className="sea font-bold underline"
             >
               Calle Panamá
@@ -173,7 +173,7 @@ export default function GastronomiaPage() {
             <strong className="text-foreground">
               Los cangrejales de{" "}
               <Link
-                href="/sobre-guayaquil/urdesa"
+                href="/lugares/urdesa"
                 className="font-medium text-cyan-600 underline dark:text-cyan-400"
               >
                 Urdesa
@@ -230,7 +230,7 @@ export default function GastronomiaPage() {
               </Link>
             </Button>
             <Button asChild variant="outline" className="rounded-full">
-              <Link href="/events">Ver eventos</Link>
+              <Link href="/eventos">Ver eventos</Link>
             </Button>
           </div>
         </div>

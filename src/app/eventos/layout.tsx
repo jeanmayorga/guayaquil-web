@@ -7,7 +7,7 @@ export function generateMetadata(): Metadata {
       default: "Cartelera de eventos: conciertos, shows y obras",
       template: "%s | Guayaquil",
     },
-    alternates: { canonical: "/events" },
+    alternates: { canonical: "/eventos" },
     description:
       "Descubre los eventos y shows más destacados en Guayaquil. Mantente al tanto de los próximos conciertos, exposiciones, festivales y más, organizados cronológicamente para que no te pierdas nada.",
     keywords: [
@@ -30,7 +30,7 @@ export function generateMetadata(): Metadata {
     ],
     robots: "index, follow",
     openGraph: {
-      url: "/events",
+      url: "/eventos",
       siteName: "Guayaquil",
       type: "website",
       images: [

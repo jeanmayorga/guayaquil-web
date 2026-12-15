@@ -1,3 +1,4 @@
+import { includeEventPaths } from "@/app/events/services";
 import { after } from "next/server";
 import { refreshAgenda } from "@/app/events/revalidate";
 import { safeLink } from "@/app/events/sanitize";
@@ -21,7 +22,10 @@ export async function GET() {
       console.error("Hay afiches pendientes de eliminar"),
     ),
   );
-  return reply({ email: session.email, events: data });
+  return reply({
+    email: session.email,
+    events: await includeEventPaths(session.db, data),
+  });
 }
 
 export async function POST(request: Request) {

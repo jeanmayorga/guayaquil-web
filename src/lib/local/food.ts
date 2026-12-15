@@ -1,5 +1,7 @@
+import { slugify } from "@/lib/utils";
 import type { Idea } from "@/lib/city/catalog";
 export type Stop = {
+  href?: string;
   id: string;
   name: string;
   zone: string;
@@ -129,6 +131,7 @@ export const food: Stop[] = [
       "https://guayaquil.gob.ec/guayaquil-saborea-mercados-tradicion-sazon-cultura-cada-plato/",
   },
 ];
+export const foodPath = (r: Stop) => r.href || "/huecas/" + slugify(r.name);
 export function withHuecas(list: Idea[]): Stop[] {
   return [
     ...food,
@@ -142,7 +145,8 @@ export function withHuecas(list: Idea[]): Stop[] {
         dish: i.cuisine || "Cocina local",
         note: i.info,
         point: i.point,
-        source: "/comer#" + i.id,
+        source: i.href,
+        href: i.href,
         cents: i.price ? Math.round(i.price * 100) : undefined,
       })),
   ];

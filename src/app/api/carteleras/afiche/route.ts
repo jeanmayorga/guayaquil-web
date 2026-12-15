@@ -44,7 +44,7 @@ export async function GET(req: Request) {
       return problem(422, "El evento no está disponible.");
     file = { entry, style: style.data };
   }
-  if (fmt === "link") return Response.redirect(eventLink(file.entry.slug), 303);
+  if (fmt === "link") return Response.redirect(eventLink(file.entry), 303);
   return new Response(await singlePoster(file, fmt, !id), {
     headers: {
       "Content-Type": "image/png",

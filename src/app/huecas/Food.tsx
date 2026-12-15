@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
 import { Heart } from "lucide-react";
-import type { Stop } from "@/lib/local/food";
+import { foodPath, type Stop } from "@/lib/local/food";
 import { community } from "@/lib/city/social";
 import { mapUrl, normalize } from "@/lib/local/barrios";
 const MapView = dynamic(() => import("./Map"), {
@@ -170,7 +170,11 @@ export function Food({ items }: { items: Stop[] }) {
               </span>
               <p className="eyebrow">{r.zone}</p>
             </div>
-            <h3 className="text-2xl">{r.name}</h3>
+            <h3 className="text-2xl">
+              <Link className="hover:underline" href={foodPath(r)}>
+                {r.name}
+              </Link>
+            </h3>
             <b>{r.dish}</b>
             <p className="text-sm">{r.note}</p>
             <p className="text-sm text-muted-foreground">{r.address}</p>

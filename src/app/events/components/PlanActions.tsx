@@ -37,7 +37,9 @@ export function BackLink({ slug }: { slug: string }) {
         const value = sessionStorage.getItem("return:" + slug);
         if (
           value &&
-          /^\/(events|mis-planes|futbol(?:\/[a-z-]+)?)(?:[?#]|$)/.test(value)
+          /^\/(eventos|events|mis-planes|futbol(?:\/[a-z-]+)?)(?:[?#]|$)/.test(
+            value,
+          )
         )
           return value;
       } catch {}
@@ -46,7 +48,7 @@ export function BackLink({ slug }: { slug: string }) {
     () => "",
   );
   return (
-    <Link className="link-more mb-6" href={path || "/events"}>
+    <Link className="link-more mb-6" href={path || "/eventos"}>
       <ArrowLeft size={17} />
       {path === "/mis-planes"
         ? "Volver a Mis planes"

@@ -1,3 +1,4 @@
+import { eventPath, domain } from "@/lib/urls";
 import { sessions } from "@/app/events/sessions";
 import { priceLabel, venue } from "@/app/events/discover";
 import { safeLink } from "@/app/events/sanitize";
@@ -80,12 +81,11 @@ export function catalogRows(events: EventType[], now: string): Entry[] {
       )
         price += " · 2 por $20";
       const direct = safeLink(e.url);
-      const url =
-        direct ||
-        "https://www.guayaquil.app/events/" + encodeURIComponent(e.slug);
+      const url = direct || domain + eventPath(e);
       entries.push({
         key: e.slug + "@" + at,
         slug: e.slug,
+        public_path: e.public_path,
         name: title?.[0] || shortName || "Evento",
         venue: place,
         address: clean(address),

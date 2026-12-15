@@ -299,11 +299,7 @@ export function LocalList({ items, title }: { items: Idea[]; title: string }) {
               {i.start ? formatDate(i.start.slice(0, 16)) : i.zone}
             </p>
             <h3 className="text-xl">
-              <Link
-                href={i.kind ? "/comer#" + i.id : i.href}
-                prefetch={false}
-                className="hover:underline"
-              >
+              <Link href={i.href} prefetch={false} className="hover:underline">
                 {i.name} <ArrowUpRight className="inline" size={16} />
               </Link>
             </h3>

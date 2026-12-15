@@ -21,7 +21,8 @@ import { Editor, defaults, example } from "./Editor";
 import { service } from "./request";
 
 function PublicLink({ page }: { page: Owned }) {
-  const url = "https://www.guayaquil.app/s/" + page.id;
+  const path = page.publicPath ?? "/s/" + page.id;
+  const url = "https://www.guayaquil.app" + path;
   const [src, set] = useState(""),
     [msg, say] = useState("");
   useEffect(() => {
@@ -42,13 +43,13 @@ function PublicLink({ page }: { page: Owned }) {
       )}
       <div className="min-w-0 flex-1 basis-52">
         <p className="mb-2 break-all text-sm">{url}</p>
+        {page.handle && (
+          <Link className="link-more mb-2" href={page.handle}>
+            guayaquil.app{page.handle}
+          </Link>
+        )}
         <div className="flex flex-wrap gap-2">
-          <a
-            className="pill"
-            href={"/s/" + page.id}
-            target="_blank"
-            rel="noopener"
-          >
+          <a className="pill" href={path} target="_blank" rel="noopener">
             Abrir página ↗
           </a>
           <button
@@ -348,6 +349,7 @@ function Workshop({
             </p>
           )}
           <Editor
+            published={!!page}
             c={c}
             set={(newC) => {
               set(newC);

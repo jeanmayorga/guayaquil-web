@@ -1,3 +1,4 @@
+import { publicRoutes } from "@/lib/public-routes";
 import { notifySponsors, noticeStates } from "@/lib/local/notice-queue";
 import { revalidateTag } from "next/cache";
 import { createHash, randomUUID } from "node:crypto";
@@ -139,6 +140,19 @@ export async function POST(request: Request) {
   if (input.action === "approve") {
     const notices = await notifySponsors(input.id);
     if (notices.sent) return reply({ ...data, notification: "sent" });
+  }
+  if (input.action === "mine" && Array.isArray(data?.rows)) {
+    const routes = await publicRoutes();
+    return reply({
+      ...data,
+      rows: data.rows.map((row: { kind: string; target: string }) => {
+        const route =
+          row.kind === "business"
+            ? routes.find((r) => r.kind === "business" && r.key === row.target)
+            : undefined;
+        return { ...row, publicPath: route?.path, handle: route?.handle };
+      }),
+    });
   }
   if (input.action === "desk" && Array.isArray(data?.rows)) {
     const states = await noticeStates();

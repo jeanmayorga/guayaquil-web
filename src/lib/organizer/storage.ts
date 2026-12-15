@@ -26,7 +26,7 @@ export async function objectRequest(
   });
   return client.fetch(endpoint + "/storage/v1/s3/agenda-afiches/" + name, {
     method,
-    ...(data && { headers: { "Content-Type": "image/webp" }, body: data }),
+    ...(data && { headers: { "Content-Type": "image/webp" }, body: new Uint8Array(data) }),
     redirect: "error",
     cache: "no-store",
     signal: AbortSignal.timeout(15000),

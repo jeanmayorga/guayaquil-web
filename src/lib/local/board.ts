@@ -139,6 +139,7 @@ export const boardInput = z.discriminatedUnion("action", [
   }),
 ]);
 export type Listing = {
+  path?: string;
   id: string;
   content: z.infer<typeof content>;
   expires?: string | null;

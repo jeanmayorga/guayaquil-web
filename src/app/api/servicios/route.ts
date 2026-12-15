@@ -1,6 +1,7 @@
+import { publicRoutes } from "@/lib/public-routes";
 import { revalidateTag } from "next/cache";
 import { organizer, problem, reply, sameSite } from "@/lib/organizer/session";
-import { toolAction } from "@/lib/shop/services";
+import { toolAction, type Owned } from "@/lib/shop/services";
 import { writer } from "@/scripts/writer";
 export async function GET() {
   const user = await organizer();
@@ -10,7 +11,16 @@ export async function GET() {
     input: { action: "desk" },
   });
   if (error) return problem(503, "No se pudieron cargar tus servicios.");
-  return reply(data);
+  const routes = await publicRoutes();
+  return reply({
+    ...data,
+    pages: data.pages.map((page: Owned) => {
+      const route = routes.find(
+        (r) => r.kind === "service" && r.key === page.id,
+      );
+      return { ...page, publicPath: route?.path, handle: route?.handle };
+    }),
+  });
 }
 const limits = new Map<string, { expires: number; count: number }>();
 export async function POST(req: Request) {

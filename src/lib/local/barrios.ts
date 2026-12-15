@@ -11,7 +11,7 @@ export const barrios = [
     walk: "Empieza en Numa Pompilio Llona y busca las galerías abiertas. Para ver el Guayas desde arriba, reserva tiempo para los 444 escalones del cerro. Si prefieres evitar la subida, mantén el recorrido en la calle baja.",
     plan: "Una tarde de arte y música",
     tip: "Consulta las funciones en las casas culturales antes de salir. Los espectáculos tienen horarios y tarifas propios.",
-    source: "/sobre-guayaquil/las-penas-cerro-santa-ana",
+    source: "/lugares/las-penas-cerro-santa-ana",
     terms: [
       "las penas",
       "numa pompilio llona",

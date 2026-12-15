@@ -1,9 +1,9 @@
 import { applyPins, cityData } from "@/lib/city/data";
 import { Container } from "@/components/container";
 
-import { upcomingCards } from "./listing";
-import { localNow } from "./calendar";
-import { EventsTimeline } from "./components/EventsTimeline";
+import { upcomingCards } from "../events/listing";
+import { localNow } from "../events/calendar";
+import { EventsTimeline } from "../events/components/EventsTimeline";
 
 export const revalidate = 300;
 

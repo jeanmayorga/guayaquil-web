@@ -13,6 +13,7 @@ export interface EventType {
   gallery?: string[] | null;
   sale_status?: SaleStatus;
   id: number;
+  public_path?: string | null;
   cover_image: string;
   name: string;
   slug: string;
@@ -48,6 +49,7 @@ export type AlertEvent = Pick<
   EventType,
   | "name"
   | "slug"
+  | "public_path"
   | "start_at"
   | "sale_status"
   | "tickets"
@@ -62,6 +64,7 @@ export type EventCard = Pick<
   | "organizer"
   | "name"
   | "slug"
+  | "public_path"
   | "location_name"
   | "start_at"
   | "end_at"

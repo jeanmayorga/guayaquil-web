@@ -277,7 +277,7 @@ export async function artwork(poster: Poster, format: Format) {
     );
     page.node.addAnnot(ref);
   }
-  return doc.save();
+  return new Uint8Array(await doc.save());
 }
 
 export async function singlePoster(
@@ -372,7 +372,7 @@ export async function singlePoster(
   );
   label(70, foot + 162, e.price || "Ver detalles", 634, 54, cream);
   label(70, foot + 237, "Escanea para ver el evento  →", 650, 40, light, 0);
-  const q = QRCode.create(eventLink(e.slug), {
+  const q = QRCode.create(eventLink(e), {
       errorCorrectionLevel: "M",
     }).modules,
     step = 220 / (q.size + 8);

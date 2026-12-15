@@ -1,6 +1,7 @@
 import { slugify } from "@/lib/utils";
 import type { Idea } from "./catalog";
 export function itemKey(i: Idea) {
+  if (i.eventSlug) return i.eventSlug;
   return i.href.startsWith("/events/") ? i.href.slice(8).split("?")[0] : i.id;
 }
 export function followKeys(i: Idea) {

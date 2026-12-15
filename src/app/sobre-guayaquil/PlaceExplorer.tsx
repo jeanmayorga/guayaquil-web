@@ -178,7 +178,7 @@ export function PlaceExplorer({ cards }: { cards: PlaceCard[] }) {
           {results.map((place, index) => (
             <Link
               key={place.slug}
-              href={"/sobre-guayaquil/" + place.slug}
+              href={"/lugares/" + place.slug}
               className="group flex flex-col rounded-2xl"
             >
               <div className="relative isolate aspect-[1.8] overflow-hidden rounded-[18px] bg-muted">

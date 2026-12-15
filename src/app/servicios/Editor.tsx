@@ -86,7 +86,15 @@ function Price({
     </label>
   );
 }
-export function Editor({ c, set }: { c: Config; set: (v: Config) => void }) {
+export function Editor({
+  c,
+  set,
+  published,
+}: {
+  published?: boolean;
+  c: Config;
+  set: (v: Config) => void;
+}) {
   const [extra, add] = useState(""),
     [closed, skip] = useState("");
   const [ids, keys] = useState(() => Array.from({ length: 80 }, (_, i) => i));
@@ -117,6 +125,33 @@ export function Editor({ c, set }: { c: Config; set: (v: Config) => void }) {
             maxLength={70}
             onChange={(e) => set({ ...c, name: e.target.value })}
           />
+        </label>
+        {!published && (
+          <label>
+            Enlace del organizador (opcional)
+            <input
+              className="field-input"
+              value={c.handle ?? ""}
+              maxLength={40}
+              placeholder="mi-productora"
+              pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              onChange={(e) => set({ ...c, handle: e.target.value })}
+            />
+            <small>
+              Usa minúsculas, números y guiones. Al publicar se reservará
+              también tu perfil @. Si el nombre está ocupado, añadiremos un
+              número.
+            </small>
+          </label>
+        )}
+        <label className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            checked={!!c.linkProfiles}
+            onChange={(e) => set({ ...c, linkProfiles: e.target.checked })}
+          />
+          Mostrar los locales de mi cuenta que también tengan esta opción activa
+          y enlazar mi agenda desde sus fichas.
         </label>
         <label>
           Presentación

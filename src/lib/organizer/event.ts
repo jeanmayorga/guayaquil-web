@@ -21,6 +21,9 @@ const time = z.union([
 ]);
 
 export const fields = z.strictObject({
+  publicSlug: text(72)
+    .regex(/^([a-z0-9]+(-[a-z0-9]+)*)?$/)
+    .optional(),
   name: text(120).min(3, "Escribe un nombre de al menos tres caracteres."),
   organizer: text(90),
   description: text(4000),
@@ -50,6 +53,7 @@ export const empty: Fields = {
 export type OwnedEvent = {
   id: string;
   slug: string;
+  public_path?: string | null;
   version: number;
   published: boolean;
   review?: "pending" | "rejected";
