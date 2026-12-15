@@ -92,6 +92,8 @@ Las acciones de la interfaz usan `plan_save`, `plan_remove`, `saved_open`, `agen
 
 En producción, el evento de GA4 `web_vital` recoge `metric_name` (LCP, INP, CLS, FCP o TTFB), `metric_value`, `metric_unit`, `metric_rating` y `navigation_type`. CLS se expresa como puntuación y las demás medidas en milisegundos. La URL del evento excluye filtros y fragmentos. Para verificarlo localmente, compilar con `VERCEL_ENV=production bun run build`, ejecutar `bun run start` e inspeccionar la cola `dataLayer` tras interactuar y cambiar de pestaña. En GA4 se puede comprobar el evento en Tiempo real y registrar los parámetros como definiciones personalizadas para informes. Para interpretar el rendimiento real, comparar el percentil 75 por métrica, dispositivo y página usando datos de visitantes.
 
+En la portada, GA4 identifica la campaña de EcuadorAPI cuando recibe exactamente una vez cada etiqueta de la campaña `cedulas_202612`, con fuente `ecuadorapi.com`, medio `display` y contenido `banner` o `modal`. La configuración inicial envía estos valores por separado. La URL y la referencia siguen sin incluir búsquedas ni fragmentos. Prueba los casos permitidos y descartados con `bun test tests/google-analytics.test.js`.
+
 ## Direcciones públicas y enlaces históricos
 
 Aplica `supabase/migrations/20261215170000_public_paths.sql` después de las migraciones de comunidad y servicios y antes de desplegar la web. La migración asigna rutas a las fichas existentes en una transacción. El servidor usa el mismo `AGENDA_WRITE_TOKEN` que el directorio y la cartelera. Publica la app móvil después de la web.
