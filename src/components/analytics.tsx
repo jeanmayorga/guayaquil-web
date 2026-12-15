@@ -1,26 +1,40 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { actions, sectionFor } from "@/lib/city/metrics";
+import {
+  campaignSession,
+  readCampaign,
+  type Campaign,
+} from "@/lib/city/campaign";
 
-function record(action: string) {
+function allowsMetrics() {
+  return (
+    navigator.doNotTrack !== "1" &&
+    !(navigator as Navigator & { globalPrivacyControl?: boolean })
+      .globalPrivacyControl
+  );
+}
+
+let attribute: ReturnType<typeof campaignSession> | undefined;
+function record(action: string, incoming?: Campaign) {
   if (
     !["www.guayaquil.app", "guayaquil.app"].includes(location.hostname) ||
-    navigator.doNotTrack === "1" ||
-    (navigator as Navigator & { globalPrivacyControl?: boolean })
-      .globalPrivacyControl
+    !allowsMetrics()
   )
     return;
   const section = sectionFor(location.pathname);
   if (!section) return;
+  attribute ??= campaignSession();
+  const campaign = attribute(incoming);
   void fetch("/api/metricas", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     referrerPolicy: "strict-origin",
     credentials: "omit",
     keepalive: true,
-    body: JSON.stringify({ section, action }),
+    body: JSON.stringify({ section, action, campaign }),
   }).catch(() => {});
 }
 
@@ -40,18 +54,26 @@ export function track(
 
 export function Analytics() {
   const pathname = usePathname();
-  const last = useRef("");
+  const query = useSearchParams();
+  const last = useRef({ path: "", tags: "" });
   useEffect(() => {
+    const incoming =
+      allowsMetrics() && sectionFor(pathname) ? readCampaign(query) : undefined;
     function visible() {
-      if (document.visibilityState === "visible" && last.current !== pathname) {
-        last.current = pathname;
-        record("view");
-      }
+      if (document.visibilityState !== "visible") return;
+      const tags = JSON.stringify(incoming) ?? "";
+      if (
+        last.current.path === pathname &&
+        (!tags || tags === last.current.tags)
+      )
+        return;
+      last.current = { path: pathname, tags };
+      record("view", incoming);
     }
     visible();
     document.addEventListener("visibilitychange", visible);
     return () => document.removeEventListener("visibilitychange", visible);
-  }, [pathname]);
+  }, [pathname, query]);
   useEffect(() => {
     function click(e: MouseEvent) {
       const action = (e.target as Element)?.closest<HTMLElement>(

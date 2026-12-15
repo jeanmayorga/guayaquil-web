@@ -7,9 +7,9 @@ const source = "https://www.ecuadorapi.com/consultar-cedula";
 const campaign =
   "?utm_source=ecuadorapi.com&utm_medium=display&utm_campaign=cedulas_202612&utm_content=banner";
 
-function initialConfig(path) {
+function initialConfig(path, navigator = {}) {
   const context = {
-    window: {},
+    window: { navigator },
     location: new URL(path, origin),
     document: { referrer: source + "?cedula=PRIVATE#SECRET" },
     URLSearchParams,
@@ -50,6 +50,15 @@ test("ignores unrelated, incomplete, ambiguous and off-page campaigns", () => {
   ]) {
     expect(initialConfig(path)).toEqual({
       page_location: origin + new URL(path, origin).pathname,
+      page_referrer: source,
+    });
+  }
+});
+
+test("omits campaign labels when the browser requests privacy", () => {
+  for (const navigator of [{ doNotTrack: "1" }, { globalPrivacyControl: true }]) {
+    expect(initialConfig("/" + campaign, navigator)).toEqual({
+      page_location: origin + "/",
       page_referrer: source,
     });
   }

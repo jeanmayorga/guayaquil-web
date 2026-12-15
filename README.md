@@ -123,6 +123,12 @@ Aplica `supabase/migrations/20261212194500_editor_metrics.sql` después de la mi
 
 En producción, `/api/metricas` acumula las vistas y acciones admitidas por `src/lib/city/metrics.ts` en el día local de Guayaquil. Los filtros y el CSV cubren hasta 28 días. Un clic hacia una boletería indica una salida del sitio. Los conteos no identifican visitantes únicos ni confirman compras.
 
+La migración `20261215222000_campaign_metrics.sql` añade **Campañas UTM**. Los enlaces deben incluir `utm_source` y pueden incluir `utm_medium`, `utm_campaign`, `utm_content` y `utm_term`. Usa etiquetas públicas de hasta 64 caracteres que empiecen por una letra o número, sin datos personales. Se admiten espacios, puntos, guiones y guiones bajos. Se omiten las etiquetas con nueve dígitos consecutivos. Por ejemplo, `/?utm_source=ecuadorapi.com&utm_medium=display&utm_campaign=cedulas_202612&utm_content=banner` distingue el banner de `utm_content=modal`.
+
+Los contadores propios admiten todas las fuentes válidas en las secciones de `sectionFor`. Se rechazan combinaciones con etiquetas repetidas. La última campaña se conserva en `sessionStorage` por pestaña durante 30 minutos de inactividad. Cambiar de etiquetas inicia una nueva visita. Recargar o visitar otra sección suma vistas. El servidor actualiza los totales generales y los de campaña en una transacción sin guardar sesiones, IP ni URL. Para acotar el número de combinaciones del endpoint público se admiten hasta 500 combinaciones nuevas por día local, manteniendo los conteos generales y de las combinaciones ya registradas.
+
+El panel permite elegir hoy, 7 o 28 días, filtrar por fuente y descargar el detalle diario por combinación. Las fichas vistas se incluyen en las vistas. Guardados cuenta acciones de guardar y boleterías suma clics de eventos y cine. Para verificar, ejecutar `bun test tests/campaign.test.js tests/metrics.test.js` y `tests/metrics.sql` en una base aislada con las migraciones aplicadas.
+
 El resumen y la sección de métricas incluyen enlaces directos a Google Analytics, Search Console y AdSense. Cada plataforma se abre en otra pestaña y gestiona sus propios permisos. El panel no consulta las API de Google ni envía los informes históricos al navegador.
 
 ## Cartelera semanal para locales

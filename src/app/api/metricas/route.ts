@@ -1,14 +1,30 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { sections, actions, type Metrics } from "@/lib/city/metrics";
+import { labelPattern } from "@/lib/city/campaign";
 import { readInput } from "@/lib/tickets/http";
 import { organizer, problem, reply } from "@/lib/organizer/session";
 import { writer } from "@/scripts/writer";
 export const dynamic = "force-dynamic";
-const input = z.strictObject({
-  section: z.enum(Object.keys(sections)),
-  action: z.enum(["view", ...Object.keys(actions)]),
-});
+const label = z.string().regex(labelPattern);
+const input = z
+  .strictObject({
+    section: z.enum(Object.keys(sections)),
+    action: z.enum(["view", ...Object.keys(actions)]),
+    campaign: z
+      .strictObject({
+        entry: z.boolean(),
+        tags: z.strictObject({
+          utm_source: label,
+          utm_medium: label.optional(),
+          utm_campaign: label.optional(),
+          utm_content: label.optional(),
+          utm_term: label.optional(),
+        }),
+      })
+      .optional(),
+  })
+  .refine((row) => !row.campaign?.entry || row.action === "view");
 const limits = new Map<string, number>();
 let windowMinute = -1;
 // Límite por instancia. Se descarta la clave al cambiar el minuto.
@@ -44,10 +60,16 @@ export async function POST(request: Request) {
     )
   )
     return new Response(null, { status: 204 });
-  const { error } = await writer.rpc("record_city_metric", {
+  const keys = {
     section_key: record.section,
     action_key: record.action,
-  });
+  };
+  const { error } = record.campaign
+    ? await writer.rpc("record_campaign_metric", {
+        ...keys,
+        ...record.campaign,
+      })
+    : await writer.rpc("record_city_metric", keys);
   return new Response(null, { status: error ? 503 : 204 });
 }
 export async function GET() {
@@ -59,7 +81,26 @@ export async function GET() {
       ? problem(403, "Se requiere acceso editorial.")
       : problem(503, "No se pudieron actualizar las métricas.");
   // El informe histórico de Google se conserva en privado, fuera del panel.
-  const { today, since, daily, subscriptions, lists, saved, tickets } =
-    data as Metrics;
-  return reply({ today, since, daily, subscriptions, lists, saved, tickets });
+  const {
+    today,
+    since,
+    daily,
+    campaignSince,
+    campaigns,
+    subscriptions,
+    lists,
+    saved,
+    tickets,
+  } = data as Metrics;
+  return reply({
+    today,
+    since,
+    daily,
+    campaignSince,
+    campaigns,
+    subscriptions,
+    lists,
+    saved,
+    tickets,
+  });
 }

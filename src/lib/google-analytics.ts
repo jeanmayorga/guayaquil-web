@@ -9,7 +9,8 @@ export const googleAnalyticsInit = `
       page_location: location.origin + location.pathname,
       page_referrer: document.referrer.split(/[?#]/)[0]
     };
-    if (location.pathname === '/') {
+    if (location.pathname === '/' && window.navigator?.doNotTrack !== '1' &&
+        !window.navigator?.globalPrivacyControl) {
       const params = new URLSearchParams(location.search);
       const single = (key) => {
         const values = params.getAll(key);

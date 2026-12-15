@@ -1,4 +1,6 @@
-// Los contadores internos solo admiten categorías fijas. Se descartan búsquedas,
+import { utmKeys, type Campaign } from "./campaign";
+
+// Las secciones y acciones solo admiten categorías fijas. Se descartan búsquedas,
 // slugs, códigos, ubicaciones, presupuestos e identificadores de visitantes.
 export const sections = {
   inicio: "Inicio",
@@ -65,7 +67,17 @@ export type Daily = {
   action: Action | "view";
   n: number;
 };
+export type CampaignCounts = {
+  visits: number;
+  views: number;
+  event_views: number;
+  saves: number;
+  ticket_clicks: number;
+};
+export type CampaignDay = Required<Campaign> & CampaignCounts & { day: string };
 export type Metrics = {
+  campaignSince: string;
+  campaigns: CampaignDay[];
   today: string;
   since: string;
   daily: Daily[];
@@ -117,4 +129,31 @@ export function byDay(
     const { total, outbound } = summarize(groups.get(day) ?? [], day, 1);
     return { day, total, outbound };
   });
+}
+
+export function summarizeCampaigns(rows: CampaignDay[]) {
+  const grouped = new Map<string, Required<Campaign> & CampaignCounts>();
+  const totals = {
+    visits: 0,
+    views: 0,
+    event_views: 0,
+    saves: 0,
+    ticket_clicks: 0,
+  };
+  const fields = Object.keys(totals) as (keyof CampaignCounts)[];
+  for (const row of rows) {
+    const key = JSON.stringify(utmKeys.map((k) => row[k]));
+    let group = grouped.get(key);
+    if (!group) {
+      group = { ...row };
+      grouped.set(key, group);
+    } else {
+      for (const k of fields) group[k] += row[k];
+    }
+    for (const k of fields) totals[k] += row[k];
+  }
+  const ranked = [...grouped].sort(
+    ([, a], [, b]) => b.visits - a.visits || b.views - a.views,
+  );
+  return { totals, ranked };
 }

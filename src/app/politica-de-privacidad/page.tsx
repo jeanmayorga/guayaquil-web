@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "14 de diciembre de 2026";
+const UPDATED = "15 de diciembre de 2026";
 
 export default function PoliticaDePrivacidadPage() {
   return (
@@ -72,6 +72,16 @@ export default function PoliticaDePrivacidadPage() {
             señales de privacidad del navegador Do Not Track y Global Privacy
             Control para estos conteos. El servidor limita el exceso de
             solicitudes con una huella temporal que cambia cada minuto.
+          </p>
+          <p>
+            Cuando llegas desde un enlace de campaña, usamos las etiquetas UTM
+            de fuente, medio, campaña, contenido y término para medir visitas,
+            vistas de fichas, guardados y clics a boleterías. Guardamos estas
+            etiquetas en la pestaña para atribuir las acciones a la última
+            campaña hasta que pasen 30 minutos sin actividad. En Supabase
+            conservamos totales diarios por campaña. Para la campaña de
+            EcuadorAPI, también enviamos las etiquetas acordadas a Google
+            Analytics. Evita incluir datos personales en ellas.
           </p>
           <h2>Cuentas de organizadores</h2>
           <p>
