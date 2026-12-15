@@ -7,6 +7,7 @@ import { Footer } from "@/components/footer";
 import { ThemeProvider } from "./theme-provider";
 import { WebVitals } from "@/components/WebVitals";
 import { Analytics } from "@/components/analytics";
+import { googleAnalyticsInit } from "@/lib/google-analytics";
 
 const body = localFont({
   src: "../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
@@ -75,15 +76,7 @@ export default function RootLayout({
               strategy="afterInteractive"
             />
             <Script id="gtag-init" strategy="afterInteractive">
-              {`
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-XZ3LY3G0C7', {
-                page_location: location.origin+location.pathname,
-                page_referrer: document.referrer.split(/[?#]/)[0]
-              });
-            `}
+              {googleAnalyticsInit}
             </Script>
             {/* Google AdSense */}
             <Script
