@@ -7,7 +7,8 @@ import { movieKey, movieName } from "@/lib/city/movie-identity";
 import { movieRoutes } from "@/lib/public-routes";
 import { withQuery, type Query } from "@/lib/urls";
 import { Cartelera } from "../Cartelera";
-import { filmMeta } from "../metadata";
+import { cinemaPage, inScope } from "@/lib/city/cinema-venues";
+import { cinemaMeta, filmMeta } from "../metadata";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -32,11 +33,41 @@ const resolve = cache(async (slug: string) => {
   return { path: canonical || path, shows, rows, title: String(title) };
 });
 export async function generateMetadata({ params }: Props) {
-  const { path, rows, title } = await resolve((await params).slug);
+  const { slug } = await params;
+  const scope = cinemaPage(slug);
+  if (scope)
+    return cinemaMeta(
+      scope.path,
+      scope.name + " | Cartelera y horarios de hoy en Guayaquil",
+      "Revisa las películas de hoy en " +
+        scope.name +
+        ", Guayaquil. Compara horarios, idiomas y formatos. " +
+        (scope.venue
+          ? "Encuentra el mapa, entradas y dónde comer cerca."
+          : "Elige tu complejo y consulta entradas."),
+    );
+  const { path, rows, title } = await resolve(slug);
   return filmMeta(path, title, rows);
 }
 export default async function Movie({ params, searchParams }: Props) {
   const { slug } = await params;
+  const page = cinemaPage(slug);
+  if (page) {
+    const [all, query] = await Promise.all([cinema(), searchParams]);
+    return (
+      <Cartelera
+        scope={page}
+        shows={all.filter((s) => inScope(page, s.cinema))}
+        filters={{
+          ...query,
+          pelicula: undefined,
+          cadena: page.brand.toLowerCase(),
+          sala: page.venue ?? query.sala,
+          vista: undefined,
+        }}
+      />
+    );
+  }
   const [{ path, shows, rows, title }, filters] = await Promise.all([
     resolve(slug),
     searchParams,
@@ -45,7 +76,7 @@ export default async function Movie({ params, searchParams }: Props) {
     permanentRedirect(withQuery(path, filters, "pelicula"));
   if (!rows.length)
     return (
-      <main className="wrap py-8">
+      <section className="wrap py-8">
         <h1 className="page-title">{movieName(title)}</h1>
         <p className="my-4">
           Hoy no tenemos funciones confirmadas en Guayaquil.
@@ -53,7 +84,7 @@ export default async function Movie({ params, searchParams }: Props) {
         <Link className="pill" href="/cine">
           Ver películas de hoy
         </Link>
-      </main>
+      </section>
     );
   return <Cartelera shows={shows} filters={{ ...filters, pelicula: title }} />;
 }

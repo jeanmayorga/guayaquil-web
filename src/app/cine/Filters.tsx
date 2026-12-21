@@ -8,6 +8,7 @@ import { track } from "@/components/analytics";
 import { useState, type ReactNode } from "react";
 
 export function QuickFilters({
+  locked,
   filters,
   change,
   origin,
@@ -16,6 +17,7 @@ export function QuickFilters({
   children,
   prices,
 }: {
+  locked?: boolean;
   filters: Filters;
   change: (v: Partial<Filters>) => void;
   origin?: Origin;
@@ -72,19 +74,21 @@ export function QuickFilters({
       </div>
       <div hidden={!open} className="mt-2">
         <div className="paper grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3">
-          <select
-            className="field-input"
-            aria-label="Complejo"
-            value={filters.venue}
-            onChange={(e) => change({ venue: e.target.value })}
-          >
-            <option value="">Todos los cines</option>
-            {(venues ?? Object.keys(cinemaPoints)).map((name) => (
-              <option key={name} value={name}>
-                {fullCinema(name)}
-              </option>
-            ))}
-          </select>
+          {!locked && (
+            <select
+              className="field-input"
+              aria-label="Complejo"
+              value={filters.venue}
+              onChange={(e) => change({ venue: e.target.value })}
+            >
+              <option value="">Todos los cines</option>
+              {(venues ?? Object.keys(cinemaPoints)).map((name) => (
+                <option key={name} value={name}>
+                  {fullCinema(name)}
+                </option>
+              ))}
+            </select>
+          )}
           <label className="flex min-w-0 items-center gap-2 text-sm font-bold">
             Desde
             <input

@@ -19,19 +19,69 @@ test("el resultado de búsqueda describe la cartelera real", () => {
   expect(listingMeta.description).toContain("Multicines");
   expect(filmMeta("/cine/x", "X", []).robots.index).toBe(false);
 });
-import {filmHref,findFilms,getFilters,slotToken,priceFor} from "../src/lib/city/cinema-search";
-const now="2026-12-21T11:00:00";
-const times=[{time:"2026-12-21T17:30:00",cinema:"Supercines Ceibos",format:"2D · Doblada"},{time:"2026-12-21T19:30:00",cinema:"San Marino",format:"2D · Subtitulada",cents:520},{time:"2026-12-21T21:30:00",cinema:"Mall Del Sol",format:"2D · Español",cents:390}];
-const movie={title:"DUNA 3",label:"Duna 3",href:"/cine/duna-3",times};
-test("la cartelera busca por sede y película, aplica la noche y conserva la función al compartir",()=>{
- const filter=getFilters({q:"san marino duna",desde:"19:00",idioma:"sub"});
- const [result]=findFilms([movie],filter,now);
- expect(result.times).toEqual([times[1]]);
- expect(filmHref(movie,filter,times[1])).toBe("/cine/duna-3?idioma=sub&desde=19%3A00&funcion="+slotToken(times[1]));
- expect(findFilms([movie],filter,"2026-12-21T20:00:00")).toEqual([]);
+import {
+  filmHref,
+  findFilms,
+  getFilters,
+  slotToken,
+  priceFor,
+} from "../src/lib/city/cinema-search";
+const now = "2026-12-21T11:00:00";
+const times = [
+  {
+    time: "2026-12-21T17:30:00",
+    cinema: "Supercines Ceibos",
+    format: "2D · Doblada",
+  },
+  {
+    time: "2026-12-21T19:30:00",
+    cinema: "San Marino",
+    format: "2D · Subtitulada",
+    cents: 520,
+  },
+  {
+    time: "2026-12-21T21:30:00",
+    cinema: "Mall Del Sol",
+    format: "2D · Español",
+    cents: 390,
+  },
+];
+const movie = { title: "DUNA 3", label: "Duna 3", href: "/cine/duna-3", times };
+test("la cartelera busca por sede y película, aplica la noche y conserva la función al compartir", () => {
+  const filter = getFilters({
+    q: "san marino duna",
+    desde: "19:00",
+    idioma: "sub",
+  });
+  const [result] = findFilms([movie], filter, now);
+  expect(result.times).toEqual([times[1]]);
+  expect(filmHref(movie, filter, times[1])).toBe(
+    "/cine/duna-3?idioma=sub&desde=19%3A00&funcion=" + slotToken(times[1]),
+  );
+  expect(findFilms([movie], filter, "2026-12-21T20:00:00")).toEqual([]);
 });
-test("tarifas vigentes y cercanía funcionan sin ocultar las funciones sin cotización",()=>{
- expect(priceFor({previousPrice:true,priceCents:300})).toBeUndefined();
- expect(findFilms([movie],getFilters({orden:"precio"}),now)[0].times).toEqual([times[2],times[1],times[0]]);
- expect(findFilms([movie],getFilters({}),now,[-2.16876876,-79.8986255])[0].times[0]).toBe(times[1]);
+test("tarifas vigentes y cercanía funcionan sin ocultar las funciones sin cotización", () => {
+  expect(priceFor({ previousPrice: true, priceCents: 300 })).toBeUndefined();
+  expect(
+    findFilms([movie], getFilters({ orden: "precio" }), now)[0].times,
+  ).toEqual([times[2], times[1], times[0]]);
+  expect(
+    findFilms([movie], getFilters({}), now, [-2.16876876, -79.8986255])[0]
+      .times[0],
+  ).toBe(times[1]);
+});
+import {
+  cinemaPages,
+  cinemaPage,
+  inScope,
+} from "../src/lib/city/cinema-venues";
+test("las dos cadenas y 14 complejos tienen rutas diferenciadas", () => {
+  expect(new Set(cinemaPages.map((p) => p.path)).size).toBe(16);
+  expect(inScope(cinemaPage("multicines-mall-del-sol"), "Mall Del Sol")).toBe(
+    true,
+  );
+  expect(inScope(cinemaPage("supercines"), "Mall Del Sol")).toBe(false);
+  expect(inScope(cinemaPage("supercines-ceibos"), "Supercines Ceibos")).toBe(
+    true,
+  );
 });

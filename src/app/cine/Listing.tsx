@@ -17,17 +17,24 @@ import { QuickFilters } from "./Filters";
 import { distance } from "../events/venues";
 import { cinemaPoints } from "@/lib/city/locations";
 
+import type { CinemaPage } from "@/lib/city/cinema-venues";
 export function Listing({
+  scope,
   films,
   initial,
   now,
 }: {
+  scope?: CinemaPage;
   films: Film[];
   initial: Filters;
   now: string;
 }) {
   const [filters, set] = useState(initial);
   const [origin, setOrigin] = useState<Origin>();
+  const reset = {
+    chain: scope?.brand.toLowerCase() ?? "",
+    venue: scope?.venue ?? "",
+  };
   const clock = useAgendaClock(now);
   const matches = findFilms(
     films,
@@ -55,25 +62,33 @@ export function Listing({
           />
         </label>
         <QuickFilters
+          venues={
+            scope
+              ? [...new Set(films.flatMap((f) => f.times.map((t) => t.cinema)))]
+              : undefined
+          }
+          locked={!!scope?.venue}
           filters={filters}
           change={change}
           origin={origin}
           setOrigin={setOrigin}
           prices={films.some((f) => f.times.some((s) => s.cents))}
         >
-          <select
-            aria-label="Cadena"
-            className="field-input"
-            value={filters.chain}
-            onChange={(e) => change({ chain: e.target.value, venue: "" })}
-          >
-            <option value="">Todas las cadenas</option>
-            <option value="supercines">Supercines</option>
-            <option value="multicines">Multicines</option>
-          </select>
+          {!scope && (
+            <select
+              aria-label="Cadena"
+              className="field-input"
+              value={filters.chain}
+              onChange={(e) => change({ chain: e.target.value, venue: "" })}
+            >
+              <option value="">Todas las cadenas</option>
+              <option value="supercines">Supercines</option>
+              <option value="multicines">Multicines</option>
+            </select>
+          )}
         </QuickFilters>
-        {(filters.chain ||
-          filters.venue ||
+        {(filters.chain !== reset.chain ||
+          filters.venue !== reset.venue ||
           (filters.from && filters.from !== "19:00") ||
           filters.cheap ||
           origin) && (
@@ -81,7 +96,7 @@ export function Listing({
             className="link-more mt-2 text-sm"
             onClick={() => {
               setOrigin(undefined);
-              change({ chain: "", venue: "", from: "", cheap: false });
+              change({ ...reset, from: "", cheap: false });
             }}
           >
             Quitar filtros adicionales{" "}
@@ -100,8 +115,7 @@ export function Listing({
             onClick={() => {
               setOrigin(undefined);
               change({
-                chain: "",
-                venue: "",
+                ...reset,
                 query: "",
                 sub: false,
                 cheap: false,

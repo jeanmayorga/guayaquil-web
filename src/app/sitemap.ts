@@ -1,3 +1,4 @@
+import { cinemaPages } from "@/lib/city/cinema-venues";
 import { eventPath } from "@/lib/urls";
 import { publicRoutes } from "@/lib/public-routes";
 import { directory } from "@/lib/city/catalog";
@@ -39,6 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/comer",
     "/hoy",
     "/cine",
+    ...cinemaPages.map((p) => p.path),
     "/negocios",
     "/publicidad",
     "/espacios",

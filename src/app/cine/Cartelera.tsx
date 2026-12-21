@@ -10,6 +10,8 @@ import { Compare } from "./Compare";
 import { Listing } from "./Listing";
 import { FilmPicker } from "./FilmPicker";
 import { Poster } from "./Poster";
+import { Venues, VenueDetails } from "./Venues";
+import { type CinemaPage, chainPath } from "@/lib/city/cinema-venues";
 const genres: Record<string, string> = {
   ANIMADA: "Animación",
   Animacion: "Animación",
@@ -67,7 +69,9 @@ function card(rows: Showing[]): Film {
 export function Cartelera({
   shows,
   filters,
+  scope,
 }: {
+  scope?: CinemaPage;
   shows: Showing[];
   filters: Query;
 }) {
@@ -158,15 +162,31 @@ export function Cartelera({
         </div>
       ) : (
         <>
+          {scope && (
+            <nav
+              aria-label="Migas de pan"
+              className="mb-2 flex flex-wrap gap-3 text-sm"
+            >
+              <Link className="link-more" href="/cine">
+                ← Cine en Guayaquil
+              </Link>
+              {scope.venue && (
+                <Link className="link-more" href={chainPath(scope.brand)}>
+                  {scope.brand}
+                </Link>
+              )}
+            </nav>
+          )}
           <div className="flex flex-wrap items-baseline justify-between gap-x-2">
             <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-4xl">
-              Cine en Guayaquil
+              {scope ? scope.name : "Cine en Guayaquil"}
             </h1>
             <p className="text-sm font-bold text-muted-foreground">
-              Hoy · {date}
+              {scope ? "Cartelera de hoy" : "Hoy"} · {date}
             </p>
           </div>
           <Listing
+            scope={scope}
             key={JSON.stringify(initial)}
             now={now}
             initial={initial}
@@ -174,6 +194,8 @@ export function Cartelera({
           />
         </>
       )}
+      {scope?.venue && <VenueDetails page={scope} rows={shows} now={now} />}
+      <Venues page={scope} />
       <footer className="mt-6 space-y-3 text-sm text-muted-foreground">
         <p>
           Horarios de Guayaquil. Confirma disponibilidad y tarifa final en cada
