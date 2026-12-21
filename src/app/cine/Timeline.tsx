@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { chain, cinemaName, fullCinema } from "@/lib/city/cinema-links";
 import {
   hourLabel,
@@ -21,7 +21,6 @@ export function Timeline({
   selected,
   choose,
   allDay,
-  children,
 }: {
   title: string;
   groups: Venue[];
@@ -29,11 +28,10 @@ export function Timeline({
   selected?: Option;
   choose: (s: Option) => void;
   allDay: boolean;
-  children: ReactNode;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const corner = useRef<HTMLDivElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
+
   const [width, setWidth] = useState(0);
   const [arrows, setArrows] = useState({ left: false, right: false });
   const scale = timeScale(
@@ -46,7 +44,6 @@ export function Timeline({
   const scrollable = arrows.left || arrows.right;
   function open(show: Option) {
     choose(show);
-    dialog.current?.showModal();
   }
   function updateArrows() {
     const view = scroller.current;
@@ -261,54 +258,6 @@ export function Timeline({
           los horarios que siguen publicados para hoy.
         </p>
       )}
-      <dialog
-        ref={dialog}
-        aria-labelledby="show-title"
-        className={styles.dialog}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) dialog.current?.close();
-        }}
-      >
-        <div className="grid gap-3 p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="self-center text-xl font-extrabold" id="show-title">
-              {title}
-            </h3>
-            <button
-              type="button"
-              className={styles.pan}
-              aria-label="Cerrar"
-              onClick={() => dialog.current?.close()}
-            >
-              <X size={17} />
-            </button>
-          </div>
-          {selected ? (
-            <>
-              <div className="rounded-xl bg-secondary px-4 py-3">
-                <p className="font-bold">{fullCinema(selected.cinema)}</p>
-                <p className="my-1 flex flex-wrap items-baseline gap-x-2 tabular-nums">
-                  <strong className="text-2xl">
-                    {selected.time.slice(11, 16)}
-                  </strong>
-                  {selected.minutes && (
-                    <span className="text-sm">
-                      Fin aprox.{" "}
-                      {hourLabel(minuteOfDay(selected.time) + selected.minutes)}
-                      {minuteOfDay(selected.time) + selected.minutes >= 1440 &&
-                        " del día siguiente"}
-                    </span>
-                  )}
-                </p>
-                <p className="text-sm">{selected.format}</p>
-              </div>
-              {children}
-            </>
-          ) : (
-            <p>Esta función ya empezó. Elige otro horario.</p>
-          )}
-        </div>
-      </dialog>
     </div>
   );
 }

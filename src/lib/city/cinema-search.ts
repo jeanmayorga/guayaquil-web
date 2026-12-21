@@ -1,0 +1,104 @@
+import { slugify } from "@/lib/utils";
+import { chain, fullCinema } from "./cinema-links";
+import { languageLabel } from "./cinema-timeline";
+import type { Showing } from "./cinema";
+import { cinemaPoints } from "./locations";
+import { distance, type Point } from "@/app/events/venues";
+import type { Query } from "@/lib/urls";
+
+export type Slot = {
+  time: string;
+  cinema: string;
+  format: string;
+  cents?: number;
+};
+export type Film = {
+  title: string;
+  label: string;
+  info: string;
+  alias?: string;
+  poster?: string;
+  filmId?: string;
+  href: string;
+  times: Slot[];
+};
+export function priceFor(s: Showing) {
+  return s.previousPrice ? undefined : s.priceCents;
+}
+export const dollars = (n: number) => "$" + (n / 100).toFixed(2);
+export function getFilters(q: Query) {
+  const str = (k: string) => (typeof q[k] === "string" ? q[k] : "");
+  const from = str("desde");
+  return {
+    from: /^([01]\d|2[0-3]):[0-5]\d$/.test(from) ? from : "",
+    query: str("q").slice(0, 160),
+    venue: Object.hasOwn(cinemaPoints, str("sala")) ? str("sala") : "",
+    chain: ["supercines", "multicines"].includes(str("cadena").toLowerCase())
+      ? str("cadena").toLowerCase()
+      : "",
+    sub: q.idioma === "sub",
+    cheap: q.orden === "precio",
+    selected: str("funcion"),
+    timeline: q.vista === "timeline",
+  };
+}
+export type Filters = ReturnType<typeof getFilters>;
+export function filmHref(film: Film, filters: Filters, selected?: Slot) {
+  const params = new URLSearchParams();
+  if (filters.venue) params.set("sala", filters.venue);
+  if (filters.chain) params.set("cadena", filters.chain);
+  if (filters.sub) params.set("idioma", "sub");
+  if (filters.from) params.set("desde", filters.from);
+  if (filters.cheap) params.set("orden", "precio");
+  // A compact index is not stable between refreshes. Pass the full session key instead.
+  if (selected) params.set("funcion", slotToken(selected));
+  return (
+    film.href +
+    (params.size ? (film.href.includes("?") ? "&" : "?") + params : "")
+  );
+}
+export function slotToken(s: Slot) {
+  return slugify([s.time, s.cinema, s.format].join("-"));
+}
+export function compareSlots(a: Slot, b: Slot, cheap: boolean, point?: Point) {
+  if (cheap) {
+    const diff = (a.cents ?? Infinity) - (b.cents ?? Infinity);
+    if (diff) return diff;
+  }
+  if (point) {
+    const diff =
+      distance(point, cinemaPoints[a.cinema]) -
+      distance(point, cinemaPoints[b.cinema]);
+    if (diff) return diff;
+  }
+  return a.time.localeCompare(b.time);
+}
+export function findFilms(
+  films: Film[],
+  filters: Filters,
+  now: string,
+  point?: Point,
+) {
+  const words = slugify(filters.query).split("-").filter(Boolean);
+  return films
+    .flatMap((film) => {
+      const title = slugify([film.title, film.label, film.alias].join(" "));
+      const terms = words.filter((word) => !title.includes(word));
+      const times = film.times.filter(
+        (s) =>
+          s.time >= now &&
+          s.time.slice(0, 10) === now.slice(0, 10) &&
+          s.time.slice(11, 16) >= filters.from &&
+          (!filters.sub || languageLabel(s.format) === "SUB") &&
+          (!filters.venue || s.cinema === filters.venue) &&
+          (!filters.chain || chain(s.cinema).toLowerCase() === filters.chain) &&
+          (!terms.length ||
+            terms.every((word) =>
+              slugify(fullCinema(s.cinema)).includes(word),
+            )),
+      );
+      times.sort((a, b) => compareSlots(a, b, filters.cheap, point));
+      return times.length ? [{ ...film, times }] : [];
+    })
+    .sort((a, b) => compareSlots(a.times[0], b.times[0], filters.cheap, point));
+}

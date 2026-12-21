@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { ChartGantt, List, MapPin, Plus, Ticket, Utensils } from "lucide-react";
 import { track } from "@/components/analytics";
@@ -8,9 +8,21 @@ import { chain, fullCinema } from "@/lib/city/cinema-links";
 import { languageLabel, minuteOfDay } from "@/lib/city/cinema-timeline";
 import { cinemaPoints } from "@/lib/city/locations";
 import { distance } from "../events/venues";
-import { OriginPicker, type Origin } from "../hoy/Origin";
+import { type Origin } from "../hoy/Origin";
 import { useAgendaClock } from "../events/components/useAgendaClock";
-import { Timeline } from "./Timeline";
+import dynamic from "next/dynamic";
+import { X, Share2 } from "lucide-react";
+import { domain } from "@/lib/urls";
+import { QuickFilters } from "./Filters";
+import {
+  compareSlots,
+  dollars,
+  slotToken,
+  type Filters,
+} from "@/lib/city/cinema-search";
+import { hourLabel } from "@/lib/city/cinema-timeline";
+import styles from "./timeline.module.css";
+const Timeline = dynamic(() => import("./Timeline").then((m) => m.Timeline));
 
 export type Option = {
   id: string;
@@ -21,6 +33,7 @@ export type Option = {
   url: string;
   vipUrl?: string;
   screen?: number;
+  cents?: number;
 };
 
 export type Venue = {
@@ -30,7 +43,15 @@ export type Venue = {
   next?: Option;
 };
 
-function Booking({ active, title }: { active: Option; title: string }) {
+function Booking({
+  active,
+  title,
+  path,
+}: {
+  active: Option;
+  title: string;
+  path: string;
+}) {
   const label = active.time.slice(11, 16);
   const metrics = {
     "data-title": title,
@@ -74,6 +95,32 @@ function Booking({ active, title }: { active: Option; title: string }) {
           VIP · {label}
         </a>
       )}
+      <a
+        className="link-more"
+        target="_blank"
+        rel="noopener noreferrer"
+        href={
+          "https://wa.me/?text=" +
+          encodeURIComponent(
+            [
+              title,
+              fullCinema(active.cinema),
+              active.time.slice(0, 10),
+              label,
+              active.format,
+              domain +
+                path +
+                (path.includes("?") ? "&" : "?") +
+                "funcion=" +
+                slotToken(active),
+            ].join(" · "),
+          )
+        }
+        onClick={() => track("cine_share", { film: title })}
+      >
+        <Share2 size={15} />
+        WhatsApp
+      </a>
       <Link
         prefetch={false}
         data-action="cine_add"
@@ -100,146 +147,156 @@ export function Compare({
   rows,
   now,
   title,
-  from,
+  path,
+  initial,
 }: {
   rows: Option[];
   now: string;
   title: string;
-  from: string;
+  path: string;
+  initial: Filters;
 }) {
-  const deviceClock = useAgendaClock(now);
-  const clock = deviceClock > now ? deviceClock : now;
-  const [timeline, setTimeline] = useState(true);
-  const [allDay, setAllDay] = useState(!rows.some((s) => s.time >= now));
-  const [near, setNear] = useState(false);
-  const [filter, setFilter] = useState("");
-  const [format, setFormat] = useState("");
+  const device = useAgendaClock(now);
+  const clock = device > now ? device : now;
+  const [filters, setFilters] = useState(initial);
+  const [timeline, setTimeline] = useState(initial.timeline);
+  const [allDay, setAllDay] = useState(false);
   const [origin, setOrigin] = useState<Origin>();
-  const [picked, pick] = useState("");
-  const chains = new Set(rows.map((s) => chain(s.cinema)));
-  const available = rows.filter((s) => !filter || chain(s.cinema) === filter);
-  const matches = available.filter(
-    (s) => !format || s.format === format || languageLabel(s.format) === format,
+  const [format, setFormat] = useState("");
+  const [picked, setPicked] = useState(initial.selected);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const active = rows.find((s) => slotToken(s) === picked && s.time >= clock);
+  const venues = [...new Set(rows.map((s) => s.cinema))];
+  const visible = rows.filter(
+    (s) =>
+      ((timeline && allDay) ||
+        (s.time >= clock && s.time.slice(11, 16) >= filters.from)) &&
+      (!filters.venue || s.cinema === filters.venue) &&
+      (!filters.chain || chain(s.cinema).toLowerCase() === filters.chain) &&
+      (!filters.sub || languageLabel(s.format) === "SUB") &&
+      (!format || s.format === format || languageLabel(s.format) === format),
   );
-  const upcoming = matches.filter(
-    (s) => s.time >= clock && s.time.slice(11, 16) >= from,
-  );
-  const visible = timeline && allDay ? matches : upcoming;
   const groups = [...Map.groupBy(visible, (s) => s.cinema)]
-    .map(([cinema, times]) => ({
-      cinema,
-      times,
-      km:
-        near && origin
-          ? distance(origin.point, cinemaPoints[cinema])
-          : undefined,
-      next: times.find((s) => s.time >= clock),
-    }))
-    .sort(
-      (a, b) =>
-        (a.km ?? 0) - (b.km ?? 0) ||
-        (a.next ? minuteOfDay(a.next.time) : Infinity) -
-          (b.next ? minuteOfDay(b.next.time) : Infinity) ||
-        a.cinema.localeCompare(b.cinema, "es"),
+    .map(([cinema, times]) => {
+      if (!timeline && filters.cheap)
+        times.sort((a, b) => compareSlots(a, b, true));
+      return {
+        cinema,
+        times,
+        km: origin ? distance(origin.point, cinemaPoints[cinema]) : undefined,
+        next: times.find((s) => s.time >= clock),
+      };
+    })
+    .sort((a, b) =>
+      compareSlots(
+        a.next ?? a.times[0],
+        b.next ?? b.times[0],
+        !timeline && filters.cheap,
+        origin?.point,
+      ),
     );
-  const selected = visible.find((s) => s.id === picked && s.time >= clock);
   function choose(s: Option) {
-    pick(s.id);
+    setPicked(slotToken(s));
     track("cine_choose", {
       film: title,
       cinema: fullCinema(s.cinema),
       time: s.time.slice(11, 16),
     });
+    dialog.current?.showModal();
   }
-
+  useEffect(() => {
+    if (initial.selected) dialog.current?.showModal();
+  }, [initial.selected]);
+  const sorted = timeline
+    ? ["Línea de tiempo", "Lista"]
+    : ["Lista", "Línea de tiempo"];
+  function button(s: Option) {
+    const lang = languageLabel(s.format);
+    const short = [
+      s.format.split(" · ")[0],
+      lang,
+      ...["IMAX", "MCX", "VIP", "D-BOX"].filter((f) => s.format.includes(f)),
+    ]
+      .filter((v, i, a) => v && v !== "Español" && a.indexOf(v) === i)
+      .join(" · ");
+    return (
+      <button
+        key={s.id}
+        className="grid min-h-12 min-w-[68px] flex-1 place-content-center gap-0.5 rounded-xl bg-[#e3f4ef] px-2 py-1.5 text-[#0b6056] hover:bg-[#c5e8dd] focus-visible:ring-2 dark:bg-[#194640] dark:text-[#bcf9e8]"
+        aria-label={
+          fullCinema(s.cinema) + ", " + s.time.slice(11, 16) + ", " + s.format
+        }
+        onClick={() => choose(s)}
+      >
+        <b className="tabular-nums">{s.time.slice(11, 16)}</b>
+        <span className="text-[11px] font-bold">
+          {short || s.format}
+          {s.cents ? " · " + dollars(s.cents) : ""}
+        </span>
+      </button>
+    );
+  }
+  const change = (v: Partial<Filters>) => {
+    if (v.sub) setFormat("");
+    if (v.cheap) setTimeline(false);
+    setFilters((old) => ({ ...old, ...v }));
+  };
   return (
-    <section className="grid min-w-0 gap-3" aria-label="Horarios por cine">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex rounded-xl bg-muted p-1 text-sm font-bold max-sm:w-full">
-          {(
-            [
-              ["Línea de tiempo", ChartGantt],
-              ["Lista", List],
-            ] as const
-          ).map(([name, Icon], i) => (
-            <button
-              type="button"
-              key={name}
-              aria-pressed={timeline === (i === 0)}
-              className="inline-flex flex-auto items-center justify-center gap-2 rounded-[10px] px-4 py-2.5 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-              onClick={() => {
-                setTimeline(i === 0);
-                track("cine_compare", {
-                  order: i === 0 ? "timeline" : "lista",
-                });
-              }}
-            >
-              <Icon size={18} aria-hidden />
-              {name}
-            </button>
+    <section aria-label="Horarios por cine">
+      <QuickFilters
+        filters={filters}
+        change={change}
+        origin={origin}
+        setOrigin={setOrigin}
+        venues={venues}
+        prices={rows.some((s) => s.cents)}
+      >
+        <select
+          className="field-input"
+          aria-label="Cadena"
+          value={filters.chain}
+          onChange={(e) => change({ chain: e.target.value, venue: "" })}
+        >
+          <option value="">Todas las cadenas</option>
+          <option value="supercines">Supercines</option>
+          <option value="multicines">Multicines</option>
+        </select>
+        <select
+          className="field-input"
+          aria-label="Idioma y formato"
+          value={format}
+          onChange={(e) => {
+            setFormat(e.target.value);
+            change({ sub: false });
+          }}
+        >
+          <option value="">Todos los formatos</option>
+          <option value="ESP">Español</option>
+          <option value="SUB">Subtitulada</option>
+          {[...new Set(rows.map((s) => s.format))].map((f) => (
+            <option key={f}>{f}</option>
           ))}
-        </div>
-        <div className="flex min-w-0 gap-2 max-sm:w-full">
-          {chains.size > 1 && (
-            <select
-              className="field-input !min-h-10 max-sm:!px-2 max-sm:!text-sm sm:!w-auto"
-              value={filter}
-              aria-label="Cadena"
-              onChange={(e) => {
-                setFilter(e.target.value);
-                setFormat("");
-              }}
-            >
-              <option value="">Cadena</option>
-              <option>Multicines</option>
-              <option>Supercines</option>
-            </select>
-          )}
-          <select
-            className="field-input !min-h-10 max-sm:!px-2 max-sm:!text-sm sm:!w-auto sm:max-w-[15rem]"
-            value={format}
-            aria-label="Idioma y formato"
-            onChange={(e) => setFormat(e.target.value)}
-          >
-            <option value="">Formato</option>
-            {available.some((s) => languageLabel(s.format) === "ESP") && (
-              <option value="ESP">Español</option>
-            )}
-            {available.some((s) => languageLabel(s.format) === "SUB") && (
-              <option value="SUB">Subtitulada</option>
-            )}
-            <optgroup label="Por tipo de sala e idioma">
-              {[...new Set(available.map((s) => s.format))].map((f) => (
-                <option key={f}>{f}</option>
-              ))}
-            </optgroup>
-          </select>
-          <button
-            type="button"
-            className="chip !rounded-xl"
-            aria-pressed={near}
-            aria-label="Ordenar por distancia"
-            onClick={() => {
-              setNear(!near);
-              track("cine_compare", { order: near ? "hora" : "cerca" });
-            }}
-          >
-            <MapPin size={16} aria-hidden />
-            <span className="hidden sm:inline">Distancia</span>
-          </button>
-        </div>
-      </div>
-      {near && <OriginPicker origin={origin} onChange={setOrigin} />}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <h2 className="text-lg font-extrabold sm:text-xl" aria-live="polite">
+        </select>
+      </QuickFilters>
+      <div className="my-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <h2 className="font-extrabold" aria-live="polite">
           {visible.length} {visible.length === 1 ? "función" : "funciones"} en{" "}
           {groups.length} {groups.length === 1 ? "cine" : "cines"}
-          {from && !(timeline && allDay) ? " desde las " + from : ""}
         </h2>
+        <button
+          className="link-more min-h-8"
+          onClick={() => {
+            change({ cheap: false });
+            setTimeline(!timeline);
+            track("cine_compare", { order: timeline ? "lista" : "timeline" });
+          }}
+        >
+          {timeline ? <List size={16} /> : <ChartGantt size={16} />}
+          {sorted[1]}
+        </button>
         {timeline && (
-          <label className="flex cursor-pointer items-center gap-1.5 font-bold">
+          <label className="flex items-center gap-2">
             <input
-              className="size-4 accent-[var(--sea)]"
               type="checkbox"
               checked={allDay}
               onChange={(e) => setAllDay(e.target.checked)}
@@ -248,65 +305,125 @@ export function Compare({
           </label>
         )}
       </div>
+      {(format ||
+        filters.chain ||
+        filters.venue ||
+        filters.from ||
+        filters.sub ||
+        origin ||
+        filters.cheap) && (
+        <button
+          className="link-more mb-3 text-sm"
+          onClick={() => {
+            setOrigin(undefined);
+            setFormat("");
+            change({
+              venue: "",
+              chain: "",
+              sub: false,
+              from: "",
+              cheap: false,
+            });
+          }}
+        >
+          Ver todos los cines y horarios
+        </button>
+      )}
       {!groups.length ? (
-        <p role="status" className="paper p-5">
-          No quedan funciones con esta selección. Prueba otro formato o cadena.
+        <p className="paper p-5" role="status">
+          No quedan funciones con esta selección. Revisa otro horario o la{" "}
+          <Link href="/cine" className="link-more">
+            cartelera de hoy
+          </Link>
+          .
         </p>
       ) : timeline ? (
         <Timeline
-          key={JSON.stringify([filter, format, allDay])}
           title={title}
           groups={groups}
           clock={clock}
-          selected={selected}
+          selected={active}
           choose={choose}
           allDay={allDay}
-        >
-          {selected && <Booking active={selected} title={title} />}
-        </Timeline>
+        />
       ) : (
-        groups.map(({ cinema, times, km }) => {
-          const active = times.find((s) => s.id === picked) ?? times[0];
-          const byFormat = Map.groupBy(
-            times,
-            (s) => s.format + (s.vipUrl ? " · Estándar y VIP" : ""),
-          );
-          return (
-            <article
-              className="paper grid min-w-0 gap-3 p-4 sm:p-5"
-              key={cinema}
-            >
+        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {groups.map(({ cinema, times, km }) => (
+            <article className="paper grid gap-2.5 p-3.5 sm:p-4" key={cinema}>
               <h3 className="text-lg font-extrabold">
                 {fullCinema(cinema)}
-                {km != null && (
+                {km !== undefined && (
                   <span className="sea text-sm"> · {km.toFixed(1)} km</span>
                 )}
               </h3>
-              {[...byFormat].map(([group, options]) => (
-                <div key={group}>
-                  <p className="mb-1.5 text-sm text-muted-foreground">
-                    {group}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {options.map((s) => (
-                      <button
-                        type="button"
-                        className="chip !px-3 tabular-nums"
-                        key={s.id}
-                        aria-pressed={s.id === active.id}
-                        onClick={() => choose(s)}
-                      >
-                        {s.time.slice(11, 16)}
-                      </button>
-                    ))}
+              <div className="flex flex-wrap gap-1.5">
+                {times.slice(0, 4).map(button)}
+              </div>
+              {times.length > 4 && (
+                <details>
+                  <summary className="sea cursor-pointer text-sm font-bold">
+                    Ver {times.length - 4} más
+                  </summary>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {times.slice(4).map(button)}
                   </div>
-                </div>
-              ))}
-              <Booking active={active} title={title} />
+                </details>
+              )}
             </article>
-          );
-        })
+          ))}
+        </div>
       )}
+      <dialog
+        className={styles.dialog}
+        ref={dialog}
+        aria-labelledby="show-title"
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current?.close();
+        }}
+        onClose={() => setPicked("")}
+      >
+        <div className="grid gap-4 p-5">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-xl font-extrabold" id="show-title">
+              {title}
+            </h3>
+            <button
+              className={styles.pan}
+              aria-label="Cerrar"
+              onClick={() => dialog.current?.close()}
+            >
+              <X size={17} />
+            </button>
+          </div>
+          {active ? (
+            <>
+              <div className="rounded-xl bg-secondary px-4 py-3">
+                <p className="font-bold">{fullCinema(active.cinema)}</p>
+                <p className="my-1 flex flex-wrap items-baseline gap-2 tabular-nums">
+                  <strong className="text-2xl">
+                    {active.time.slice(11, 16)}
+                  </strong>
+                  {active.minutes && (
+                    <span className="text-sm">
+                      Fin aprox.{" "}
+                      {hourLabel(minuteOfDay(active.time) + active.minutes)}
+                      {minuteOfDay(active.time) + active.minutes >= 1440 &&
+                        " del día siguiente"}
+                    </span>
+                  )}
+                </p>
+                <p className="text-sm">
+                  {active.format}
+                  {active.cents && " · General " + dollars(active.cents)}
+                </p>
+              </div>
+              <Booking active={active} title={title} path={path} />
+            </>
+          ) : (
+            <p>Esta función ya no está disponible. Elige otro horario.</p>
+          )}
+        </div>
+      </dialog>
     </section>
   );
 }
