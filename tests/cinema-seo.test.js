@@ -99,3 +99,48 @@ test("el listado enlaza fichas reales y conserva las migas de la cadena", () => 
     "PT140M",
   );
 });
+import {
+  readPremieres,
+  premiereList,
+  toPremiere,
+} from "../src/lib/city/premieres";
+test("preventa requiere fecha futura y sesión del mismo título y día, no basta una etiqueta", () => {
+  const item = {
+    Title: "Estreno",
+    OpeningDate: "2026-12-29",
+    HasSession: false,
+    OpeningDateText: "Preventa",
+    Image: "https://otro.example/image.png",
+  };
+  const items = readPremieres(
+    {
+      ResponseType: "Data",
+      Content: [
+        {
+          Releases: [
+            item,
+            { ...item, OpeningDate: "2026-12-21" },
+            { ...item, OpeningDate: "2026-12-32" },
+          ],
+        },
+      ],
+    },
+    "2026-12-21",
+  );
+  expect(items).toHaveLength(1);
+  expect(items[0].Image).toBeUndefined();
+  const list = premiereList([
+    { id: 211, items },
+    { id: 212, items: [{ ...item, HasSession: true }] },
+  ]);
+  expect(list).toHaveLength(1);
+  expect([...list[0].venues]).toEqual([212]);
+  const show = { title: "ESTRENO", time: "2026-12-29T12:15:00" };
+  expect(
+    toPremiere(item, "/cine/estreno", [
+      { ...show, title: "Otro" },
+      { ...show, time: "2026-12-30T12:15:00" },
+      show,
+    ]).shows,
+  ).toEqual([show]);
+});

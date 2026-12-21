@@ -227,6 +227,9 @@ export function Cartelera({
         </>
       )}
       {scope?.venue && <VenueDetails page={scope} rows={shows} now={now} />}
+      <Link className="link-more mt-5" href="/cine/estrenos" prefetch={false}>
+        Próximos estrenos y preventas →
+      </Link>
       <Venues page={scope} />
       <footer className="mt-6 space-y-3 text-sm text-muted-foreground">
         <p>

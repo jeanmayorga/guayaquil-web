@@ -1,0 +1,77 @@
+import Link from "next/link";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { premieres } from "@/lib/city/premiere-data";
+import { releaseDate } from "@/lib/city/premieres";
+import { cinemaMeta } from "../metadata";
+import { Schema, cinemaGraph } from "../Schema";
+import { Poster } from "../Poster";
+
+export const revalidate = 900;
+export const metadata = cinemaMeta(
+  "/cine/estrenos",
+  "Próximos estrenos de cine en Ecuador | Preventas en Guayaquil",
+  "Consulta las fechas de estreno anunciadas en Ecuador, tráilers y funciones en preventa en Guayaquil.",
+);
+export default async function Estrenos() {
+  const films = await premieres();
+  return (
+    <div className="wrap py-5">
+      <Schema
+        graph={cinemaGraph("/cine/estrenos", "Próximos estrenos", films)}
+      />
+      <Link href="/cine" className="link-more text-sm">
+        <ArrowLeft size={16} />
+        Cartelera de hoy
+      </Link>
+      <h1 className="page-title mt-4">Próximos estrenos en Ecuador</h1>
+      <p className="my-3 text-sm">
+        Fechas anunciadas por{" "}
+        <a
+          className="link-more"
+          href="https://www.supercines.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Supercines ↗
+        </a>{" "}
+        para sus cines de Guayaquil. Las fechas pueden cambiar.
+      </p>
+      {!films.length && (
+        <p className="paper p-5">
+          No hay estrenos confirmados para mostrar en este momento.
+        </p>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {films.map((film, i) => (
+          <Link
+            key={film.path}
+            href={film.path}
+            prefetch={false}
+            data-action="cine_open"
+            data-title={film.name}
+            className="paper grid grid-cols-[24%_1fr] items-center gap-4 p-3 hover:border-[var(--sea)]"
+          >
+            <Poster
+              title={film.name}
+              srcOverride={film.poster}
+              priority={i === 0}
+            />
+            <div>
+              <time dateTime={film.opening} className="sea text-sm font-bold">
+                {releaseDate(film.opening)}
+              </time>
+              <h2 className="my-1 text-xl font-extrabold leading-tight">
+                {film.name}
+              </h2>
+              <p className="text-sm text-muted-foreground">{film.genre}</p>
+              <span className="link-more mt-2 text-sm">
+                {film.shows.length ? "Ver preventa" : "Ver estreno"}
+                <ArrowRight size={16} />
+              </span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}

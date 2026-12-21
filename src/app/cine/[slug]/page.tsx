@@ -1,3 +1,6 @@
+import { premieres } from "@/lib/city/premiere-data";
+import { releaseDate } from "@/lib/city/premieres";
+import { PremiereDetails } from "../Premiere";
 import { writer } from "@/scripts/writer";
 import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -20,6 +23,8 @@ const resolve = cache(async (slug: string) => {
   const shows = await cinema();
   const rows = shows.filter((s) => s.publicPath === path);
   if (rows.length) return { path, shows, rows, title: rows[0].title };
+  const release = (await premieres()).find((f) => f.path === path);
+  if (release) return { path, shows, rows, title: release.name, release };
   const { data: title, error } = await writer.rpc("past_movie_title", {
     address: path,
   });
@@ -46,7 +51,21 @@ export async function generateMetadata({ params }: Props) {
           ? "Encuentra el mapa, entradas y dónde comer cerca."
           : "Elige tu complejo y consulta entradas."),
     );
-  const { path, rows, title } = await resolve(slug);
+  const { path, rows, title, release } = await resolve(slug);
+  if (release)
+    return cinemaMeta(
+      path,
+      title + " | Estreno en Ecuador y preventa en Guayaquil",
+      "Consulta el estreno de " +
+        title +
+        " en Ecuador el " +
+        releaseDate(release.opening) +
+        ". " +
+        (release.shows.length
+          ? "Ver horarios en preventa en Guayaquil."
+          : "Recibe un aviso cuando haya funciones."),
+      release.poster,
+    );
   return filmMeta(path, title, rows);
 }
 export default async function Movie({ params, searchParams }: Props) {
@@ -68,12 +87,13 @@ export default async function Movie({ params, searchParams }: Props) {
       />
     );
   }
-  const [{ path, shows, rows, title }, filters] = await Promise.all([
+  const [{ path, shows, rows, title, release }, filters] = await Promise.all([
     resolve(slug),
     searchParams,
   ]);
   if (path !== "/cine/" + slug)
     permanentRedirect(withQuery(path, filters, "pelicula"));
+  if (release) return <PremiereDetails film={release} />;
   if (!rows.length)
     return (
       <section className="wrap py-8">

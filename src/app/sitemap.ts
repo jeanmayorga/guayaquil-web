@@ -1,3 +1,4 @@
+import { premieres } from "@/lib/city/premiere-data";
 import { cinemaPages } from "@/lib/city/cinema-venues";
 import { eventPath } from "@/lib/urls";
 import { publicRoutes } from "@/lib/public-routes";
@@ -17,10 +18,11 @@ export const revalidate = 300;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const domain = "https://www.guayaquil.app";
 
-  const [events, routes, shows] = await Promise.all([
+  const [events, routes, shows, soon] = await Promise.all([
     upcomingIndex(),
     publicRoutes(),
     cinema(),
+    premieres(),
   ]);
   const day = localNow().slice(0, 10);
 
@@ -40,6 +42,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/comer",
     "/hoy",
     "/cine",
+    "/cine/estrenos",
+    ...soon.map((f) => f.path),
     ...cinemaPages.map((p) => p.path),
     "/negocios",
     "/publicidad",
