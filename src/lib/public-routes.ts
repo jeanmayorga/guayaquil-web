@@ -1,3 +1,4 @@
+import { movieKey } from "./city/movie-identity";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { writer } from "@/scripts/writer";
@@ -21,7 +22,7 @@ export const publicRoutes = cache(async (): Promise<Route[]> => {
   return data;
 });
 
-export const movieRoutes = unstable_cache(
+const reserveMovies = unstable_cache(
   async (titles: string[]): Promise<Record<string, string>> => {
     if (!titles.length) return {};
     const { data, error } = await writer.rpc("movie_routes", { titles });
@@ -31,6 +32,16 @@ export const movieRoutes = unstable_cache(
     }
     return data;
   },
-  ["movie-routes-v1"],
+  ["movie-routes-v2"],
   { revalidate: 86400 },
 );
+
+export async function movieRoutes(titles: string[]) {
+  const keys = [...new Set(titles.map(movieKey))].sort();
+  const paths = await reserveMovies(keys);
+  return Object.fromEntries(
+    titles.flatMap((t) =>
+      Object.hasOwn(paths, movieKey(t)) ? [[t, paths[movieKey(t)]]] : [],
+    ),
+  ) as Record<string, string>;
+}
