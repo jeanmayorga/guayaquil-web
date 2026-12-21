@@ -9,6 +9,9 @@ import { localNow } from "../events/calendar";
 import { Compare } from "./Compare";
 import { Listing } from "./Listing";
 import { FilmPicker } from "./FilmPicker";
+import { cinemaGraph, Schema } from "./Schema";
+import { posterUrl } from "@/lib/city/cinema-links";
+import { findFilms } from "@/lib/city/cinema-search";
 import { Poster } from "./Poster";
 import { Venues, VenueDetails } from "./Venues";
 import { type CinemaPage, chainPath } from "@/lib/city/cinema-venues";
@@ -91,10 +94,39 @@ export function Cartelera({
       : undefined);
   const film = rows?.[0];
   const label = rows ? movieLabel(rows) : "";
+  const films = rows ? [] : [...groups.values()].map(card);
   const synopsis = rows?.find((s) => s.synopsis)?.synopsis;
   const trailer = rows?.find((s) => s.trailerId)?.trailerId;
   return (
     <div className="wrap pb-6 pt-2 sm:pt-5">
+      {film?.publicPath ? (
+        <Schema
+          graph={cinemaGraph(film.publicPath, label, [], {
+            name: label,
+            path: film.publicPath,
+            poster: film.poster ?? posterUrl(film.filmId),
+            synopsis,
+            minutes: film.minutes,
+            genre: film.genre && (genres[film.genre] || film.genre),
+          })}
+        />
+      ) : (
+        !rows && (
+          <Schema
+            graph={cinemaGraph(
+              scope?.path ?? "/cine",
+              scope?.name ?? "Cine en Guayaquil",
+              findFilms(films, initial, now).flatMap((f) =>
+                f.href.startsWith("/cine/")
+                  ? [{ name: f.label, path: f.href }]
+                  : [],
+              ),
+              undefined,
+              scope,
+            )}
+          />
+        )
+      )}
       {rows && film ? (
         <div className="grid min-w-0 gap-3">
           <Link href="/cine" className="link-more w-fit text-sm">
@@ -190,7 +222,7 @@ export function Cartelera({
             key={JSON.stringify(initial)}
             now={now}
             initial={initial}
-            films={[...groups.values()].map(card)}
+            films={films}
           />
         </>
       )}

@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { venuePath } from "@/lib/city/cinema-venues";
 import { ChartGantt, List, MapPin, Plus, Ticket, Utensils } from "lucide-react";
 import { track } from "@/components/analytics";
 import { chain, fullCinema } from "@/lib/city/cinema-links";
@@ -207,9 +208,7 @@ export function Compare({
   useEffect(() => {
     if (initial.selected) dialog.current?.showModal();
   }, [initial.selected]);
-  const sorted = timeline
-    ? ["Línea de tiempo", "Lista"]
-    : ["Lista", "Línea de tiempo"];
+
   function button(s: Option) {
     const lang = languageLabel(s.format);
     const short = [
@@ -292,7 +291,7 @@ export function Compare({
           }}
         >
           {timeline ? <List size={16} /> : <ChartGantt size={16} />}
-          {sorted[1]}
+          {timeline ? "Lista" : "Línea de tiempo"}
         </button>
         {timeline && (
           <label className="flex items-center gap-2">
@@ -351,7 +350,13 @@ export function Compare({
           {groups.map(({ cinema, times, km }) => (
             <article className="paper grid gap-2.5 p-3.5 sm:p-4" key={cinema}>
               <h3 className="text-lg font-extrabold">
-                {fullCinema(cinema)}
+                <Link
+                  href={venuePath(cinema)}
+                  className="hover:underline"
+                  prefetch={false}
+                >
+                  {fullCinema(cinema)}
+                </Link>
                 {km !== undefined && (
                   <span className="sea text-sm"> · {km.toFixed(1)} km</span>
                 )}

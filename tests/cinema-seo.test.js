@@ -85,3 +85,17 @@ test("las dos cadenas y 14 complejos tienen rutas diferenciadas", () => {
     true,
   );
 });
+import { cinemaGraph } from "../src/app/cine/Schema";
+test("el listado enlaza fichas reales y conserva las migas de la cadena", () => {
+  const m = { path: "/cine/duna-3", name: "Duna 3", minutes: 140 };
+  const venue = cinemaPage("supercines-ceibos");
+  const graph = cinemaGraph(venue.path, venue.name, [m], undefined, venue)[
+    "@graph"
+  ];
+  expect(graph[0]["@type"]).toBe("MovieTheater");
+  expect(graph[1].itemListElement[2].item).toEndWith("/cine/supercines");
+  expect(graph[2].itemListElement[0].url).toEndWith(m.path);
+  expect(cinemaGraph(m.path, m.name, [], m)["@graph"][1].duration).toBe(
+    "PT140M",
+  );
+});
