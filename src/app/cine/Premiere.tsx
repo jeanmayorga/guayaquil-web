@@ -1,3 +1,4 @@
+import { FollowFilm } from "./Favorites";
 import Link from "next/link";
 import { Play, ArrowLeft } from "lucide-react";
 import { type Premiere, releaseDate } from "@/lib/city/premieres";
@@ -56,6 +57,9 @@ export function PremiereDetails({ film }: { film: Premiere }) {
           )}
         </div>
       </section>
+      <div className="mt-4">
+        <FollowFilm path={film.path} name={film.name} />
+      </div>
       {info?.synopsis && <p className="mt-5 max-w-2xl">{info.synopsis}</p>}
       <h2 className="mb-2 mt-6 text-2xl font-extrabold">
         Preventa en Guayaquil

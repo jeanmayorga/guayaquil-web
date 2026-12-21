@@ -82,6 +82,13 @@ async function update(request: Request) {
   const input = subscription.safeParse(body);
   if (!input.success) return error();
   const { subscription: sub, news, saved } = input.data;
+  // Al actualizar otros avisos, conservar también las preventas ya notificadas.
+  const previous = await table
+    .select("snapshot")
+    .eq("owner_hash", owner_hash)
+    .maybeSingle();
+  if (previous.error) return error(503);
+  const seen = previous.data?.snapshot?.$cine;
   const { error: err } = await table.upsert(
     {
       owner_hash,
@@ -90,7 +97,10 @@ async function update(request: Request) {
       weekly: input.data.weekly,
       saved,
       updated_at,
-      snapshot: snapshot(await alertEvents()),
+      snapshot: {
+        ...snapshot(await alertEvents()),
+        ...(seen ? { $cine: seen } : {}),
+      },
     },
     { onConflict: "owner_hash" },
   );

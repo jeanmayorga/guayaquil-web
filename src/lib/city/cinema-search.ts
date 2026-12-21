@@ -1,3 +1,4 @@
+import { favoriteOrder } from "./movie-favorites";
 import { slugify } from "@/lib/utils";
 import { chain, fullCinema } from "./cinema-links";
 import { languageLabel } from "./cinema-timeline";
@@ -78,6 +79,7 @@ export function findFilms(
   filters: Filters,
   now: string,
   point?: Point,
+  saved: string[] = [],
 ) {
   const words = slugify(filters.query).split("-").filter(Boolean);
   return films
@@ -97,7 +99,13 @@ export function findFilms(
               slugify(fullCinema(s.cinema)).includes(word),
             )),
       );
-      times.sort((a, b) => compareSlots(a, b, filters.cheap, point));
+      times.sort(
+        (a, b) =>
+          (!point &&
+            !filters.cheap &&
+            favoriteOrder(a.cinema, b.cinema, saved)) ||
+          compareSlots(a, b, filters.cheap, point),
+      );
       return times.length ? [{ ...film, times }] : [];
     })
     .sort((a, b) => compareSlots(a.times[0], b.times[0], filters.cheap, point));

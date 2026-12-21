@@ -63,10 +63,12 @@ test("cambios, resumen semanal y baja usan una suscripción aislada sin duplicar
       },
     };
     const sent = [];
+    const movies = [];
     const run = (time, gone = false) =>
       deliver({
         database,
         eventsForAlerts: async () => [event],
+        filmsForAlerts: async () => movies,
         clock: () => time,
         send: async (_, message) => {
           if (gone) throw { statusCode: 410 };
@@ -81,11 +83,23 @@ test("cambios, resumen semanal y baja usan una suscripción aislada sin duplicar
     await run("2026-12-10T13:10:00");
     expect(sent.length).toBe(2);
     expect(sent[1].weekend).toBeTrue();
+    sub.saved.push("pelicula-prueba");
+    movies.push({ name: "Prueba", path: "/cine/prueba", phase: "preventa" });
+    await run("2026-12-10T13:12:00");
+    await run("2026-12-10T13:13:00");
+    expect(sent).toHaveLength(3);
+    expect(sent[2].path).toBe("/cine/prueba");
+    expect(sent[2].title).toContain("Preventa");
+    movies[0].phase = "cartelera";
+    await run("2026-12-10T13:14:00");
+    await run("2026-12-10T13:15:00");
+    expect(sent).toHaveLength(4);
+    expect(sent[3].title).toContain("cartelera");
     event.sale_status = "sold_out";
     await run("2026-12-10T13:20:00", true);
     expect(rows).toBeEmpty();
     await run("2026-12-10T13:30:00");
-    expect(sent.length).toBe(2);
+    expect(sent.length).toBe(4);
   } finally {
     for (const [i, key] of [
       "NEXT_PUBLIC_VAPID_PUBLIC_KEY",

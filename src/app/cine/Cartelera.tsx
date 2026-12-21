@@ -1,3 +1,4 @@
+import { Related, FollowFilm, FavoriteVenues } from "./Favorites";
 import Link from "next/link";
 import { ArrowLeft, Play } from "lucide-react";
 import { type Query } from "@/lib/urls";
@@ -95,6 +96,18 @@ export function Cartelera({
   const film = rows?.[0];
   const label = rows ? movieLabel(rows) : "";
   const films = rows ? [] : [...groups.values()].map(card);
+  const suggestions = [...groups.values()].flatMap((g) =>
+    g[0].publicPath && g.some((s) => s.time >= now)
+      ? [
+          {
+            path: g[0].publicPath,
+            name: movieLabel(g),
+            genre: g[0].genre,
+            venues: [...new Set(g.map((s) => s.cinema))],
+          },
+        ]
+      : [],
+  );
   const synopsis = rows?.find((s) => s.synopsis)?.synopsis;
   const trailer = rows?.find((s) => s.trailerId)?.trailerId;
   return (
@@ -160,6 +173,9 @@ export function Cartelera({
               </p>
             </div>
           </section>
+          {film.publicPath && (
+            <FollowFilm path={film.publicPath} name={label} />
+          )}
           <Compare
             key={JSON.stringify([film.title, initial])}
             title={label}
@@ -217,6 +233,9 @@ export function Cartelera({
               {scope ? "Cartelera de hoy" : "Hoy"} · {date}
             </p>
           </div>
+          {!scope?.brand || scope.venue ? (
+            <FavoriteVenues venue={scope?.venue} />
+          ) : null}
           <Listing
             scope={scope}
             key={JSON.stringify(initial)}
@@ -226,6 +245,19 @@ export function Cartelera({
           />
         </>
       )}
+      <Related
+        items={suggestions}
+        current={
+          film?.publicPath
+            ? {
+                path: film.publicPath,
+                name: label,
+                genre: film.genre,
+                venues: [],
+              }
+            : undefined
+        }
+      />
       {scope?.venue && <VenueDetails page={scope} rows={shows} now={now} />}
       <Link className="link-more mt-5" href="/cine/estrenos" prefetch={false}>
         Próximos estrenos y preventas →

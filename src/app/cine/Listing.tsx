@@ -1,4 +1,5 @@
 "use client";
+import { useSaved } from "../events/components/SavePlan";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
@@ -41,6 +42,7 @@ export function Listing({
     filters,
     clock > now ? clock : now,
     origin?.point,
+    useSaved(),
   );
   const change = (v: Partial<Filters>) => set((old) => ({ ...old, ...v }));
   return (

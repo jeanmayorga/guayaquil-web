@@ -1,3 +1,7 @@
+import { movieSave, cinemaSave } from "@/lib/city/movie-favorites";
+import { cinemaPages } from "@/lib/city/cinema-venues";
+import { premieres } from "@/lib/city/premiere-data";
+import { movieLabel } from "@/lib/city/movie-identity";
 import { catalog } from "@/lib/city/data";
 import { itemKey, followKeys } from "@/lib/city/social";
 import { Container } from "@/components/container";
@@ -11,9 +15,33 @@ export const metadata = {
 };
 export const revalidate = 300;
 export default async function Page() {
-  const [events, { ideas }] = await Promise.all([upcomingCards(), catalog()]);
+  const [events, { ideas, shows }, soon] = await Promise.all([
+    upcomingCards(),
+    catalog(),
+    premieres(),
+  ]);
   const related: Record<string, string[]> = {};
-  const extras = [];
+  const extras: { id: string; name: string; href: string; follow?: string }[] =
+    [];
+  for (const [path, rows] of Map.groupBy(shows, (s) => s.publicPath)) {
+    if (path)
+      extras.push({ id: movieSave(path), href: path, name: movieLabel(rows) });
+  }
+  for (const film of soon)
+    if (!extras.some((e) => e.href === film.path))
+      extras.push({
+        id: movieSave(film.path),
+        href: film.path,
+        name: film.name,
+      });
+  for (const page of cinemaPages)
+    if (page.venue)
+      extras.push({
+        id: cinemaSave(page.venue),
+        href: page.path,
+        name: page.name,
+      });
+
   for (const i of ideas) {
     if (i.id.startsWith("evento-")) {
       const k = itemKey(i);

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useSaved } from "../events/components/SavePlan";
+import { favoriteOrder } from "@/lib/city/movie-favorites";
 import Link from "next/link";
 import { venuePath } from "@/lib/city/cinema-venues";
 import { ChartGantt, List, MapPin, Plus, Ticket, Utensils } from "lucide-react";
@@ -177,6 +179,7 @@ export function Compare({
       (!filters.sub || languageLabel(s.format) === "SUB") &&
       (!format || s.format === format || languageLabel(s.format) === format),
   );
+  const saved = useSaved();
   const groups = [...Map.groupBy(visible, (s) => s.cinema)]
     .map(([cinema, times]) => {
       if (!timeline && filters.cheap)
@@ -188,13 +191,17 @@ export function Compare({
         next: times.find((s) => s.time >= clock),
       };
     })
-    .sort((a, b) =>
-      compareSlots(
-        a.next ?? a.times[0],
-        b.next ?? b.times[0],
-        !timeline && filters.cheap,
-        origin?.point,
-      ),
+    .sort(
+      (a, b) =>
+        (!origin &&
+          !filters.cheap &&
+          favoriteOrder(a.cinema, b.cinema, saved)) ||
+        compareSlots(
+          a.next ?? a.times[0],
+          b.next ?? b.times[0],
+          !timeline && filters.cheap,
+          origin?.point,
+        ),
     );
   function choose(s: Option) {
     setPicked(slotToken(s));

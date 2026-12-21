@@ -53,7 +53,7 @@ export function SavePlan({
       window.dispatchEvent(new Event("planes"));
       setError("");
       track(saved ? "plan_remove" : "plan_save");
-      if (!team)
+      if (!team && !/^(pelicula|salacine)-/.test(slug))
         void community({ action: "save", item: slug, saved: !saved }).catch(
           () => {},
         );

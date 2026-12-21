@@ -113,7 +113,9 @@ export function Plans({
             Al activar los avisos, el servidor recibe tus favoritos y
             seguimientos. Recibirás avisos de nuevas fechas de artistas,
             recintos, organizadores y equipos que sigues, cambios de horario y
-            novedades de venta. Revisamos la agenda dos veces al día.
+            novedades de venta. También te avisaremos de la preventa y el
+            estreno de las películas guardadas. Revisamos la agenda dos veces al
+            día.
           </p>
           <label className="inline-flex items-center gap-2 text-sm font-bold">
             <input
@@ -192,7 +194,7 @@ export function Plans({
       )}
       {!!places.length && (
         <section className="mb-7">
-          <h2 className="mb-3 text-2xl">Lugares y funciones</h2>
+          <h2 className="mb-3 text-2xl">Cines, películas y lugares</h2>
           {places.map((p) => (
             <div
               className="flex flex-wrap items-center justify-between gap-3 border-b py-3"

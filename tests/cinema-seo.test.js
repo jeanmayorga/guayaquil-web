@@ -144,3 +144,48 @@ test("preventa requiere fecha futura y sesión del mismo título y día, no bast
     ]).shows,
   ).toEqual([show]);
 });
+import {
+  movieSave,
+  cinemaSave,
+  suggestions,
+  movieUpdates,
+} from "../src/lib/city/movie-favorites";
+test("los favoritos priorizan sedes salvo que se elija otro orden y recomiendan películas similares", () => {
+  const saved = [cinemaSave("San Marino"), movieSave("/cine/duna-3")];
+  expect(
+    findFilms([movie], getFilters({}), now, undefined, saved)[0].times[0],
+  ).toEqual(times[1]);
+  expect(
+    findFilms(
+      [movie],
+      getFilters({ orden: "precio" }),
+      now,
+      undefined,
+      saved,
+    )[0].times[0],
+  ).toEqual(times[2]);
+  const items = [
+    { path: "/cine/duna-3", genre: "Ciencia ficción", venues: [] },
+    { path: "/cine/x", genre: "Ciencia ficcion", venues: [] },
+    { path: "/cine/y", venues: ["San Marino"] },
+    { path: "/cine/z", venues: [] },
+  ];
+  expect(suggestions(items, saved).map((r) => r.path)).toEqual([
+    "/cine/x",
+    "/cine/y",
+  ]);
+});
+test("una preventa, un estreno y ningún aviso repetido ante caídas de la fuente", () => {
+  const release = { path: "/cine/prueba", name: "Prueba", phase: "preventa" };
+  const saved = [movieSave(release.path)];
+  const one = movieUpdates(saved, {}, [release]);
+  expect(one.messages).toHaveLength(1);
+  const outage = movieUpdates(saved, one.seen, []);
+  expect(movieUpdates(saved, outage.seen, [release]).messages).toHaveLength(0);
+  const two = movieUpdates(saved, outage.seen, [
+    { ...release, phase: "cartelera" },
+  ]);
+  expect(two.messages[0].path).toBe(release.path);
+  expect(movieUpdates(saved, two.seen, [release]).messages).toHaveLength(0);
+  expect(movieUpdates([], two.seen, [release]).seen).toEqual({});
+});

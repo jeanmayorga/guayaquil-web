@@ -1,3 +1,4 @@
+import { movieUpdates, type MovieStatus } from "../lib/city/movie-favorites";
 import { isDeepStrictEqual } from "node:util";
 import { sendNotification } from "web-push";
 import { alertEvents } from "../app/events/actions";
@@ -26,6 +27,8 @@ export function validEndpoint(value: string) {
 export async function deliver({
   database = writer,
   eventsForAlerts = alertEvents,
+  filmsForAlerts = async (now: string) =>
+    (await import("./movie-alerts")).movieAvailability(now),
   send = sendNotification,
   clock = localNow,
 } = {}) {
@@ -36,6 +39,7 @@ export async function deliver({
   if (!events.length) return;
   const now = clock();
   const latest = snapshot(events);
+  let availability: Promise<MovieStatus[]> | undefined;
   let cursor = "",
     sent = 0,
     failed = 0;
@@ -51,7 +55,22 @@ export async function deliver({
     cursor = data.at(-1)!.owner_hash;
     await Promise.all(
       data.map(async (sub) => {
+        const movies = sub.saved.some((k: string) => k.startsWith("pelicula-"))
+          ? await (availability ??= filmsForAlerts(now).catch(() => {
+              console.warn("No se pudieron revisar los avisos de cine");
+              return [];
+            }))
+          : [];
+        const { messages: cinema, seen } = movieUpdates(
+          sub.saved,
+          sub.snapshot.$cine,
+          movies,
+        );
+        const next = Object.keys(seen).length
+          ? { ...latest, $cine: seen }
+          : latest;
         const messages = changes(events, sub.snapshot, sub.saved, sub.news);
+        messages.push(...cinema);
         const digest = sub.weekly
           ? weekendDigest(events, now, sub.last_week)
           : null;
@@ -76,7 +95,11 @@ export async function deliver({
               { endpoint: sub.endpoint, keys: sub.keys },
               JSON.stringify({
                 ...payload,
-                path: events.find((e) => e.slug === payload.slug)?.public_path,
+                path:
+                  cinema.find((m) => m.slug === payload.slug)?.path ??
+                  (cinema.length && messages.length > 1
+                    ? "/mis-planes"
+                    : events.find((e) => e.slug === payload.slug)?.public_path),
               }),
               {
                 vapidDetails: {
@@ -104,10 +127,10 @@ export async function deliver({
             return;
           }
         }
-        if (digest || !isDeepStrictEqual(latest, sub.snapshot)) {
+        if (digest || !isDeepStrictEqual(next, sub.snapshot)) {
           const result = await table
             .update({
-              snapshot: latest,
+              snapshot: next,
               ...(digest ? { last_week: now.slice(0, 10) } : {}),
             })
             .eq("owner_hash", sub.owner_hash)
