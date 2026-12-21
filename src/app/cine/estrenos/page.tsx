@@ -6,7 +6,9 @@ import { cinemaMeta } from "../metadata";
 import { Schema, cinemaGraph } from "../Schema";
 import { Poster } from "../Poster";
 
-export const revalidate = 900;
+// Supercines puede no responder en el entorno de compilación. Las consultas
+// de cada complejo ya se guardan en caché por fecha en premiere-data.
+export const dynamic = "force-dynamic";
 export const metadata = cinemaMeta(
   "/cine/estrenos",
   "Próximos estrenos de cine en Ecuador | Preventas en Guayaquil",

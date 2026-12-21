@@ -13,7 +13,8 @@ export const metadata = {
   openGraph: { url: "/mis-planes", images: ["/portada.jpg"] },
   robots: { index: false, follow: true },
 };
-export const revalidate = 300;
+// Resolver los favoritos con la misma cartelera y estrenos que las fichas.
+export const dynamic = "force-dynamic";
 export default async function Page() {
   const [events, { ideas, shows }, soon] = await Promise.all([
     upcomingCards(),

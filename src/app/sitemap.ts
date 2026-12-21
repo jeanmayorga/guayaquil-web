@@ -8,19 +8,27 @@ import { cinema } from "@/lib/city/data";
 import { localNow } from "./events/calendar";
 import { barrios } from "@/lib/local/barrios";
 import type { MetadataRoute } from "next";
+import { unstable_cache } from "next/cache";
 import { upcomingIndex } from "./events/actions";
+import { listingTag } from "./events/listing";
 import { clubs } from "./futbol/clubs";
 import { pages } from "./planes/pages";
 import { places } from "./sobre-guayaquil/places";
 
-export const revalidate = 300;
+// La cartelera se obtiene en ejecución. Una caída durante la compilación
+// no debe dejar fuera del sitemap a toda una cadena o a los estrenos.
+export const dynamic = "force-dynamic";
+const indexEntries = unstable_cache(
+  async () => Promise.all([upcomingIndex(), publicRoutes()]),
+  ["sitemap-agenda-directorio-v1"],
+  { revalidate: 300, tags: [listingTag, "ciudad"] },
+);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const domain = "https://www.guayaquil.app";
 
-  const [events, routes, shows, soon] = await Promise.all([
-    upcomingIndex(),
-    publicRoutes(),
+  const [[events, routes], shows, soon] = await Promise.all([
+    indexEntries(),
     cinema(),
     premieres(),
   ]);
