@@ -11,9 +11,18 @@ import {
 import { fullCinema } from "@/lib/city/cinema-links";
 import { cinemaPages } from "@/lib/city/cinema-venues";
 
-export function FollowFilm({ path, name }: { path: string; name: string }) {
+export function FollowFilm({
+  path,
+  name,
+  current = false,
+}: {
+  path: string;
+  name: string;
+  current?: boolean;
+}) {
   const id = movieSave(path);
   const saved = useSaved();
+  if (current) return <SavePlan slug={id} name={name} />;
   return (
     <div className="flex flex-wrap items-center gap-3">
       <SavePlan slug={id} name={name} />
@@ -24,7 +33,7 @@ export function FollowFilm({ path, name }: { path: string; name: string }) {
         </Link>
       ) : (
         <span className="text-xs text-muted-foreground">
-          Guárdala para recibir avisos de preventa y estreno.
+          Guárdala y activa avisos en Mis planes.
         </span>
       )}
     </div>

@@ -12,12 +12,15 @@ export type Slot = {
   cinema: string;
   format: string;
   cents?: number;
+  session?: number;
 };
 export type Film = {
   title: string;
   label: string;
   info: string;
   alias?: string;
+  matchedVenue?: string;
+  matchedChain?: string;
   poster?: string;
   filmId?: string;
   href: string;
@@ -30,13 +33,20 @@ export const dollars = (n: number) => "$" + (n / 100).toFixed(2);
 export function getFilters(q: Query) {
   const str = (k: string) => (typeof q[k] === "string" ? q[k] : "");
   const from = str("desde");
+  const brand = str("cadena").toLowerCase();
+  const selectedChain = ["supercines", "multicines"].includes(brand)
+    ? brand
+    : "";
+  const venue = str("sala");
   return {
     from: /^([01]\d|2[0-3]):[0-5]\d$/.test(from) ? from : "",
     query: str("q").slice(0, 160),
-    venue: Object.hasOwn(cinemaPoints, str("sala")) ? str("sala") : "",
-    chain: ["supercines", "multicines"].includes(str("cadena").toLowerCase())
-      ? str("cadena").toLowerCase()
-      : "",
+    venue:
+      Object.hasOwn(cinemaPoints, venue) &&
+      (!selectedChain || chain(venue).toLowerCase() === selectedChain)
+        ? venue
+        : "",
+    chain: selectedChain,
     sub: q.idioma === "sub",
     cheap: q.orden === "precio",
     selected: str("funcion"),
@@ -46,12 +56,14 @@ export function getFilters(q: Query) {
 export type Filters = ReturnType<typeof getFilters>;
 export function filmHref(film: Film, filters: Filters, selected?: Slot) {
   const params = new URLSearchParams();
-  if (filters.venue) params.set("sala", filters.venue);
-  if (filters.chain) params.set("cadena", filters.chain);
+  const venue = filters.venue || film.matchedVenue;
+  const brand = filters.chain || film.matchedChain;
+  if (venue) params.set("sala", venue);
+  if (brand) params.set("cadena", brand);
   if (filters.sub) params.set("idioma", "sub");
   if (filters.from) params.set("desde", filters.from);
   if (filters.cheap) params.set("orden", "precio");
-  // A compact index is not stable between refreshes. Pass the full session key instead.
+  // El índice cambia al actualizar los horarios. Compartir la identidad de la función.
   if (selected) params.set("funcion", slotToken(selected));
   return (
     film.href +
@@ -59,7 +71,9 @@ export function filmHref(film: Film, filters: Filters, selected?: Slot) {
   );
 }
 export function slotToken(s: Slot) {
-  return slugify([s.time, s.cinema, s.format].join("-"));
+  return slugify(
+    [s.time, s.cinema, s.format, s.session].filter(Boolean).join("-"),
+  );
 }
 export function compareSlots(a: Slot, b: Slot, cheap: boolean, point?: Point) {
   if (cheap) {
@@ -106,7 +120,16 @@ export function findFilms(
             favoriteOrder(a.cinema, b.cinema, saved)) ||
           compareSlots(a, b, filters.cheap, point),
       );
-      return times.length ? [{ ...film, times }] : [];
+      if (!times.length) return [];
+      const venue = times[0].cinema;
+      const brand = chain(venue);
+      const match =
+        terms.length && times.every((t) => t.cinema === venue)
+          ? { matchedVenue: venue }
+          : terms.length && times.every((t) => chain(t.cinema) === brand)
+            ? { matchedChain: brand.toLowerCase() }
+            : {};
+      return [{ ...film, times, ...match }];
     })
     .sort((a, b) => compareSlots(a.times[0], b.times[0], filters.cheap, point));
 }

@@ -5,6 +5,7 @@ export const movieSave = (path: string) =>
 export const cinemaSave = (venue: string) =>
   "salacine-" + venuePath(venue).slice("/cine/".length);
 export function favoriteOrder(a: string, b: string, saved: string[]) {
+  if (!saved.length || a === b) return 0;
   const score = (v: string) => {
     const index = saved.indexOf(cinemaSave(v));
     return index < 0 ? Infinity : index;

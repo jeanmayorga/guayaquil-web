@@ -1,5 +1,9 @@
 import { test, expect } from "bun:test";
-import { movieKey } from "../src/lib/city/movie-identity";
+import {
+  commonRuntime,
+  movieGenre,
+  movieKey,
+} from "../src/lib/city/movie-identity";
 import { filmMeta, listingMeta } from "../src/app/cine/metadata";
 test("una sola reserva por variantes ortográficas sin confundir secuelas o sedes", () => {
   expect(movieKey(" La psicópata ")).toBe("LA PSICOPATA");
@@ -55,6 +59,10 @@ test("la cartelera busca por sede y película, aplica la noche y conserva la fun
   });
   const [result] = findFilms([movie], filter, now);
   expect(result.times).toEqual([times[1]]);
+  expect(filmHref(result, filter)).toContain("sala=San+Marino");
+  expect(getFilters({ sala: "San Marino", cadena: "supercines" }).venue).toBe(
+    "",
+  );
   expect(filmHref(movie, filter, times[1])).toBe(
     "/cine/duna-3?idioma=sub&desde=19%3A00&funcion=" + slotToken(times[1]),
   );
@@ -92,6 +100,12 @@ test("el listado enlaza fichas reales y conserva las migas de la cadena", () => 
   const graph = cinemaGraph(venue.path, venue.name, [m], undefined, venue)[
     "@graph"
   ];
+  const future = cinemaGraph(m.path, m.name, [], {
+    ...m,
+    opening: "2027-01-28",
+  })["@graph"][1];
+  expect(future.releasedEvent.startDate).toBe("2027-01-28");
+  expect(future.releasedEvent.location.name).toBe("Ecuador");
   expect(graph[0]["@type"]).toBe("MovieTheater");
   expect(graph[1].itemListElement[2].item).toEndWith("/cine/supercines");
   expect(graph[2].itemListElement[0].url).toEndWith(m.path);
@@ -188,4 +202,13 @@ test("una preventa, un estreno y ningún aviso repetido ante caídas de la fuent
   expect(two.messages[0].path).toBe(release.path);
   expect(movieUpdates(saved, two.seen, [release]).messages).toHaveLength(0);
   expect(movieUpdates([], two.seen, [release]).seen).toEqual({});
+});
+
+test("la duración no se anuncia cuando las fuentes difieren y se distingue cada sala", () => {
+  expect(commonRuntime([{ minutes: 140 }, { minutes: 160 }])).toBeUndefined();
+  expect(commonRuntime([{ minutes: 140 }, {}, { minutes: 140 }])).toBe(140);
+  expect(movieGenre("Sci Fi")).toBe("Ciencia ficción");
+  expect(slotToken({ ...times[0], session: 14 })).not.toBe(
+    slotToken({ ...times[0], session: 15 }),
+  );
 });

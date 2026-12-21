@@ -1,6 +1,6 @@
 "use client";
 import { Captions, Check, Moon, MapPin, SlidersHorizontal } from "lucide-react";
-import { fullCinema } from "@/lib/city/cinema-links";
+import { chain, fullCinema } from "@/lib/city/cinema-links";
 import { cinemaPoints } from "@/lib/city/locations";
 import { type Filters } from "@/lib/city/cinema-search";
 import { OriginPicker, type Origin } from "../hoy/Origin";
@@ -30,8 +30,8 @@ export function QuickFilters({
   const [near, setNear] = useState(false);
   const night = filters.from === "19:00";
   const active = !!(
-    filters.venue ||
-    filters.chain ||
+    (!locked && filters.venue) ||
+    (!locked && filters.chain && !venues) ||
     filters.cheap ||
     (!night && filters.from) ||
     near
@@ -82,11 +82,16 @@ export function QuickFilters({
               onChange={(e) => change({ venue: e.target.value })}
             >
               <option value="">Todos los cines</option>
-              {(venues ?? Object.keys(cinemaPoints)).map((name) => (
-                <option key={name} value={name}>
-                  {fullCinema(name)}
-                </option>
-              ))}
+              {(venues ?? Object.keys(cinemaPoints))
+                .filter(
+                  (n) =>
+                    !filters.chain || chain(n).toLowerCase() === filters.chain,
+                )
+                .map((name) => (
+                  <option key={name} value={name}>
+                    {fullCinema(name)}
+                  </option>
+                ))}
             </select>
           )}
           <label className="flex min-w-0 items-center gap-2 text-sm font-bold">

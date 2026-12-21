@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { slugify } from "@/lib/utils";
-import { movieKey } from "./movie-identity";
+import { movieGenre, movieKey } from "./movie-identity";
 import type { Showing } from "./cinema";
 
 const release = z.object({
@@ -87,7 +87,7 @@ export function toPremiere(
     name: item.Title,
     path,
     opening: item.OpeningDate,
-    genre: item.Genre,
+    genre: movieGenre(item.Genre),
     poster: item.Image,
     trailer:
       item.TrailerUrl ??

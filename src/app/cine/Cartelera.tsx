@@ -3,28 +3,30 @@ import Link from "next/link";
 import { ArrowLeft, Play } from "lucide-react";
 import { type Query } from "@/lib/urls";
 import { formatName, movieUrl, showKey, type Showing } from "@/lib/city/cinema";
-import { bookingUrl, vipBookingUrl } from "@/lib/city/cinema-links";
-import { getFilters, priceFor, type Film } from "@/lib/city/cinema-search";
-import { movieLabel } from "@/lib/city/movie-identity";
+import { bookingUrl, vipBookingUrl, posterUrl } from "@/lib/city/cinema-links";
+import {
+  getFilters,
+  findFilms,
+  priceFor,
+  type Film,
+} from "@/lib/city/cinema-search";
+import {
+  movieLabel,
+  commonRuntime,
+  movieGenre,
+} from "@/lib/city/movie-identity";
 import { localNow } from "../events/calendar";
 import { Compare } from "./Compare";
 import { Listing } from "./Listing";
 import { FilmPicker } from "./FilmPicker";
 import { cinemaGraph, Schema } from "./Schema";
-import { posterUrl } from "@/lib/city/cinema-links";
-import { findFilms } from "@/lib/city/cinema-search";
+
 import { Poster } from "./Poster";
 import { Venues, VenueDetails } from "./Venues";
 import { type CinemaPage, chainPath } from "@/lib/city/cinema-venues";
-const genres: Record<string, string> = {
-  ANIMADA: "Animación",
-  Animacion: "Animación",
-  ACCION: "Acción",
-  Accion: "Acción",
-  "Ciencia Fi": "Ciencia ficción",
-  HEROE: "Superhéroes",
-};
-function details({ genre, minutes, age }: Showing) {
+function details(rows: Showing[]) {
+  const { genre, age } = rows[0];
+  const minutes = commonRuntime(rows);
   const rating =
     age == null
       ? ""
@@ -41,13 +43,7 @@ function details({ genre, minutes, age }: Showing) {
         .filter(Boolean)
         .join(" ")
     : "";
-  return [
-    genre && (genres[genre] || genre[0] + genre.slice(1).toLowerCase()),
-    duration,
-    rating,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  return [movieGenre(genre), duration, rating].filter(Boolean).join(" · ");
 }
 function session(s: Showing) {
   return {
@@ -55,6 +51,7 @@ function session(s: Showing) {
     time: s.time,
     format: formatName(s),
     cents: priceFor(s),
+    session: s.super?.sessionId,
   };
 }
 function card(rows: Showing[]): Film {
@@ -63,7 +60,7 @@ function card(rows: Showing[]): Film {
     title: first.title,
     label: movieLabel(rows),
     alias: rows.find((s) => s.sourceTitle)?.sourceTitle,
-    info: details(first),
+    info: details(rows),
     poster: first.poster,
     filmId: first.filmId,
     href: movieUrl(first),
@@ -87,9 +84,9 @@ export function Cartelera({
     month: "short",
   }).format(new Date(now + "-05:00"));
   const initial = getFilters(filters);
-  const groups = Map.groupBy(shows, (s) => s.title);
+  const groups = Map.groupBy(shows, (s) => s.publicPath ?? s.title);
   const rows =
-    groups.get(typeof filters.pelicula === "string" ? filters.pelicula : "") ??
+    [...groups.values()].find((items) => items[0].title === filters.pelicula) ??
     (initial.timeline
       ? [...groups.values()].sort((a, b) => b.length - a.length)[0]
       : undefined);
@@ -102,7 +99,7 @@ export function Cartelera({
           {
             path: g[0].publicPath,
             name: movieLabel(g),
-            genre: g[0].genre,
+            genre: movieGenre(g[0].genre),
             venues: [...new Set(g.map((s) => s.cinema))],
           },
         ]
@@ -119,8 +116,8 @@ export function Cartelera({
             path: film.publicPath,
             poster: film.poster ?? posterUrl(film.filmId),
             synopsis,
-            minutes: film.minutes,
-            genre: film.genre && (genres[film.genre] || film.genre),
+            minutes: commonRuntime(rows!),
+            genre: movieGenre(film.genre),
           })}
         />
       ) : (
@@ -141,11 +138,16 @@ export function Cartelera({
         )
       )}
       {rows && film ? (
-        <div className="grid min-w-0 gap-3">
-          <Link href="/cine" className="link-more w-fit text-sm">
-            <ArrowLeft size={16} />
-            Cartelera de hoy
-          </Link>
+        <div className="grid min-w-0 grid-cols-1 gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <Link href="/cine" className="link-more w-fit text-sm">
+              <ArrowLeft size={16} />
+              Cartelera de hoy
+            </Link>
+            {film.publicPath && (
+              <FollowFilm current path={film.publicPath} name={label} />
+            )}
+          </div>
           <section className="flex items-center gap-3 rounded-2xl bg-[#0b3441] p-3 text-white sm:gap-5 sm:p-5">
             <div className="w-14 shrink-0 sm:w-20">
               <Poster
@@ -169,13 +171,11 @@ export function Cartelera({
                 label={label}
               />
               <p className="mt-1 text-xs text-white/90 sm:text-sm">
-                {details(film)}
+                {details(rows)}
               </p>
             </div>
           </section>
-          {film.publicPath && (
-            <FollowFilm path={film.publicPath} name={label} />
-          )}
+
           <Compare
             key={JSON.stringify([film.title, initial])}
             title={label}
@@ -193,7 +193,13 @@ export function Cartelera({
           />
           <section className="paper grid gap-2 p-4">
             <h2 className="text-xl font-extrabold">Sobre {label}</h2>
-            <p className="text-sm text-muted-foreground">{details(film)}</p>
+            <p className="text-sm text-muted-foreground">{details(rows)}</p>
+            {!commonRuntime(rows) && rows.some((s) => s.minutes) && (
+              <p className="text-sm">
+                La duración publicada varía según el cine. Revisa la hora de
+                salida al elegir una función.
+              </p>
+            )}
             {synopsis && <p>{synopsis}</p>}
             {trailer && (
               <a
@@ -225,15 +231,28 @@ export function Cartelera({
               )}
             </nav>
           )}
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
             <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-4xl">
               {scope ? scope.name : "Cine en Guayaquil"}
             </h1>
-            <p className="text-sm font-bold text-muted-foreground">
-              {scope ? "Cartelera de hoy" : "Hoy"} · {date}
-            </p>
+            <div className="flex items-center gap-4 text-sm font-bold">
+              <p
+                className={
+                  (scope ? "" : "hidden sm:block ") + "text-muted-foreground"
+                }
+              >
+                Hoy · {date}
+              </p>
+              <Link
+                href="/cine/estrenos"
+                prefetch={false}
+                className="link-more min-h-9"
+              >
+                Estrenos →
+              </Link>
+            </div>
           </div>
-          {!scope?.brand || scope.venue ? (
+          {!scope || scope.venue ? (
             <FavoriteVenues venue={scope?.venue} />
           ) : null}
           <Listing
@@ -252,21 +271,24 @@ export function Cartelera({
             ? {
                 path: film.publicPath,
                 name: label,
-                genre: film.genre,
+                genre: movieGenre(film.genre),
                 venues: [],
               }
             : undefined
         }
       />
       {scope?.venue && <VenueDetails page={scope} rows={shows} now={now} />}
-      <Link className="link-more mt-5" href="/cine/estrenos" prefetch={false}>
-        Próximos estrenos y preventas →
-      </Link>
+      {film && (
+        <Link className="link-more mt-5" href="/cine/estrenos" prefetch={false}>
+          Próximos estrenos y preventas →
+        </Link>
+      )}
       <Venues page={scope} />
       <footer className="mt-6 space-y-3 text-sm text-muted-foreground">
         <p>
-          Horarios de Guayaquil. Confirma disponibilidad y tarifa final en cada
-          boletería. Supercines requiere iniciar sesión para cotizar.
+          Horarios de Guayaquil para hoy, {date}. Confirma disponibilidad y
+          tarifa final en cada boletería. Supercines requiere iniciar sesión
+          para cotizar.
         </p>
         <div className="flex flex-wrap gap-x-5 gap-y-3">
           <Link className="link-more" href="/hoy">

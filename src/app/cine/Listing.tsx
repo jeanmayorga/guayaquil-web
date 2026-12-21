@@ -18,7 +18,7 @@ import { QuickFilters } from "./Filters";
 import { distance } from "../events/venues";
 import { cinemaPoints } from "@/lib/city/locations";
 
-import type { CinemaPage } from "@/lib/city/cinema-venues";
+import { inScope, type CinemaPage } from "@/lib/city/cinema-venues";
 export function Listing({
   scope,
   films,
@@ -44,6 +44,10 @@ export function Listing({
     origin?.point,
     useSaved(),
   );
+  const reported = new Set(films.flatMap((f) => f.times.map((s) => s.cinema)));
+  const missing = Object.keys(cinemaPoints).filter(
+    (name) => (!scope || inScope(scope, name)) && !reported.has(name),
+  );
   const change = (v: Partial<Filters>) => set((old) => ({ ...old, ...v }));
   return (
     <>
@@ -64,11 +68,7 @@ export function Listing({
           />
         </label>
         <QuickFilters
-          venues={
-            scope
-              ? [...new Set(films.flatMap((f) => f.times.map((t) => t.cinema)))]
-              : undefined
-          }
+          venues={scope ? [...reported] : undefined}
           locked={!!scope?.venue}
           filters={filters}
           change={change}
@@ -107,8 +107,14 @@ export function Listing({
         )}
       </div>
       <span aria-live="polite" className="sr-only">
-        {matches.length} películas
+        {matches.length} {matches.length === 1 ? "película" : "películas"}
       </span>
+      {missing.length > 0 && (
+        <p className="mb-3 rounded-xl bg-muted p-3 text-sm" role="status">
+          Aún no tenemos horarios confirmados para{" "}
+          {missing.map(fullCinema).join(", ")}.
+        </p>
+      )}
       {!matches.length && (
         <div className="paper p-5">
           <p>No encontramos próximas funciones para esta selección.</p>
@@ -188,7 +194,7 @@ export function Listing({
                         " km"}
                     <span className="block text-xs text-muted-foreground">
                       {next.format}
-                      {next.cents && " · " + dollars(next.cents)}
+                      {next.cents && " · General desde " + dollars(next.cents)}
                     </span>
                   </span>
                 </Link>

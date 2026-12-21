@@ -13,8 +13,14 @@ export default async function Cine({
   const [shows, filters] = await Promise.all([cinema(), searchParams]);
   const key =
     typeof filters.pelicula === "string" ? movieKey(filters.pelicula) : "";
-  const film = shows.find((s) => movieKey(s.title) === key);
-  if (film?.publicPath)
+  const film =
+    key &&
+    shows.find(
+      (s) =>
+        movieKey(s.title) === key ||
+        (s.sourceTitle && movieKey(s.sourceTitle) === key),
+    );
+  if (film && film.publicPath)
     permanentRedirect(withQuery(film.publicPath, filters, "pelicula"));
   return <Cartelera shows={shows} filters={filters} />;
 }

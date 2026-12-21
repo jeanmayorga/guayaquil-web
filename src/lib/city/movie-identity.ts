@@ -9,8 +9,7 @@ const reserved = new Set([
   "multicines",
   ...Object.keys(cinemaPoints).map((n) => slugify(fullCinema(n))),
 ]);
-// A title can change accents or case when one of the chains stops showing it.
-// Keep punctuation, edition and sequel numbers in the database identity.
+// Al cambiar de cadena puede cambiar la ortografía. Respetar números de secuela y edición.
 export function movieKey(value: string) {
   const name = value
     .trim()
@@ -35,5 +34,26 @@ export function movieLabel(rows: Showing[]) {
     rows.every((s) => s.super)
       ? (first.sourceTitle ?? first.title)
       : first.title,
+  );
+}
+
+export function commonRuntime(rows: Showing[]) {
+  const values = new Set(rows.flatMap((s) => (s.minutes ? [s.minutes] : [])));
+  return values.size === 1 ? [...values][0] : undefined;
+}
+const genres = new Map([
+  ["animada", "Animación"],
+  ["animacion", "Animación"],
+  ["accion", "Acción"],
+  ["ciencia-fi", "Ciencia ficción"],
+  ["sci-fi", "Ciencia ficción"],
+  ["heroe", "Superhéroes"],
+  ["horror", "Terror"],
+  ["fantasia", "Fantasía"],
+]);
+export function movieGenre(genre?: string) {
+  return (
+    genre &&
+    (genres.get(slugify(genre)) ?? genre[0] + genre.slice(1).toLowerCase())
   );
 }

@@ -89,7 +89,7 @@ export type Showing = z.infer<typeof show> & {
 };
 export type Candidate = Showing & { tariff?: Tariff };
 
-function summary(text?: string) {
+export function movieSummary(text?: string) {
   const clean = text?.replace(/\s+/g, " ").trim();
   if (!clean || clean.length <= 250) return clean || undefined;
   return clean.slice(0, 249).replace(/\s+\S*$/, "") + "…";
@@ -111,7 +111,7 @@ export function readShows(input: unknown, cinema: string, day: string) {
       trailerId: m.trailerUrl?.match(
         /^https:\/\/(?:www\.)?youtube\.com\/embed\/([a-zA-Z0-9_-]{11})(?:[?#]|$)/,
       )?.[1],
-      synopsis: summary(m.synopsis),
+      synopsis: movieSummary(m.synopsis),
     };
     for (const group of m.todaySessions)
       for (const theatre of group.theaterTypes)

@@ -223,14 +223,14 @@ export function Timeline({
                       (s.vipUrl ? " · Estándar y VIP" : "");
                     return (
                       <button
-                        key={s.id}
+                        key={s.session ?? s.id}
                         type="button"
                         className={styles.slot}
                         title={label}
                         aria-label={label}
                         data-language={language}
                         disabled={s.time < clock}
-                        aria-pressed={selected?.id === s.id}
+                        aria-pressed={selected === s}
                         style={{
                           width: labelWidth,
                           left,

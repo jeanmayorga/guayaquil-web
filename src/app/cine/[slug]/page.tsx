@@ -30,8 +30,11 @@ const resolve = cache(async (slug: string) => {
   });
   if (error && error.code !== "PGRST202") throw error;
   if (!title) notFound();
+  const key = movieKey(String(title));
   const active = shows.find(
-    (s) => movieKey(s.title) === movieKey(String(title)),
+    (s) =>
+      movieKey(s.title) === key ||
+      (s.sourceTitle && movieKey(s.sourceTitle) === key),
   );
   const canonical =
     active?.publicPath ?? (await movieRoutes([String(title)]))[String(title)];

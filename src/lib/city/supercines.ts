@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { localNow } from "@/app/events/calendar";
 import { slugify } from "@/lib/utils";
-import type { Showing } from "./cinema";
+import { movieSummary, type Showing } from "./cinema";
 import { superVenues } from "./locations";
 
 const feature = z.object({
@@ -114,7 +114,7 @@ export function superShows(
           format: description,
           room: group.Category === "vip" ? "VIP" : undefined,
           genre: movie.Genre,
-          synopsis: movie.Synopsis?.replace(/\s+/g, " ").trim().slice(0, 250),
+          synopsis: movieSummary(movie.Synopsis),
           trailerId: movie.TrailerUrl,
           age: Math.abs(age) <= 21 ? age : undefined,
           minutes: minutes > 0 && minutes <= 660 ? minutes : undefined,

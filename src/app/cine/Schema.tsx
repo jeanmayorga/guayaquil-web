@@ -51,6 +51,13 @@ export function cinemaGraph(
       description: single.synopsis,
       duration: single.minutes ? "PT" + single.minutes + "M" : undefined,
       genre: single.genre,
+      releasedEvent: single.opening
+        ? {
+            "@type": "PublicationEvent",
+            startDate: single.opening,
+            location: { "@type": "Country", name: "Ecuador" },
+          }
+        : undefined,
     });
   } else if (films.length) {
     nodes.push({

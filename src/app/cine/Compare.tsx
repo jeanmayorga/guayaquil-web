@@ -5,7 +5,7 @@ import { useSaved } from "../events/components/SavePlan";
 import { favoriteOrder } from "@/lib/city/movie-favorites";
 import Link from "next/link";
 import { venuePath } from "@/lib/city/cinema-venues";
-import { ChartGantt, List, MapPin, Plus, Ticket, Utensils } from "lucide-react";
+import { ChartGantt, List, Plus, Ticket, Utensils } from "lucide-react";
 import { track } from "@/components/analytics";
 import { chain, fullCinema } from "@/lib/city/cinema-links";
 import { languageLabel, minuteOfDay } from "@/lib/city/cinema-timeline";
@@ -37,6 +37,7 @@ export type Option = {
   vipUrl?: string;
   screen?: number;
   cents?: number;
+  session?: number;
 };
 
 export type Venue = {
@@ -163,12 +164,14 @@ export function Compare({
   const clock = device > now ? device : now;
   const [filters, setFilters] = useState(initial);
   const [timeline, setTimeline] = useState(initial.timeline);
-  const [allDay, setAllDay] = useState(false);
+  const [allDay, setAllDay] = useState(!rows.some((s) => s.time >= now));
   const [origin, setOrigin] = useState<Origin>();
   const [format, setFormat] = useState("");
   const [picked, setPicked] = useState(initial.selected);
   const dialog = useRef<HTMLDialogElement>(null);
-  const active = rows.find((s) => slotToken(s) === picked && s.time >= clock);
+  const active = picked
+    ? rows.find((s) => slotToken(s) === picked && s.time >= clock)
+    : undefined;
   const venues = [...new Set(rows.map((s) => s.cinema))];
   const visible = rows.filter(
     (s) =>
@@ -221,23 +224,29 @@ export function Compare({
     const short = [
       s.format.split(" · ")[0],
       lang,
-      ...["IMAX", "MCX", "VIP", "D-BOX"].filter((f) => s.format.includes(f)),
+      ...["IMAX", "MCX", "ICE", "D-BOX"].filter((f) => s.format.includes(f)),
+      s.format.split(" · ").includes("VIP") ? "VIP" : "",
     ]
       .filter((v, i, a) => v && v !== "Español" && a.indexOf(v) === i)
       .join(" · ");
     return (
       <button
-        key={s.id}
-        className="grid min-h-12 min-w-[68px] flex-1 place-content-center gap-0.5 rounded-xl bg-[#e3f4ef] px-2 py-1.5 text-[#0b6056] hover:bg-[#c5e8dd] focus-visible:ring-2 dark:bg-[#194640] dark:text-[#bcf9e8]"
+        key={slotToken(s)}
+        className="grid min-h-12 min-w-0 place-content-center gap-0.5 rounded-xl bg-[#e3f4ef] px-2 py-1.5 text-[#0b6056] hover:bg-[#c5e8dd] focus-visible:ring-2 dark:bg-[#194640] dark:text-[#bcf9e8]"
         aria-label={
-          fullCinema(s.cinema) + ", " + s.time.slice(11, 16) + ", " + s.format
+          fullCinema(s.cinema) +
+          ", " +
+          s.time.slice(11, 16) +
+          ", " +
+          s.format +
+          (s.cents ? ", general desde " + dollars(s.cents) : "")
         }
         onClick={() => choose(s)}
       >
         <b className="tabular-nums">{s.time.slice(11, 16)}</b>
-        <span className="text-[11px] font-bold">
+        <span className="text-[11px] font-bold [overflow-wrap:anywhere]">
           {short || s.format}
-          {s.cents ? " · " + dollars(s.cents) : ""}
+          {s.cents && <span className="block">Desde {dollars(s.cents)}</span>}
         </span>
       </button>
     );
@@ -248,7 +257,7 @@ export function Compare({
     setFilters((old) => ({ ...old, ...v }));
   };
   return (
-    <section aria-label="Horarios por cine">
+    <section className="min-w-0" aria-label="Horarios por cine">
       <QuickFilters
         filters={filters}
         change={change}
@@ -268,7 +277,7 @@ export function Compare({
           <option value="multicines">Multicines</option>
         </select>
         <select
-          className="field-input"
+          className="field-input max-w-full"
           aria-label="Idioma y formato"
           value={format}
           onChange={(e) => {
@@ -368,7 +377,7 @@ export function Compare({
                   <span className="sea text-sm"> · {km.toFixed(1)} km</span>
                 )}
               </h3>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-4 gap-1.5">
                 {times.slice(0, 4).map(button)}
               </div>
               {times.length > 4 && (
@@ -376,7 +385,7 @@ export function Compare({
                   <summary className="sea cursor-pointer text-sm font-bold">
                     Ver {times.length - 4} más
                   </summary>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
+                  <div className="mt-2 grid grid-cols-4 gap-1.5">
                     {times.slice(4).map(button)}
                   </div>
                 </details>
@@ -426,7 +435,7 @@ export function Compare({
                 </p>
                 <p className="text-sm">
                   {active.format}
-                  {active.cents && " · General " + dollars(active.cents)}
+                  {active.cents && " · General desde " + dollars(active.cents)}
                 </p>
               </div>
               <Booking active={active} title={title} path={path} />

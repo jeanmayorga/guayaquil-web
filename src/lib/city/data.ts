@@ -103,7 +103,7 @@ const multicines = unstable_cache(
   ["city-cinema-v3"],
   { revalidate: 900, tags: ["cine"] },
 );
-export const byVenue = unstable_cache(fetchSuper, ["supercines-v3"], {
+export const byVenue = unstable_cache(fetchSuper, ["supercines-v4"], {
   revalidate: 900,
   tags: ["cine"],
 });
