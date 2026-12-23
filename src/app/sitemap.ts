@@ -14,6 +14,7 @@ import { listingTag } from "./events/listing";
 import { clubs } from "./futbol/clubs";
 import { pages } from "./planes/pages";
 import { places } from "./sobre-guayaquil/places";
+import { monigotesPath } from "@/lib/city/monigotes";
 
 // La cartelera se obtiene en ejecución. Una caída durante la compilación
 // no debe dejar fuera del sitemap a toda una cadena o a los estrenos.
@@ -39,6 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const paths = [
     "/",
     "/eventos",
+    monigotesPath,
     "/descubrir",
     "/huecas",
     "/hecho-en-guayaquil",

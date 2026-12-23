@@ -16,6 +16,7 @@ import {
   movieGenre,
 } from "@/lib/city/movie-identity";
 import { localNow } from "../events/calendar";
+import { monigotesPath, showMonigotes } from "@/lib/city/monigotes";
 import { Compare } from "./Compare";
 import { Listing } from "./Listing";
 import { FilmPicker } from "./FilmPicker";
@@ -191,6 +192,22 @@ export function Cartelera({
               screen: s.super?.screen,
             }))}
           />
+          {film.publicPath === "/cine/avengers-doomsday" &&
+            showMonigotes(now) && (
+              <Link
+                href={monigotesPath}
+                className="paper block p-4 hover:underline"
+              >
+                <p className="eyebrow mb-1">De la pantalla a las calles</p>
+                <h2 className="text-xl font-extrabold">
+                  ¿Dónde ver el monigote de Doctor Doom?
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Capitán Nájera y calle 15 · Consulta las 11 paradas de la ruta
+                  de monigotes.
+                </p>
+              </Link>
+            )}
           <section className="paper grid gap-2 p-4">
             <h2 className="text-xl font-extrabold">Sobre {label}</h2>
             <p className="text-sm text-muted-foreground">{details(rows)}</p>

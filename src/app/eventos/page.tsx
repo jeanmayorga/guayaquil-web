@@ -1,5 +1,7 @@
 import { applyPins, cityData } from "@/lib/city/data";
 import { Container } from "@/components/container";
+import Link from "next/link";
+import { monigotesPath, showMonigotes } from "@/lib/city/monigotes";
 
 import { upcomingCards } from "../events/listing";
 import { localNow } from "../events/calendar";
@@ -15,6 +17,20 @@ export default async function Page() {
     <Container>
       <p className="eyebrow mb-3">Guayaquil y alrededores</p>
       <h1 className="page-title mb-7">Agenda de eventos</h1>
+      {showMonigotes(now) && (
+        <Link
+          href={monigotesPath}
+          className="paper mb-5 block p-4 hover:underline"
+        >
+          <p className="eyebrow mb-1">Especial de fin de año</p>
+          <h2 className="text-xl font-extrabold">
+            Ruta de los Monigotes Gigantes 2026
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Doctor Doom, Avatar y más: explora 11 ubicaciones en el mapa.
+          </p>
+        </Link>
+      )}
       <EventsTimeline initial={events} now={now} />
     </Container>
   );
