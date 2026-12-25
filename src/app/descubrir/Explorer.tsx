@@ -1,6 +1,6 @@
 "use client";
 import { MonigotesBanner } from "@/components/MonigotesBanner";
-import { showMonigotes, routeResult, findStops } from "@/lib/city/monigotes";
+import { showMonigotes, routeResult } from "@/lib/city/monigotes";
 import { activeDeal } from "@/lib/city/dining";
 import { useState } from "react";
 import Link from "next/link";
@@ -561,12 +561,7 @@ export function Explorer({
           Ver todo
         </button>
       </div>
-      {route && (
-        <MonigotesBanner
-          result={route}
-          query={!route.id && findStops(q).stops.length > 0 ? q : undefined}
-        />
-      )}
+      {route && <MonigotesBanner result={route} />}
       {!count && (
         <div className="paper p-8">
           {sort === "popular"

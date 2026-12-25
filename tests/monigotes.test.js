@@ -99,3 +99,13 @@ test("la galería atribuye las fotos a la fuente municipal", () => {
     expect(photo.label).toBeTruthy();
   }
 });
+
+test("el acceso general mantiene el trazado y el resultado por calle filtra las paradas", () => {
+  expect(routeResult("monigotes").href).toBe(
+    "/planes/ruta-monigotes-gigantes-2026",
+  );
+  expect(routeResult("monigotes calle 16").href).toEndWith(
+    "?q=monigotes%20calle%2016",
+  );
+  expect(routeResult("monigote de doctor doom").href).toEndWith("?parada=doom");
+});

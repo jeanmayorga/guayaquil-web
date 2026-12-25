@@ -153,7 +153,9 @@ export function Header() {
               ? path === "/cuenta" ||
                 path === "/login" ||
                 (organizer && path === "/publicar")
-              : (id === "eventos" && path.startsWith("/planes/")) ||
+              : (id === "eventos" &&
+                  path.startsWith("/planes/") &&
+                  !(season && path === monigotesPath)) ||
                 links.some(
                   ({ href }) => path === href || path.startsWith(href + "/"),
                 );

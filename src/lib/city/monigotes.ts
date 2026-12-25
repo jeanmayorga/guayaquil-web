@@ -187,6 +187,10 @@ export function findStops(query: string) {
 
 // Resultado destacado del buscador general. Evitar sugerencias para consultas
 // vacías o palabras de relleno como "el", "calle" o "de".
+export function isRouteQuery(query: string) {
+  return /\b(monigotes?|anos? viejos?)\b/.test(words(query).join(" "));
+}
+
 export function routeResult(query: string) {
   const tokens = words(query);
   const explicit =
@@ -198,12 +202,16 @@ export function routeResult(query: string) {
   )
     return;
   const { stops, extra } = findStops(query);
-  if (extra) return independent;
-  if (stops.length === 1) return stops[0];
-  if (explicit || stops.length)
-    return {
-      id: "",
-      name: "Ruta de los Monigotes Gigantes 2026",
-      address: "Mapa, fotos y recorridos a pie",
-    };
+  const match = extra ? independent : stops.length === 1 ? stops[0] : undefined;
+  if (match) return { ...match, href: stopUrl(match.id) };
+  if (!explicit && !stops.length) return;
+  const filter = stops.length > 0 && stops.length < monigotesStops.length;
+  return {
+    id: "",
+    name: "Ruta de los Monigotes Gigantes",
+    address: filter
+      ? "Ver " + stops.length + " paradas en el mapa"
+      : "Ver mapa y fotos · 11 paradas",
+    href: monigotesPath + (filter ? "?q=" + encodeURIComponent(query) : ""),
+  };
 }

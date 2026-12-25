@@ -53,7 +53,7 @@ function Actions({ stop }: { stop: Stop }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <a
-        className="pill min-h-11 flex-1 !px-3"
+        className="pill min-h-11 flex-1 !px-3 whitespace-nowrap"
         href={directions(stop)}
         target="_blank"
         rel="noopener noreferrer"
@@ -63,7 +63,7 @@ function Actions({ stop }: { stop: Stop }) {
         <Navigation size={16} aria-hidden /> Cómo llegar
       </a>
       <a
-        className="chip min-h-11 justify-center"
+        className="chip min-h-11 justify-center max-[360px]:!px-2"
         href={"https://wa.me/?text=" + encodeURIComponent(message)}
         target="_blank"
         rel="noopener noreferrer"
@@ -154,14 +154,18 @@ function StopImage({ photo }: { photo: Photo }) {
 export function StopMap({
   initial,
   query,
+  photos,
+  compact,
 }: {
   initial?: string;
   query: string;
+  photos: boolean;
+  compact: boolean;
 }) {
   const [selected, select] = useState(initial);
   const [q, setQuery] = useState(query);
-  const [gallery, showGallery] = useState(false);
-  const [short, setShort] = useState(false);
+  const [gallery, showGallery] = useState(photos);
+  const [short, setShort] = useState(compact);
   const [origin, locate] = useState<Point>();
   const [nearby, setNearby] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -180,15 +184,34 @@ export function StopMap({
   const current = stops.find((s) => s.id === selected) ?? stops[0];
   const index = stops.indexOf(current);
   const position = current && ordered.indexOf(current) + 1;
-  const choose = useCallback((stop: Stop) => {
-    select(stop.id);
-    showGallery(false);
-    history.replaceState(history.state, "", stopUrl(stop.id));
-    track("monigote_stop", { parada: stop.id });
-    requestAnimationFrame(() =>
-      panel.current?.scrollIntoView({ block: "start" }),
+  function setView(photos: boolean) {
+    showGallery(photos);
+    const params = new URLSearchParams();
+    if (photos) params.set("vista", "fotos");
+    if (short) params.set("ruta", "corta");
+    if (selected) params.set("parada", selected);
+    history.replaceState(
+      history.state,
+      "",
+      monigotesPath + (params.size ? "?" + params : ""),
     );
-  }, []);
+  }
+  const choose = useCallback(
+    (stop: Stop) => {
+      select(stop.id);
+      showGallery(false);
+      history.replaceState(
+        history.state,
+        "",
+        stopUrl(stop.id) + (short && !searching ? "&ruta=corta" : ""),
+      );
+      track("monigote_stop", { parada: stop.id });
+      requestAnimationFrame(() =>
+        panel.current?.scrollIntoView({ block: "start" }),
+      );
+    },
+    [short, searching],
+  );
   function clearSelection() {
     request.current++;
     setLocating(false);
@@ -202,6 +225,8 @@ export function StopMap({
     showGallery(false);
     setQuery("");
     setShort(isShort);
+    if (isShort)
+      history.replaceState(history.state, "", monigotesPath + "?ruta=corta");
     track("monigote_route", { tipo: isShort ? "corta" : "completa" });
   }
   function near() {
@@ -268,7 +293,7 @@ export function StopMap({
             type="button"
             className={linkClass}
             aria-pressed={!gallery}
-            onClick={() => showGallery(false)}
+            onClick={() => setView(false)}
           >
             <Map size={17} aria-hidden />
             Mapa
@@ -278,7 +303,7 @@ export function StopMap({
             className={linkClass}
             aria-pressed={gallery}
             onClick={() => {
-              showGallery(true);
+              setView(true);
               track("monigote_photos");
             }}
           >
@@ -315,17 +340,17 @@ export function StopMap({
         </div>
       ) : (
         !gallery && (
-          <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
             <div className="flex gap-2">
               <button
-                className="chip"
+                className="chip min-h-11"
                 aria-pressed={!short && !nearby}
                 onClick={() => changeRoute(false)}
               >
                 Completa · 11
               </button>
               <button
-                className="chip"
+                className="chip min-h-11"
                 aria-pressed={short && !nearby}
                 onClick={() => changeRoute(true)}
               >
@@ -338,7 +363,7 @@ export function StopMap({
             >
               <Footprints size={17} aria-hidden />
               {nearby ? stops.length + " paradas · " : ""}
-              {formatKm(route.km)} · ≈ {route.minutes} min a pie sin paradas
+              {formatKm(route.km)} · unos {route.minutes} min a pie sin pausas
             </p>
           </div>
         )
@@ -367,6 +392,7 @@ export function StopMap({
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(345px,1fr)]">
           <div className="min-w-0 scroll-mt-3" ref={panel}>
             <RouteMap
+              key={short ? "short" : "all"}
               stops={stops}
               ordered={ordered}
               path={searching ? [] : route.path}
@@ -445,7 +471,7 @@ export function StopMap({
               {stops.map((s) => (
                 <li key={s.id}>
                   <button
-                    className="paper flex w-full items-center gap-3 p-3 text-left hover:border-[var(--sea)] aria-current:border-[var(--sea)] aria-current:bg-accent"
+                    className="paper flex w-full items-center gap-3 p-3 text-left hover:border-[var(--sea)] aria-[current=step]:border-[var(--sea)] aria-[current=step]:bg-accent"
                     aria-current={s === current ? "step" : undefined}
                     onClick={() => choose(s)}
                   >
@@ -478,7 +504,8 @@ export function StopMap({
         </div>
       )}
       <p className="mt-4 text-sm text-muted-foreground">
-        Fotos de la Alcaldía de Guayaquil ·{" "}
+        Los puntos indican cruces o tramos aproximados. Fotos de la Alcaldía de
+        Guayaquil ·{" "}
         <a className="link-more" href={monigotesSources.municipio}>
           Inauguración
         </a>{" "}

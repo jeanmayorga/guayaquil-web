@@ -64,9 +64,19 @@ export default function RouteMap({
       },
     ).addTo(view);
     tiles.on("load", () =>
-      fail(!panel.current?.querySelector(".leaflet-tile-loaded")),
+      fail(
+        !Array.from(
+          panel.current?.querySelectorAll<HTMLImageElement>(
+            ".leaflet-tile-loaded",
+          ) ?? [],
+        ).some((img) => img.naturalWidth > 0),
+      ),
     );
-    const resize = new ResizeObserver(() => view.invalidateSize());
+    const resize = new ResizeObserver(() => {
+      const width = view.getSize().x;
+      view.invalidateSize();
+      if (width !== view.getSize().x) redraw((n) => n + 1);
+    });
     resize.observe(panel.current);
     map.current = view;
     return () => {
@@ -144,7 +154,8 @@ export default function RouteMap({
         const marker = L.marker(pos, {
           title,
           icon: L.divIcon({
-            className: "venue-pin" + (stop === selected ? " chosen" : ""),
+            className:
+              "venue-pin" + (stop === (selected ?? stops[0]) ? " chosen" : ""),
             html: String(ordered.indexOf(stop) + 1),
             iconSize: [32, 32],
           }),

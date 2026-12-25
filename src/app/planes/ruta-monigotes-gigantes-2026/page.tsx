@@ -35,18 +35,37 @@ export const metadata: Metadata = {
 export default async function MonigotesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ parada?: string; q?: string }>;
+  searchParams: Promise<{
+    parada?: string;
+    q?: string;
+    vista?: string;
+    ruta?: string;
+  }>;
 }) {
-  const { parada, q } = await searchParams;
+  const { parada, q, vista, ruta } = await searchParams;
   const initial = monigotesStops.find((s) => s.id === parada)?.id;
   const query = !initial && typeof q === "string" ? q.slice(0, 100) : "";
+  const compact =
+    ruta === "corta" &&
+    (!initial || monigotesStops.slice(3, 9).some((s) => s.id === initial));
   const status = monigotesStatus(localNow().slice(0, 10));
 
   return (
     <article className="wrap pb-10 pt-2 sm:pt-5">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <p className="eyebrow mb-1.5">Suroeste de Guayaquil · 2026</p>
+        <div className="w-full">
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
+            <p className="eyebrow max-sm:!text-[10px]">
+              Suroeste de Guayaquil · 2026
+            </p>
+            <a
+              href="#informacion"
+              className="link-more min-h-8 text-xs sm:text-sm"
+            >
+              <CalendarDays size={15} aria-hidden />
+              Fechas y acceso
+            </a>
+          </div>
           <h1 className="text-balance text-[1.85rem] font-extrabold leading-[1.04] sm:text-4xl lg:text-5xl">
             Ruta de los Monigotes Gigantes
           </h1>
@@ -66,7 +85,9 @@ export default async function MonigotesPage({
         </p>
       )}
       <StopMap
-        key={JSON.stringify([initial, query])}
+        key={JSON.stringify([initial, query, vista, ruta])}
+        photos={vista === "fotos"}
+        compact={compact}
         initial={initial}
         query={query}
       />
