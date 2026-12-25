@@ -52,29 +52,24 @@ export default async function MonigotesPage({
 
   return (
     <article className="wrap pb-10 pt-2 sm:pt-5">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-        <div className="w-full">
-          <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
-            <p className="eyebrow max-sm:!text-[10px]">
-              Suroeste de Guayaquil · 2026
-            </p>
-            <a
-              href="#informacion"
-              className="link-more min-h-8 text-xs sm:text-sm"
-            >
-              <CalendarDays size={15} aria-hidden />
-              Fechas y acceso
-            </a>
-          </div>
-          <h1 className="text-balance text-[1.85rem] font-extrabold leading-[1.04] sm:text-4xl lg:text-5xl">
-            Ruta de los Monigotes Gigantes
-          </h1>
+      <header className="mb-3">
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
+          <p className="eyebrow max-sm:!text-[10px]">
+            <span className="max-[370px]:hidden">Suroeste de </span>Guayaquil ·
+            2026
+          </p>
+          <a
+            href="#informacion"
+            className="link-more min-h-8 text-xs sm:text-sm"
+          >
+            <CalendarDays size={15} aria-hidden />
+            Fechas y acceso
+          </a>
         </div>
-        <a href="#informacion" className="link-more text-sm">
-          <CalendarDays size={16} aria-hidden />
-          Fechas y acceso
-        </a>
-      </div>
+        <h1 className="text-balance text-[1.85rem] font-extrabold leading-[1.04] sm:text-4xl lg:text-5xl">
+          Ruta de los Monigotes Gigantes
+        </h1>
+      </header>
       {status !== "season" && (
         <p className="mb-4 rounded-xl bg-muted p-3 font-semibold">
           {status === "archive"
