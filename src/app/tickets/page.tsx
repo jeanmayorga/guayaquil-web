@@ -86,9 +86,11 @@ export default async function TicketsPage({
         {error ? (
           <div role="alert" className="paper p-6">
             No se pudieron cargar los tickets.{" "}
-            <a className="link-more" href="/tickets">
-              Reintentar
-            </a>
+            <form action="/tickets" method="get" className="inline">
+              <button type="submit" className="link-more">
+                Reintentar
+              </button>
+            </form>
           </div>
         ) : !offers.length ? (
           <div className="paper grid justify-items-center gap-3 p-8 text-center sm:p-12">

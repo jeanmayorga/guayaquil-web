@@ -172,9 +172,9 @@ export function Planner({
     return (
       <p className="paper p-6" role="status">
         {status || "Abriendo la lista…"}{" "}
-        <a className="link-more" href="/armar-plan">
+        <Link className="link-more" href="/armar-plan" prefetch={false}>
           Crear otra lista
-        </a>
+        </Link>
       </p>
     );
   return (

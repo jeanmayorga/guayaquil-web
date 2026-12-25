@@ -4,13 +4,7 @@ import { superVenues } from "./locations";
 import { itemKey } from "./social";
 import { unstable_cache } from "next/cache";
 import { writer } from "@/scripts/writer";
-import {
-  business,
-  directory,
-  eventIdeas,
-  type Idea,
-  type Business,
-} from "./catalog";
+import { business, directory, eventIdeas, type Business } from "./catalog";
 import { upcomingCards } from "@/app/events/listing";
 import { localNow } from "@/app/events/calendar";
 import { slugify } from "@/lib/utils";
