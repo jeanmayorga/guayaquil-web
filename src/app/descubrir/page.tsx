@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { isRouteQuery, routeResult, showMonigotes } from "@/lib/city/monigotes";
+import { localNow } from "../events/calendar";
 import { PhotoCredits } from "../sobre-guayaquil/PhotoCredits";
 import { catalog } from "@/lib/city/data";
 import { Explorer } from "./Explorer";
@@ -12,7 +15,13 @@ export default async function Discover({
 }: {
   searchParams: Promise<Query>;
 }) {
-  const [data, p] = await Promise.all([catalog(), searchParams]);
+  const p = await searchParams;
+  const query = typeof p.q === "string" ? p.q.slice(0, 120) : "";
+  if (!p.tema && !p.orden && isRouteQuery(query) && showMonigotes(localNow())) {
+    const result = routeResult(query);
+    if (result) redirect(result.href);
+  }
+  const data = await catalog();
   return (
     <div className="wrap pt-6">
       <CityNav current="descubrir" />
@@ -24,7 +33,7 @@ export default async function Discover({
         now={data.now}
         ads={data.ads}
         initial={typeof p.tema === "string" ? p.tema : ""}
-        query={typeof p.q === "string" ? p.q.slice(0, 120) : ""}
+        query={query}
       />
       <PhotoCredits />
     </div>

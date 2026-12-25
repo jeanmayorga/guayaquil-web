@@ -1,4 +1,6 @@
 "use client";
+import { MonigotesBanner } from "@/components/MonigotesBanner";
+import { showMonigotes, routeResult } from "@/lib/city/monigotes";
 import { activeDeal } from "@/lib/city/dining";
 import { useState } from "react";
 import Link from "next/link";
@@ -318,6 +320,10 @@ export function Explorer({
       i.tags.filter((t) => interests.has(t)).length
     );
   }
+  const route =
+    !dining && !theme && !area && !kind && !seed && !sort && showMonigotes(now)
+      ? routeResult(q)
+      : undefined;
   const filtered = ideas.filter(
     (i) =>
       matchesIdea(i, theme, q, now) &&
@@ -378,6 +384,7 @@ export function Explorer({
     setDeals(false);
     setSort("");
   }
+  const count = rows.length + (route ? 1 : 0);
   const sponsors = ads.filter(
     (a) => a.product === "sponsor" && a.target === (dining ? "comer" : theme),
   );
@@ -546,13 +553,16 @@ export function Explorer({
         <b role="status">
           {seed && rows.length
             ? "Una idea al azar"
-            : rows.length + " resultados"}
+            : count === 1
+              ? "1 resultado"
+              : count + " resultados"}
         </b>
         <button className="link-more text-sm" onClick={reset}>
           Ver todo
         </button>
       </div>
-      {!rows.length && (
+      {route && <MonigotesBanner result={route} />}
+      {!count && (
         <div className="paper p-8">
           {sort === "popular"
             ? "Todavía no hay suficientes guardados esta semana."

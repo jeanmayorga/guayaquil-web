@@ -1,64 +1,13 @@
+import type { Point } from "@/app/events/venues";
 export const monigotesPath = "/planes/ruta-monigotes-gigantes-2026";
 export const monigotesSources = {
+  taller:
+    "https://guayaquil.gob.ec/ruta-monigotes-gigantes-tradicion-turismo-suroeste-guayaquil/",
   municipio:
     "https://guayaquil.gob.ec/figuras-cine-television-galeria-arte-popular-suroeste-guayaquil/",
   recorrido:
     "https://www.teleamazonas.com/actualidad/noticias/guayaquil/guayaquil-inaugura-ruta-monigotes-gigantes-19-figuras-suburbio-136565/",
 };
-export const monigotesStops = [
-  {
-    id: "doom",
-    name: "Avengers: Doomsday (Doctor Doom)",
-    address: "Capitán Nájera y calle 15",
-  },
-  {
-    id: "avatar",
-    name: "Avatar, Ghost Rider y WALL·E",
-    address: "Alcedo y calle 15",
-  },
-  {
-    id: "encebollado",
-    name: "Encebollado Guayaco y Jurassic World",
-    address: "Calle Décima y Ayacucho",
-  },
-  {
-    id: "jorgito",
-    name: "Jorgito el Guayaco",
-    address: "Pedro Pablo Gómez y calle 16",
-  },
-  {
-    id: "toy-story",
-    name: "Yoshi, Toy Story 5 y Cocardo",
-    address: "Ayacucho y calle 16",
-  },
-  {
-    id: "street-fighter",
-    name: "Street Fighter y Tasmania",
-    address: "Huancavilca y calle 16",
-  },
-  {
-    id: "gollum",
-    name: "American Gothic, Orko y Gollum",
-    address: "Medardo Ángel Silva entre calles 15 y 16",
-  },
-  {
-    id: "coyote",
-    name: "El Coyote y el Correcaminos, Scary Movie",
-    address: "Capitán Nájera y calle 16",
-  },
-  {
-    id: "rugrats",
-    name: "Carlitos (Rugrats)",
-    address: "Febres Cordero entre calles 15 y 16",
-  },
-  { id: "koopa", name: "Castillo Koopa", address: "Capitán Nájera y calle 20" },
-  {
-    id: "roblox",
-    name: "Roblox",
-    address: "Calle 16 entre Capitán Nájera y Medardo Ángel Silva",
-  },
-] as const;
-
 export function monigotesStatus(day: string) {
   if (day < "2026-12-21") return "upcoming";
   if (day <= "2027-01-10") return "season";
@@ -71,9 +20,198 @@ export function showMonigotes(now: string) {
   return monigotesStatus(now.slice(0, 10)) === "season";
 }
 
-export function monigotesMapUrl(address: string, embed = false) {
-  const query = encodeURIComponent(address + ", Guayaquil, Ecuador");
-  return embed
-    ? "https://maps.google.com/maps?q=" + query + "&z=17&output=embed"
-    : "https://www.google.com/maps/search/?api=1&query=" + query;
+// Cruces de OpenStreetMap (25/12/2026). Décima = Santa Elena, 15 = Augusto
+// Dillon, 16 = Balzar y 20 = Genaro Cucalón. En tramos, usamos el punto medio.
+export type Stop = {
+  id: string;
+  name: string;
+  address: string;
+  point: Point;
+  aliases?: string;
+  photos?: Photo[];
+};
+export type Photo = { src: string; label: string; workshop?: boolean };
+const press = "https://guayaquil.gob.ec/wp-content/uploads/2026/12/";
+function photo(number: number, label: string): Photo {
+  return {
+    src: press + "RUTA-MONIGOTES-GIGANTES-0" + number + "-768x512.jpg",
+    label,
+  };
+}
+export const coverPhoto = photo(1, "Doctor Doom");
+export const monigotesStops: Stop[] = [
+  {
+    id: "encebollado",
+    name: "Encebollado Guayaco y Jurassic World",
+    address: "Calle Décima y Ayacucho",
+    point: [-2.193915, -79.907433],
+    aliases: "10 Santa Elena dinosaurios Jurassic Park",
+    photos: [photo(2, "Encebollado Guayaco")],
+  },
+  {
+    id: "avatar",
+    name: "Avatar, Ghost Rider y WALL·E",
+    address: "Alcedo y calle 15",
+    point: [-2.19165, -79.911138],
+    aliases: "Augusto Dillon Walle motorista fantasma",
+    photos: [photo(7, "Avatar"), photo(4, "Ghost Rider")],
+  },
+  {
+    id: "jorgito",
+    name: "Jorgito el Guayaco",
+    address: "Pedro Pablo Gómez y calle 16",
+    point: [-2.192147, -79.912265],
+    aliases: "Balzar",
+  },
+  {
+    id: "toy-story",
+    name: "Yoshi, Toy Story 5 y Cocardo",
+    address: "Ayacucho y calle 16",
+    point: [-2.192821, -79.912467],
+    aliases: "Balzar Mario Bros Frutinovela Buzz Lightyear",
+    photos: [
+      {
+        src: press + "ELABORACION-MONIGOTES-GIGANTES-02-768x511.jpg",
+        label: "Toy Story · en el taller",
+        workshop: true,
+      },
+    ],
+  },
+  {
+    id: "street-fighter",
+    name: "Street Fighter y Tasmania",
+    address: "Huancavilca y calle 16",
+    point: [-2.193419, -79.912633],
+    aliases: "Balzar Taz",
+  },
+  {
+    id: "roblox",
+    name: "Roblox",
+    address: "Calle 16 entre Capitán Nájera y Medardo Ángel Silva",
+    point: [-2.194081, -79.912821],
+    aliases: "Balzar",
+  },
+  {
+    id: "coyote",
+    name: "El Coyote y el Correcaminos, Scary Movie",
+    address: "Capitán Nájera y calle 16",
+    point: [-2.19445, -79.912924],
+    aliases: "Balzar corre caminos",
+  },
+  {
+    id: "rugrats",
+    name: "Carlitos (Rugrats)",
+    address: "Febres Cordero entre calles 15 y 16",
+    point: [-2.195449, -79.91276],
+    aliases: "Augusto Dillon Balzar",
+  },
+  {
+    id: "doom",
+    name: "Avengers: Doomsday (Doctor Doom)",
+    address: "Capitán Nájera y calle 15",
+    point: [-2.194683, -79.912043],
+    aliases: "Augusto Dillon Vengadores Dr Doom Marvel",
+    photos: [coverPhoto],
+  },
+  {
+    id: "gollum",
+    name: "American Gothic, Orko y Gollum",
+    address: "Medardo Ángel Silva entre calles 15 y 16",
+    point: [-2.193835, -79.912267],
+    aliases: "Augusto Dillon Balzar señor anillos masters of the universe",
+  },
+  {
+    id: "koopa",
+    name: "Castillo Koopa",
+    address: "Capitán Nájera y calle 20",
+    point: [-2.193653, -79.916025],
+    aliases: "Genaro Cucalón Mario Bros Bowser",
+  },
+];
+
+export const independent = {
+  id: "futurama",
+  name: "Futurama",
+  address: "Calle 18 y Francisco Segura",
+  aliases: "Bender Leela Zoidberg Mordelón",
+};
+export function monigotesMapUrl(address: string) {
+  return (
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent(address + ", Guayaquil, Ecuador")
+  );
+}
+export function directions(stop: Stop) {
+  return (
+    "https://www.google.com/maps/dir/?api=1&destination=" +
+    stop.point.join(",") +
+    "&travelmode=walking"
+  );
+}
+export function stopUrl(id: string) {
+  return (
+    monigotesPath +
+    (id === independent.id ? "#futurama" : "?parada=" + encodeURIComponent(id))
+  );
+}
+
+const ignore = new Set(
+  "el la en de del las los a al y un una donde ver queda esta hay quiero encontrar calle calles ruta monigote monigotes gigante gigantes guayaquil 2026 cerca mi por mapa fotos".split(
+    " ",
+  ),
+);
+function words(value: string) {
+  return (
+    value
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .match(/[a-z0-9]+/g) ?? []
+  );
+}
+export function findStops(query: string) {
+  const terms = words(query).filter((word) => !ignore.has(word));
+  const matches = (s: Pick<Stop, "name" | "address" | "aliases">) => {
+    const tokens = words([s.name, s.address, s.aliases].join(" "));
+    return terms.every((term) =>
+      tokens.some((token) =>
+        /^\d+$/.test(term) ? token === term : token.startsWith(term),
+      ),
+    );
+  };
+  return {
+    stops: monigotesStops.filter(matches),
+    extra: terms.length > 0 && matches(independent),
+  };
+}
+
+// Resultado destacado del buscador general. Evitar sugerencias para consultas
+// vacías o palabras de relleno como "el", "calle" o "de".
+export function isRouteQuery(query: string) {
+  return /\b(monigotes?|anos? viejos?)\b/.test(words(query).join(" "));
+}
+
+export function routeResult(query: string) {
+  const tokens = words(query);
+  const explicit =
+    tokens.some((t) => t.startsWith("monigo")) ||
+    /\banos? viejos?\b/.test(tokens.join(" "));
+  if (
+    !explicit &&
+    !tokens.some((t) => !ignore.has(t) && (t.length >= 3 || /^\d{2}$/.test(t)))
+  )
+    return;
+  const { stops, extra } = findStops(query);
+  const match = extra ? independent : stops.length === 1 ? stops[0] : undefined;
+  if (match) return { ...match, href: stopUrl(match.id) };
+  if (!explicit && !stops.length) return;
+  const filter = stops.length > 0 && stops.length < monigotesStops.length;
+  return {
+    id: "",
+    name: "Ruta de los Monigotes Gigantes",
+    address: filter
+      ? "Ver " + stops.length + " paradas en el mapa"
+      : "Ver mapa y fotos · 11 paradas",
+    href: monigotesPath + (filter ? "?q=" + encodeURIComponent(query) : ""),
+  };
 }

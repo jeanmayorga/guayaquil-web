@@ -1,9 +1,14 @@
+import { walk, closest } from "../src/lib/city/monigotes-walk";
 import { expect, test } from "bun:test";
 import {
   monigotesStops,
   monigotesStatus,
   showMonigotes,
   monigotesMapUrl,
+  directions,
+  stopUrl,
+  findStops,
+  routeResult,
 } from "../src/lib/city/monigotes";
 
 test("11 locations are unique and each has a map query anchored in Guayaquil", () => {
@@ -19,11 +24,13 @@ test("11 locations are unique and each has a map query anchored in Guayaquil", (
     expect(search.searchParams.get("query")).toBe(
       stop.address + ", Guayaquil, Ecuador",
     );
-    const embed = new URL(monigotesMapUrl(stop.address, true));
-    expect(embed.searchParams.get("q")).toBe(
-      stop.address + ", Guayaquil, Ecuador",
-    );
-    expect(embed.searchParams.get("output")).toBe("embed");
+    const link = new URL(directions(stop));
+    expect(link.searchParams.get("destination")).toBe(stop.point.join(","));
+    expect(link.searchParams.get("travelmode")).toBe("walking");
+    expect(stopUrl(stop.id)).toEndWith("?parada=" + stop.id);
+    expect(stop.point[0]).toBeWithin(-2.2, -2.19);
+    expect(stop.point[1]).toBeWithin(-79.917, -79.907);
+    expect(closest(monigotesStops, stop.point)).toBe(stop);
   }
 });
 
@@ -35,4 +42,70 @@ test("seasonal promotion expires at the earliest reported closing date", () => {
   expect(monigotesStatus("2027-01-11")).toBe("verify");
   expect(monigotesStatus("2027-01-16")).toBe("verify");
   expect(monigotesStatus("2027-01-17")).toBe("archive");
+});
+
+test("búsqueda desde portada por apodo, personaje, dirección y tildes", () => {
+  for (const query of [
+    "monigotes",
+    "ruta de monigotes",
+    "años viejos",
+    "los de la calle 16",
+  ])
+    expect(routeResult(query).id).toBe("");
+  for (const query of [
+    "¿Dónde está el de Avengers?",
+    "doctor doom",
+    "la 15 y capitan najera",
+    "vengadores",
+  ])
+    expect(routeResult(query).id).toBe("doom");
+  expect(routeResult("Roblox").id).toBe("roblox");
+  expect(routeResult("el monigote del encebollado").id).toBe("encebollado");
+  expect(routeResult("bender").id).toBe("futurama");
+  expect(routeResult("concierto")).toBeUndefined();
+  expect(routeResult("")).toBeUndefined();
+  expect(findStops("alcedo").stops.map((s) => s.id)).toEqual(["avatar"]);
+  expect(findStops("calle 16").stops).toHaveLength(7);
+  expect(findStops("zoológico").stops).toHaveLength(0);
+  expect(findStops("monigotes cerca de mí").stops).toHaveLength(11);
+});
+
+test("recorridos cortos y completos mantienen el orden del trazado al cambiar de origen", () => {
+  for (const short of [false, true]) {
+    const route = walk(short);
+    expect(route.stops).toHaveLength(short ? 6 : 11);
+    expect(route.km).toBeWithin(...(short ? [0.45, 0.55] : [1.95, 2.05]));
+    for (const stop of route.stops) {
+      const trip = walk(short, stop.id);
+      expect(trip.path[0]).toEqual(stop.point);
+      expect(trip.stops[0]).toBe(stop);
+      expect(new Set(trip.stops)).toEqual(new Set(route.stops));
+      expect(trip.path.at(-1)).toEqual(trip.stops.at(-1).point);
+      expect(trip.minutes).toBeGreaterThanOrEqual(route.minutes);
+      let last = -1;
+      for (const s of trip.stops) {
+        const next = trip.path.indexOf(s.point, last + 1);
+        expect(next).toBeGreaterThan(last);
+        last = next;
+      }
+    }
+  }
+});
+test("la galería atribuye las fotos a la fuente municipal", () => {
+  const photos = monigotesStops.flatMap((s) => s.photos ?? []);
+  expect(photos.length).toBeGreaterThanOrEqual(5);
+  for (const photo of photos) {
+    expect(new URL(photo.src).hostname).toBe("guayaquil.gob.ec");
+    expect(photo.label).toBeTruthy();
+  }
+});
+
+test("el acceso general mantiene el trazado y el resultado por calle filtra las paradas", () => {
+  expect(routeResult("monigotes").href).toBe(
+    "/planes/ruta-monigotes-gigantes-2026",
+  );
+  expect(routeResult("monigotes calle 16").href).toEndWith(
+    "?q=monigotes%20calle%2016",
+  );
+  expect(routeResult("monigote de doctor doom").href).toEndWith("?parada=doom");
 });

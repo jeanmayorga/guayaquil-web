@@ -1,6 +1,8 @@
 "use client";
 
-import { ChevronDown, Menu, X } from "lucide-react";
+import { useAgendaClock } from "@/app/events/components/useAgendaClock";
+import { monigotesPath, showMonigotes } from "@/lib/city/monigotes";
+import { ChevronDown, Menu, X, Route } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useSaved } from "@/app/events/components/SavePlan";
@@ -12,6 +14,22 @@ import { navigation } from "./navigation";
 
 export function Header() {
   const path = usePathname();
+  const season = showMonigotes(useAgendaClock(""));
+  const items = season
+    ? navigation.flatMap((item) =>
+        item.id === "cine"
+          ? [
+              item,
+              {
+                id: "monigotes",
+                label: "Monigotes",
+                icon: Route,
+                href: monigotesPath,
+              },
+            ]
+          : [item],
+      )
+    : navigation;
   const eventDetail = /^\/(events|eventos)\/[^/]+\/?$/.test(path);
   const saved = useSaved();
   const organizer = useOrganizerHint();
@@ -105,7 +123,7 @@ export function Header() {
           className={open ? "primary-nav expanded" : "primary-nav"}
           aria-label="Principal"
         >
-          {navigation.map(({ id, icon: Icon, label, href, links }) => {
+          {items.map(({ id, icon: Icon, label, href, links }) => {
             if (!links)
               return (
                 <Link
@@ -118,7 +136,9 @@ export function Header() {
                   <Icon
                     size={18}
                     aria-hidden
-                    className={id === "cine" ? "lg:hidden" : ""}
+                    className={
+                      id === "cine" || id === "monigotes" ? "lg:hidden" : ""
+                    }
                   />
                   {label}
                   {id === "planes" &&
@@ -133,7 +153,9 @@ export function Header() {
               ? path === "/cuenta" ||
                 path === "/login" ||
                 (organizer && path === "/publicar")
-              : (id === "eventos" && path.startsWith("/planes/")) ||
+              : (id === "eventos" &&
+                  path.startsWith("/planes/") &&
+                  !(season && path === monigotesPath)) ||
                 links.some(
                   ({ href }) => path === href || path.startsWith(href + "/"),
                 );

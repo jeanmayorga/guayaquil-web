@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CalendarDays, MapPin } from "lucide-react";
+import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import { localNow } from "../../events/calendar";
 import {
+  coverPhoto,
+  monigotesStops,
   monigotesPath,
   monigotesSources,
   monigotesStatus,
@@ -14,7 +16,7 @@ export const revalidate = 300;
 
 const title = "Ruta de los Monigotes Gigantes 2026 en Guayaquil";
 const description =
-  "Ubica a Doctor Doom, Avatar, Jurassic World, el Encebollado Guayaco y más figuras de la ruta de monigotes 2026 con direcciones y mapa.";
+  "Mapa de las 11 paradas de monigotes gigantes de Guayaquil. Busca por personaje o calle, mira fotos y sigue el recorrido completo o corto a pie.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -25,28 +27,74 @@ export const metadata: Metadata = {
     description,
     url: monigotesPath,
     type: "article",
-    images: ["/portada.jpg"],
+    images: [{ url: coverPhoto.src, alt: coverPhoto.label }],
     locale: "es_EC",
   },
 };
 
-export default function MonigotesPage() {
+export default async function MonigotesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    parada?: string;
+    q?: string;
+    vista?: string;
+    ruta?: string;
+  }>;
+}) {
+  const { parada, q, vista, ruta } = await searchParams;
+  const initial = monigotesStops.find((s) => s.id === parada)?.id;
+  const query = !initial && typeof q === "string" ? q.slice(0, 100) : "";
+  const compact =
+    ruta === "corta" &&
+    (!initial || monigotesStops.slice(3, 9).some((s) => s.id === initial));
   const status = monigotesStatus(localNow().slice(0, 10));
 
   return (
-    <article className="wrap py-8">
-      <Link href="/eventos" className="link-more mb-5">
-        <ArrowLeft size={16} aria-hidden /> Agenda de Guayaquil
-      </Link>
-      <p className="eyebrow mb-3">Fin de año · Suroeste de Guayaquil</p>
-      <h1 className="page-title max-w-4xl">{title}</h1>
-      <p className="my-5 max-w-3xl text-lg text-muted-foreground">
-        Este año, las calles del suburbio se llenaron de personajes de cine,
-        videojuegos, cultura popular y gastronomía. Consulta 11 ubicaciones
-        publicadas tras la inauguración del 21 de diciembre, incluida la
-        escenografía de Avengers con Doctor Doom.
-      </p>
-      <div className="paper mb-7 grid gap-3 p-5 sm:grid-cols-2">
+    <article className="wrap pb-10 pt-2 sm:pt-5">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div className="w-full">
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
+            <p className="eyebrow max-sm:!text-[10px]">
+              Suroeste de Guayaquil · 2026
+            </p>
+            <a
+              href="#informacion"
+              className="link-more min-h-8 text-xs sm:text-sm"
+            >
+              <CalendarDays size={15} aria-hidden />
+              Fechas y acceso
+            </a>
+          </div>
+          <h1 className="text-balance text-[1.85rem] font-extrabold leading-[1.04] sm:text-4xl lg:text-5xl">
+            Ruta de los Monigotes Gigantes
+          </h1>
+        </div>
+        <a href="#informacion" className="link-more text-sm">
+          <CalendarDays size={16} aria-hidden />
+          Fechas y acceso
+        </a>
+      </div>
+      {status !== "season" && (
+        <p className="mb-4 rounded-xl bg-muted p-3 font-semibold">
+          {status === "archive"
+            ? "Edición 2026 finalizada. Las ubicaciones son históricas."
+            : status === "verify"
+              ? "Confirma la exhibición antes de salir. Las fechas de cierre publicadas difieren."
+              : "La exhibición se inaugura el 21 de diciembre."}
+        </p>
+      )}
+      <StopMap
+        key={JSON.stringify([initial, query, vista, ruta])}
+        photos={vista === "fotos"}
+        compact={compact}
+        initial={initial}
+        query={query}
+      />
+      <div
+        id="informacion"
+        className="paper my-6 grid scroll-mt-4 gap-5 p-5 sm:grid-cols-2"
+      >
         <div>
           <h2 className="flex items-center gap-2 font-extrabold">
             <CalendarDays size={19} aria-hidden /> Fechas y horarios
@@ -75,9 +123,7 @@ export default function MonigotesPage() {
         </div>
       </div>
 
-      <StopMap />
-
-      <section className="paper mt-7 p-5">
+      <section id="futurama" className="paper mt-7 scroll-mt-4 p-5">
         <h2 className="text-xl font-extrabold">
           Futurama · Exhibición independiente
         </h2>
@@ -105,9 +151,17 @@ export default function MonigotesPage() {
       <section className="mt-8 border-t pt-5 text-sm text-muted-foreground">
         <h2 className="font-bold text-foreground">Fuentes y actualización</h2>
         <p className="mt-2">
-          Información consultada el 24 de diciembre de 2026. Las ubicaciones
-          corresponden a las referencias publicadas, no a puntos GPS ni a una
-          ruta peatonal verificada.
+          Información revisada el 25 de diciembre de 2026. Los puntos son
+          aproximados. Usamos los cruces y el centro de las cuadras publicadas.
+          Los recorridos sugeridos siguen calles de{" "}
+          <a
+            className="link-more"
+            href="https://www.openstreetmap.org/copyright"
+          >
+            OpenStreetMap
+          </a>
+          , sin verificación en terreno. Calculamos el tiempo a 4 km/h desde la
+          primera parada, sin esperas ni desvíos.
         </p>
         <ul className="mt-2 space-y-2">
           <li>
@@ -122,6 +176,9 @@ export default function MonigotesPage() {
           </li>
         </ul>
       </section>
+      <Link href="/eventos" className="link-more mt-5">
+        Ver agenda de Guayaquil <ArrowRight size={16} aria-hidden />
+      </Link>
     </article>
   );
 }
