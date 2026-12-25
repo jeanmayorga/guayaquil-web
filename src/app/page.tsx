@@ -1,4 +1,5 @@
-import { monigotesPath, showMonigotes } from "@/lib/city/monigotes";
+import { MonigotesBanner } from "@/components/MonigotesBanner";
+import { showMonigotes } from "@/lib/city/monigotes";
 import { LocalNav } from "@/components/Local";
 import { Moods } from "./descubrir/CityNav";
 import { cityData } from "@/lib/city/data";
@@ -7,6 +8,7 @@ import { TicketBanner } from "./tickets/TicketBanner";
 import Image from "next/image";
 import {
   ArrowRight,
+  Sparkles,
   CalendarDays,
   Search,
   Music2,
@@ -17,7 +19,6 @@ import {
   Mic2,
   Paintbrush,
   Palette,
-  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { IntentLink } from "@/components/IntentLink";
@@ -135,23 +136,7 @@ export default async function Home() {
           </IntentLink>
         ))}
       </nav>
-      {showMonigotes(now) && (
-        <Link
-          href={monigotesPath}
-          className="mt-5 flex items-center gap-4 rounded-2xl bg-[#0b3441] px-5 py-4 text-white hover:underline"
-        >
-          <Sparkles className="shrink-0 text-[#ffdb96]" aria-hidden />
-          <span className="flex-1">
-            <strong className="block text-lg">
-              Ruta de los Monigotes Gigantes 2026
-            </strong>
-            <span className="text-sm text-white/85">
-              Encuentra las 11 paradas del suroeste en el mapa.
-            </span>
-          </span>
-          <ArrowRight aria-hidden className="shrink-0" />
-        </Link>
-      )}
+      {showMonigotes(now) && <MonigotesBanner />}
       <section className="mt-10 md:mt-12">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <h2 className="section-title">Planes destacados</h2>
