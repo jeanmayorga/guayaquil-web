@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { chain, cinemaName, fullCinema } from "@/lib/city/cinema-links";
+import { ChainLogo } from "./CinemaIdentity";
+import { cinemaPlace } from "@/lib/city/cinema-places";
+import { chain, fullCinema } from "@/lib/city/cinema-links";
 import {
   hourLabel,
   labelWidth,
@@ -169,11 +171,10 @@ export function Timeline({
                 aria-label={fullCinema(cinema)}
               >
                 <div className={styles.name}>
-                  <strong>
-                    {cinemaName(cinema).replace(/^Supercines /, "")}
-                  </strong>
+                  <ChainLogo brand={chain(cinema)} small />
+                  <strong className="mt-1">{cinemaPlace(cinema).name}</strong>
                   <span>
-                    {chain(cinema)}
+                    {cinemaPlace(cinema).area}
                     {km != null &&
                       " · " + km.toFixed(1).replace(".", ",") + " km"}
                   </span>

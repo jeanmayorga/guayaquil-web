@@ -96,7 +96,7 @@ export function Listing({
           <input
             type="search"
             aria-label="Buscar película o cine"
-            placeholder="Buscar película o cine"
+            placeholder="Buscar película, cine o sector"
             className="field-input !pl-10 !text-base"
             maxLength={160}
             value={filters.query}

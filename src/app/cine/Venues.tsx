@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ChainLogo } from "./CinemaIdentity";
+import { cinemaPlace } from "@/lib/city/cinema-places";
 import { MapPin } from "lucide-react";
 import {
   chains,
@@ -26,7 +28,7 @@ export function Venues({ page }: { page?: CinemaPage }) {
             prefetch={false}
             href={chainPath(brand)}
           >
-            {brand} en Guayaquil →
+            <ChainLogo brand={brand} /> en Guayaquil →
           </Link>
           <div className="mt-2 flex flex-wrap gap-2">
             {cinemaPages
@@ -58,6 +60,7 @@ export function VenueDetails({
   now: string;
 }) {
   if (!page.venue) return null;
+  const { area, street, directions } = cinemaPlace(page.venue);
   const point = cinemaPoints[page.venue],
     [lat, lon] = point;
   const bbox = [lon - 0.008, lat - 0.005, lon + 0.008, lat + 0.005].join(",");
@@ -80,6 +83,9 @@ export function VenueDetails({
     <section className="paper mt-5 grid gap-4 p-4 md:grid-cols-2">
       <div>
         <h2 className="text-xl font-extrabold">Cómo llegar a {page.name}</h2>
+        <p className="mt-2 font-semibold">
+          {area} · {street}
+        </p>
         <p className="mt-2 text-sm">
           {prices.length
             ? "Entradas generales desde " +
@@ -90,10 +96,7 @@ export function VenueDetails({
               : "Consulta el precio en la boletería de Multicines."}
         </p>
         <a
-          href={
-            "https://www.google.com/maps/search/?api=1&query=" +
-            encodeURIComponent(page.name + ", Ecuador")
-          }
+          href={directions}
           className="link-more mt-3"
           target="_blank"
           rel="noopener noreferrer"

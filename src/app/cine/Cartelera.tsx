@@ -17,6 +17,7 @@ import {
 } from "@/lib/city/movie-identity";
 import { localNow } from "../events/calendar";
 import { monigotesPath, showMonigotes } from "@/lib/city/monigotes";
+import { ChainLogo } from "./CinemaIdentity";
 import { Compare } from "./Compare";
 import { Listing } from "./Listing";
 import { FilmPicker } from "./FilmPicker";
@@ -251,11 +252,14 @@ export function Cartelera({
             </nav>
           )}
           <div className="flex flex-wrap items-center justify-between gap-x-2">
-            <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-4xl">
-              {scope
-                ? "Cartelera de " + scope.name
-                : "Cartelera de cine en Guayaquil"}
-            </h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              {scope && <ChainLogo brand={scope.brand} />}
+              <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-4xl">
+                {scope
+                  ? "Cartelera de " + scope.name
+                  : "Cartelera de cine en Guayaquil"}
+              </h1>
+            </div>
             <div className="flex items-center gap-4 text-sm font-bold">
               <p
                 className={

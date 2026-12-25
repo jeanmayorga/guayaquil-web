@@ -1,6 +1,7 @@
 import { favoriteOrder } from "./movie-favorites";
 import { slugify } from "@/lib/utils";
-import { chain, fullCinema } from "./cinema-links";
+import { chain } from "./cinema-links";
+import { matchesCinema } from "./cinema-places";
 import { languageLabel } from "./cinema-timeline";
 import type { Showing } from "./cinema";
 import { cinemaPoints } from "./locations";
@@ -21,6 +22,7 @@ export type Film = {
   alias?: string;
   matchedVenue?: string;
   matchedChain?: string;
+  matchedQuery?: string;
   poster?: string;
   filmId?: string;
   href: string;
@@ -60,6 +62,7 @@ export function filmHref(film: Film, filters: Filters, selected?: Slot) {
   const brand = filters.chain || film.matchedChain;
   if (venue) params.set("sala", venue);
   if (brand) params.set("cadena", brand);
+  if (!venue && film.matchedQuery) params.set("q", film.matchedQuery);
   if (filters.sub) params.set("idioma", "sub");
   if (filters.from) params.set("desde", filters.from);
   if (filters.cheap) params.set("orden", "precio");
@@ -108,10 +111,7 @@ export function findFilms(
           (!filters.sub || languageLabel(s.format) === "SUB") &&
           (!filters.venue || s.cinema === filters.venue) &&
           (!filters.chain || chain(s.cinema).toLowerCase() === filters.chain) &&
-          (!terms.length ||
-            terms.every((word) =>
-              slugify(fullCinema(s.cinema)).includes(word),
-            )),
+          (!terms.length || matchesCinema(s.cinema, terms)),
       );
       times.sort(
         (a, b) =>
@@ -129,7 +129,10 @@ export function findFilms(
           : terms.length && times.every((t) => chain(t.cinema) === brand)
             ? { matchedChain: brand.toLowerCase() }
             : {};
-      return [{ ...film, times, ...match }];
+      // Si la búsqueda abarca varias sedes, conserva el sector al abrir la película.
+      const matchedQuery =
+        terms.length && !match.matchedVenue ? terms.join(" ") : undefined;
+      return [{ ...film, times, ...match, matchedQuery }];
     })
     .sort((a, b) => compareSlots(a.times[0], b.times[0], filters.cheap, point));
 }
