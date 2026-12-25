@@ -11,16 +11,17 @@ import { movieRoutes } from "@/lib/public-routes";
 import { withQuery, type Query } from "@/lib/urls";
 import { Cartelera } from "../Cartelera";
 import { cinemaPage, inScope } from "@/lib/city/cinema-venues";
-import { cinemaMeta, filmMeta } from "../metadata";
+import { cinemaMeta, filmMeta, scopeMeta } from "../metadata";
 
 type Props = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<Query>;
 };
+const todaysShows = cache(() => cinema());
 const resolve = cache(async (slug: string) => {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 100) notFound();
   const path = "/cine/" + slug;
-  const shows = await cinema();
+  const shows = await todaysShows();
   const rows = shows.filter((s) => s.publicPath === path);
   if (rows.length) return { path, shows, rows, title: rows[0].title };
   const release = (await premieres()).find((f) => f.path === path);
@@ -44,15 +45,9 @@ export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const scope = cinemaPage(slug);
   if (scope)
-    return cinemaMeta(
-      scope.path,
-      scope.name + " | Cartelera y horarios de hoy en Guayaquil",
-      "Revisa las películas de hoy en " +
-        scope.name +
-        ", Guayaquil. Compara horarios, idiomas y formatos. " +
-        (scope.venue
-          ? "Encuentra el mapa, entradas y dónde comer cerca."
-          : "Elige tu complejo y consulta entradas."),
+    return scopeMeta(
+      scope,
+      (await todaysShows()).filter((s) => inScope(scope, s.cinema)),
     );
   const { path, rows, title, release } = await resolve(slug);
   if (release)
@@ -75,7 +70,7 @@ export default async function Movie({ params, searchParams }: Props) {
   const { slug } = await params;
   const page = cinemaPage(slug);
   if (page) {
-    const [all, query] = await Promise.all([cinema(), searchParams]);
+    const [all, query] = await Promise.all([todaysShows(), searchParams]);
     return (
       <Cartelera
         scope={page}

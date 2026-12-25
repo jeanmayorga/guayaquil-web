@@ -94,6 +94,8 @@ export function Cartelera({
   const film = rows?.[0];
   const label = rows ? movieLabel(rows) : "";
   const films = rows ? [] : [...groups.values()].map(card);
+  const ended =
+    films.length > 0 && films.every((f) => f.times.every((s) => s.time < now));
   const suggestions = [...groups.values()].flatMap((g) =>
     g[0].publicPath && g.some((s) => s.time >= now)
       ? [
@@ -127,7 +129,7 @@ export function Cartelera({
             graph={cinemaGraph(
               scope?.path ?? "/cine",
               scope?.name ?? "Cine en Guayaquil",
-              findFilms(films, initial, now).flatMap((f) =>
+              (ended ? films : findFilms(films, initial, now)).flatMap((f) =>
                 f.href.startsWith("/cine/")
                   ? [{ name: f.label, path: f.href }]
                   : [],
@@ -250,7 +252,9 @@ export function Cartelera({
           )}
           <div className="flex flex-wrap items-center justify-between gap-x-2">
             <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-4xl">
-              {scope ? scope.name : "Cine en Guayaquil"}
+              {scope
+                ? "Cartelera de " + scope.name
+                : "Cartelera de cine en Guayaquil"}
             </h1>
             <div className="flex items-center gap-4 text-sm font-bold">
               <p

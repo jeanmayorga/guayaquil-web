@@ -11,8 +11,8 @@ import { Poster } from "../Poster";
 export const dynamic = "force-dynamic";
 export const metadata = cinemaMeta(
   "/cine/estrenos",
-  "Próximos estrenos de cine en Ecuador | Preventas en Guayaquil",
-  "Consulta las fechas de estreno anunciadas en Ecuador, tráilers y funciones en preventa en Guayaquil.",
+  "Estrenos de cine en Guayaquil | Fechas y preventas",
+  "Descubre qué películas llegan a Guayaquil, mira los tráilers y guarda tus favoritas para recibir avisos de preventa y estreno.",
 );
 export default async function Estrenos() {
   const films = await premieres();

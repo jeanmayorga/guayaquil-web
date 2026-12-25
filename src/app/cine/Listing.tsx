@@ -48,6 +48,40 @@ export function Listing({
   const missing = Object.keys(cinemaPoints).filter(
     (name) => (!scope || inScope(scope, name)) && !reported.has(name),
   );
+  const dayEnded =
+    films.length > 0 &&
+    films.every((f) => f.times.every((s) => s.time < clock));
+  if (dayEnded)
+    return (
+      <section className="my-4">
+        <h2 className="text-xl font-extrabold">Estas funciones ya empezaron</h2>
+        <p className="my-2 text-sm text-muted-foreground">
+          Consulta las películas de hoy o revisa los{" "}
+          <Link className="link-more" href="/cine/estrenos">
+            próximos estrenos
+          </Link>
+          .
+        </p>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {films.map((film) => (
+            <li
+              key={film.href}
+              className="paper flex items-center justify-between gap-2 px-4 py-3"
+            >
+              <Link
+                className="link-more min-w-0 break-words"
+                prefetch={false}
+                href={film.href}
+                data-action="cine_open"
+                data-title={film.title}
+              >
+                {film.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
   const change = (v: Partial<Filters>) => set((old) => ({ ...old, ...v }));
   return (
     <>

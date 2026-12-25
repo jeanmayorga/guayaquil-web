@@ -4,7 +4,7 @@ import {
   movieGenre,
   movieKey,
 } from "../src/lib/city/movie-identity";
-import { filmMeta, listingMeta } from "../src/app/cine/metadata";
+import { filmMeta, listingMeta, scopeMeta } from "../src/app/cine/metadata";
 test("una sola reserva por variantes ortográficas sin confundir secuelas o sedes", () => {
   expect(movieKey(" La psicópata ")).toBe("LA PSICOPATA");
   expect(movieKey("La psicopata 2")).not.toBe(movieKey("La Psicópata"));
@@ -16,7 +16,9 @@ test("el resultado de búsqueda describe la cartelera real", () => {
     { title: "DUNA 3", cinema: "Supercines Ceibos", format: "2D Subtitulada" },
   ];
   const m = filmMeta("/cine/duna-3", "DUNA 3", rows);
-  expect(m.title.absolute).toBe("Duna 3 en Guayaquil | Horarios y entradas");
+  expect(m.title.absolute).toBe(
+    "Duna 3 en Guayaquil | Horarios de hoy y entradas",
+  );
   expect(m.description).toContain("subtituladas");
   expect(m.description).not.toContain("Multicines");
   expect(m.alternates.canonical).toBe("/cine/duna-3");
@@ -211,4 +213,38 @@ test("la duración no se anuncia cuando las fuentes difieren y se distingue cada
   expect(slotToken({ ...times[0], session: 14 })).not.toBe(
     slotToken({ ...times[0], session: 15 }),
   );
+});
+
+test("los formatos y las películas corresponden a la sede, sin duplicar funciones ni inventar horarios", () => {
+  const site = cinemaPage("supercines-ceibos");
+  const shows = [
+    {
+      title: "AVENGERS",
+      cinema: site.venue,
+      format: "2D Doblada Infinity Vision",
+    },
+    { title: "AVENGERS", cinema: site.venue, format: "2D Subtitulada" },
+  ];
+  const meta = scopeMeta(site, shows);
+  expect(meta.description).toContain("1 película");
+  expect(meta.description).toContain("Infinity Vision");
+  expect(meta.description).not.toContain("IMAX");
+  expect(meta.title.absolute).toStartWith(site.name);
+  expect(scopeMeta(site, []).description).toContain("Aún no hay funciones");
+  expect(scopeMeta(cinemaPage("multicines"), []).title.absolute).toContain(
+    "Multicines Guayaquil",
+  );
+  const film = filmMeta("/cine/avengers", "AVENGERS", [
+    ...shows,
+    {
+      title: "AVENGERS",
+      cinema: "San Marino",
+      format: "2D ESP",
+      room: "SALA INFINITY VISION",
+    },
+  ]);
+  expect(film.description).toContain("Multicines y Supercines");
+  expect(film.description.match(/Infinity Vision/g)).toHaveLength(1);
+  expect(film.description).toContain("en español y subtituladas");
+  expect(film.openGraph.description).toBe(film.description);
 });

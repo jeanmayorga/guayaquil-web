@@ -165,6 +165,7 @@ export function Compare({
   const [filters, setFilters] = useState(initial);
   const [timeline, setTimeline] = useState(initial.timeline);
   const [allDay, setAllDay] = useState(!rows.some((s) => s.time >= now));
+  const ended = rows.length > 0 && rows.every((s) => s.time < clock);
   const [origin, setOrigin] = useState<Origin>();
   const [format, setFormat] = useState("");
   const [picked, setPicked] = useState(initial.selected);
@@ -180,7 +181,10 @@ export function Compare({
       (!filters.venue || s.cinema === filters.venue) &&
       (!filters.chain || chain(s.cinema).toLowerCase() === filters.chain) &&
       (!filters.sub || languageLabel(s.format) === "SUB") &&
-      (!format || s.format === format || languageLabel(s.format) === format),
+      (!format ||
+        s.format === format ||
+        languageLabel(s.format) === format ||
+        (format === "Infinity Vision" && s.format.includes(format))),
   );
   const saved = useSaved();
   const groups = [...Map.groupBy(visible, (s) => s.cinema)]
@@ -224,7 +228,9 @@ export function Compare({
     const short = [
       s.format.split(" · ")[0],
       lang,
-      ...["IMAX", "MCX", "ICE", "D-BOX"].filter((f) => s.format.includes(f)),
+      ...["IMAX", "MCX", "ICE", "D-BOX", "Infinity Vision"].filter((f) =>
+        s.format.includes(f),
+      ),
       s.format.split(" · ").includes("VIP") ? "VIP" : "",
     ]
       .filter((v, i, a) => v && v !== "Español" && a.indexOf(v) === i)
@@ -252,7 +258,7 @@ export function Compare({
     );
   }
   const change = (v: Partial<Filters>) => {
-    if (v.sub) setFormat("");
+    if (v.sub && format !== "Infinity Vision") setFormat("");
     if (v.cheap) setTimeline(false);
     setFilters((old) => ({ ...old, ...v }));
   };
@@ -282,12 +288,17 @@ export function Compare({
           value={format}
           onChange={(e) => {
             setFormat(e.target.value);
-            change({ sub: false });
+            if (e.target.value !== "Infinity Vision") change({ sub: false });
           }}
         >
           <option value="">Todos los formatos</option>
           <option value="ESP">Español</option>
           <option value="SUB">Subtitulada</option>
+          {rows.some((s) => s.format.includes("Infinity Vision")) && (
+            <option value="Infinity Vision">
+              Infinity Vision · Todos los idiomas
+            </option>
+          )}
           {[...new Set(rows.map((s) => s.format))].map((f) => (
             <option key={f}>{f}</option>
           ))}
@@ -346,7 +357,22 @@ export function Compare({
       )}
       {!groups.length ? (
         <p className="paper p-5" role="status">
-          No quedan funciones con esta selección. Revisa otro horario o la{" "}
+          {ended
+            ? "Las funciones publicadas para hoy ya empezaron. "
+            : "No quedan funciones con esta selección. "}
+          {ended && (
+            <button
+              type="button"
+              className="link-more"
+              onClick={() => {
+                setTimeline(true);
+                setAllDay(true);
+              }}
+            >
+              Ver horarios del día
+            </button>
+          )}{" "}
+          Consulta la{" "}
           <Link href="/cine" className="link-more">
             cartelera de hoy
           </Link>
