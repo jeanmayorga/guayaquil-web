@@ -1,5 +1,5 @@
 const key = "guayaquil:avisos";
-type Settings = { token: string; news: boolean };
+type Settings = { token: string; news: boolean; weekly?: boolean };
 export function settings(): Settings | null {
   try {
     return JSON.parse(localStorage.getItem(key) || "null");
@@ -23,7 +23,11 @@ export function supported() {
       "Notification" in window,
   );
 }
-export async function subscribe(saved: string[], news: boolean) {
+export async function subscribe(
+  saved: string[],
+  news: boolean,
+  weekly = false,
+) {
   if (!supported())
     throw Error("Usa un navegador compatible con notificaciones.");
   if ((await Notification.requestPermission()) !== "granted")
@@ -31,7 +35,11 @@ export async function subscribe(saved: string[], news: boolean) {
       "Los avisos están bloqueados. Puedes permitirlos en tu navegador.",
     );
   const previous = settings();
-  const config = { token: previous?.token ?? crypto.randomUUID(), news };
+  const config = {
+    token: previous?.token ?? crypto.randomUUID(),
+    news,
+    weekly,
+  };
   localStorage.setItem(key + "-pending", config.token);
   await navigator.serviceWorker.register("/push.js");
   const reg = await navigator.serviceWorker.ready;

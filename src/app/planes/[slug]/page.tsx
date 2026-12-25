@@ -1,3 +1,4 @@
+import { FreePage, freeMeta } from "../Free";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, MapPin } from "lucide-react";
@@ -19,6 +20,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   if (!Object.hasOwn(pages, slug)) notFound();
+  if (slug === "gratis") return freeMeta;
   const { title, intro: description } = pages[slug];
   const url = "/planes/" + slug;
   return {
@@ -31,6 +33,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params }: Props) {
   const { slug } = await params;
   if (!Object.hasOwn(pages, slug)) notFound();
+  if (slug === "gratis") return <FreePage />;
   const { title, intro } = pages[slug];
   const now = localNow();
   const rows = (await upcomingCards(now)).filter(
@@ -47,7 +50,6 @@ export default async function Page({ params }: Props) {
       matches(e, {
         ...defaults,
         categoria: slug === "conciertos" ? "musica" : "",
-        precio: slug === "gratis" ? "gratis" : "",
       }),
   );
   const groups = new Map<string, EventCard[]>();
@@ -77,20 +79,18 @@ export default async function Page({ params }: Props) {
             {name}
           </Link>
         ))}
-        <Link href="/events" className="link-more mx-2">
+        <Link href="/eventos" className="link-more mx-2">
           Ver agenda <ArrowRight size={17} />
         </Link>
       </nav>
       {!result.length ? (
         <div className="paper p-6">
           <h2 className="text-2xl">
-            {slug === "gratis"
-              ? "Aún no hay eventos con entrada libre confirmada"
-              : "Por ahora no hay funciones en esta selección"}
+            Por ahora no hay funciones en esta selección
           </h2>
           <p className="mt-2 text-muted-foreground">
             Puedes explorar los paseos de la guía o consultar{" "}
-            <Link className="link-more" href="/events">
+            <Link className="link-more" href="/eventos">
               otras fechas
             </Link>
             .
@@ -107,7 +107,7 @@ export default async function Page({ params }: Props) {
                   <Link
                     className="hover:underline"
                     href={
-                      "/events?vista=mapa&q=" +
+                      "/eventos?vista=mapa&q=" +
                       encodeURIComponent(venue(events[0]))
                     }
                   >
@@ -125,30 +125,22 @@ export default async function Page({ params }: Props) {
         </section>
       )}
       <section className="mt-12">
-        <h2 className="section-title mb-5">
-          {slug === "gratis"
-            ? "Paseos de acceso libre"
-            : "Más ideas para salir"}
-        </h2>
-        <GuideCards
-          rows={
-            slug === "gratis"
-              ? [
-                  [
-                    "las-penas-cerro-santa-ana",
-                    "Calle Numa Pompilio Llona",
-                    "/block2.jpg",
-                  ],
-                  ["puerto-santa-ana", "Paseo junto al río", "/block3.webp"],
-                  [
-                    "parque-seminario-iguanas",
-                    "Parque Seminario",
-                    "/block5.jpg",
-                  ],
-                ]
-              : undefined
-          }
-        />
+        <h2 className="section-title mb-5">Más ideas para salir</h2>
+        <div className="mb-5 flex flex-wrap gap-3">
+          <Link className="chip" href="/descubrir?tema=gratis">
+            Todos los planes gratis
+          </Link>
+          <Link className="chip" href="/descubrir?tema=museos">
+            Museos y exposiciones
+          </Link>
+          <Link className="chip" href="/descubrir?tema=municipio">
+            Agenda municipal
+          </Link>
+          <Link className="chip" href="/descubrir?tema=ferias">
+            Ferias y mercados
+          </Link>
+        </div>
+        <GuideCards />
       </section>
       {!result.length && !!rows.length && (
         <section className="mt-12">

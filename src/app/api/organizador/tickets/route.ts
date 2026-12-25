@@ -1,3 +1,4 @@
+import { includeEventPaths } from "@/app/events/services";
 import { organizer, problem, reply } from "@/lib/organizer/session";
 import { readInput } from "@/lib/tickets/http";
 import { moderation } from "@/lib/tickets/validation";
@@ -11,7 +12,10 @@ export async function GET() {
   const { data, error } = await session.db.rpc("ticket_inbox");
   if (error?.code === "42501") return denied();
   if (error) return problem(503, "No pudimos abrir la bandeja de tickets.");
-  return reply({ email: session.email, items: data });
+  return reply({
+    email: session.email,
+    items: await includeEventPaths(session.db, data),
+  });
 }
 
 export async function POST(request: Request) {

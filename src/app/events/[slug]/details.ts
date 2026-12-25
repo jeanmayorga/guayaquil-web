@@ -1,3 +1,4 @@
+import { eventPath, uniqueEvents } from "@/lib/urls";
 import { eventDate, period } from "../calendar";
 import { classify, priceLabel } from "../discover";
 import { practical, practicalLine } from "../editorial";
@@ -111,11 +112,14 @@ export function suggestions(
   organizers: Record<string, string>,
 ) {
   const topics = classify(event.name, event.slug, event.category);
-  const options = rows.filter(
-    (e) =>
-      e.id !== event.id &&
-      e.sale_status !== "postponed" &&
-      e.sale_status !== "sold_out",
+  const options = uniqueEvents(
+    rows.filter(
+      (e) =>
+        e.id !== event.id &&
+        eventPath(e) !== eventPath(event) &&
+        e.sale_status !== "postponed" &&
+        e.sale_status !== "sold_out",
+    ),
   );
   const matchesTopic = (e: EventCard) =>
     classify(e.name, e.slug, e.category).some((k) => topics.includes(k));

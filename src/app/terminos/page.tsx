@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "11 de diciembre de 2026";
+const UPDATED = "14 de diciembre de 2026";
 
 export default function TerminosPage() {
   return (
@@ -38,8 +38,8 @@ export default function TerminosPage() {
             Guayaquil.app es una agenda cultural informativa que reúne y
             organiza información pública sobre eventos, conciertos y shows en
             Guayaquil, Ecuador, además de una guía turística de la ciudad. El
-            sitio es gratuito y su propósito es ayudarte a descubrir qué hacer
-            en la ciudad.
+            acceso a la agenda es gratuito y su propósito es ayudarte a
+            descubrir qué hacer en la ciudad.
           </p>
 
           <h2>Exactitud de la información</h2>
@@ -72,9 +72,110 @@ export default function TerminosPage() {
             contacto por WhatsApp. Una consulta no reserva entradas. La revisión
             no garantiza la autenticidad ni el acceso al evento. Comprueba la
             transferencia con la boletería antes de pagar. Guayaquil.app no
-            procesa pagos.
+            procesa pagos de entradas.
           </p>
 
+          <h2>Publicaciones y promoción</h2>
+          <p>
+            Verifica tu correo y envía los cambios al equipo editorial. Al
+            proponer una ficha declaras que tienes permiso para compartir sus
+            datos e imágenes. Podemos devolver o retirar contenido incorrecto.
+            Las campañas llevan una indicación de publicidad. Solicitar una
+            propuesta no genera cobros.
+          </p>
+          <h2>Anuncios por 30 días</h2>
+          <p>
+            Tras la aprobación editorial, el anunciante puede realizar un pago
+            único de USD 100 con IVA incluido a través de PayPhone. El mensaje
+            aprobado se identifica como publicidad en el destino elegido durante
+            30 días desde la confirmación del pago. No se renueva
+            automáticamente. Puede compartir espacio con otros anuncios y no
+            modifica los votos ni garantiza resultados. Consulta el estado en{" "}
+            <Link href="/espacios#pedidos">Mis compras</Link>.
+          </p>
+          <h2>Invitaciones y espacios destacados</h2>
+          <p>
+            Las cinco plantillas se pueden previsualizar gratuitamente con marca
+            de agua. Estándar cuesta USD 9,99 por invitación e incluye enlace,
+            mapa, cuenta regresiva y confirmaciones. Premium cuesta USD 19,99 e
+            incluye además música y control de ingreso por QR. Los datos del
+            diseño quedan fijos al pagar. Comparte el enlace solo con los
+            invitados. Puedes pausarlo desde Mis compras. Se admite una
+            respuesta por navegador y hasta 1.000 respuestas por invitación. La
+            lista cierra doce horas después del inicio. Usa únicamente textos,
+            imágenes y música que tengas permiso de compartir.
+          </p>
+          <p>
+            Registrar un evento o local es gratis y requiere revisión. Los
+            eventos destacados cuestan USD 10 por hasta siete días en Descubrir,
+            con límite al inicio del evento. Los negocios destacados cuestan USD
+            15 por treinta días en Dónde comer y Descubrir. El plazo corre desde
+            la confirmación del pago. Retirar la ficha interrumpe su
+            visibilidad. Las posiciones se comparten y se identifican como
+            publicidad. No se garantizan visitas ni ventas.
+          </p>
+          <p>
+            Son pagos únicos con IVA incluido a través de PayPhone. Si el
+            regreso se interrumpe, pulsa Verificar pago en{" "}
+            <Link href="/espacios#pedidos">Mis compras</Link> antes de volver a
+            pagar. Para problemas o solicitudes de devolución,{" "}
+            <Link href="/contacto">contáctanos</Link> con la referencia del
+            pedido.
+          </p>
+          <h2>Servicios para negocios y organizadores</h2>
+          <p>
+            Por USD 7 el afiche individual incluye dos imágenes PNG y un enlace
+            al evento elegido. Revisa la muestra y asegúrate de tener permiso
+            para publicarla. Los archivos reflejan los datos al comprar. La
+            difusión en redes corre por tu cuenta.
+          </p>
+          <p>
+            El menú QR cuesta USD 19 al mes, la página de organizador USD 29 y
+            las reservas USD 39 por local al mes. Los precios incluyen IVA. Cada
+            pago activa un mes desde la confirmación. Puedes renovar manualmente
+            en los últimos siete días para sumar un mes al vencimiento o
+            reactivar después por un mes desde el nuevo pago. No hay débitos
+            automáticos. Pausar una página no detiene el plazo. Los servicios de
+            restaurantes requieren una ficha aprobada y visible. Al vencer, la
+            página queda fuera de línea hasta la renovación.
+          </p>
+          <p>
+            El restaurante mantiene actualizados los precios, productos,
+            horarios y cupos. Los pedidos se coordinan en WhatsApp. Las reservas
+            son gratuitas para el comensal y se confirman según los cupos de
+            cada turno. Si el local cambia los horarios o pausa la página, debe
+            atender las reservas previas o comunicar y gestionar su cancelación.
+            El cliente puede cancelar antes del turno en el mismo navegador. El
+            local solo debe usar los datos para gestionar la reserva.
+          </p>
+          <p>
+            La página del organizador reúne eventos propios, publicados y
+            vigentes. Las visitas y clics son indicadores orientativos. Los
+            servicios no incluyen entradas ni publicidad destacada. Para revisar
+            un cobro, consulta <Link href="/espacios#pedidos">Mis compras</Link>
+            .
+          </p>
+          <h2>Cartelera semanal</h2>
+          <p>
+            La muestra es gratuita. Por un pago único de USD 15 puedes descargar
+            una historia en PNG y un PDF con enlaces para hasta cuatro funciones
+            de un establecimiento en un período de siete días. La compra no
+            incluye publicidad, entradas ni renovación automática. Debes tener
+            autorización del establecimiento u organizador. Revisa la muestra
+            antes de pagar. PayPhone procesa el pago. Los archivos quedan
+            disponibles en tu cuenta al confirmarlo. Puedes corregir una vez las
+            horas de las funciones futuras manteniendo el día. Vuelve a
+            descargar los archivos para compartir los cambios. Para consultas
+            sobre pagos o problemas con la entrega,
+            <Link href="/contacto"> contáctanos</Link> con la referencia de tu
+            pedido.
+          </p>
+          <h2>Rutas, cine y gastronomía</h2>
+          <p>
+            Los presupuestos son orientativos. Confirma precios, disponibilidad,
+            horarios, reservas y tiempos de traslado con cada establecimiento.
+            Compartir una ruta o votar no reserva servicios.
+          </p>
           <h2>Propiedad intelectual</h2>
           <p>
             El diseño, los textos originales (como la guía de la ciudad) y la
@@ -86,6 +187,14 @@ export default function TerminosPage() {
             <Link href="/contacto">página de contacto</Link>.
           </p>
 
+          <h2>Comunidad de Guayaquil</h2>
+          <p>
+            Solo puedes proponer fichas locales que estés autorizado a
+            representar. Revisamos las solicitudes antes de publicarlas y
+            podemos retirarlas. El responsable debe mantener los datos vigentes
+            y retirar la ficha cuando deje de ser válida. Las compras y acuerdos
+            con terceros se gestionan directamente con ellos.
+          </p>
           <h2>Uso aceptable</h2>
           <p>
             Te comprometes a usar el sitio de forma lícita y a no intentar

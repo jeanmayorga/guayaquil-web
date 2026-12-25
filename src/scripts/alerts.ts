@@ -1,7 +1,9 @@
+import { movieUpdates, type MovieStatus } from "../lib/city/movie-favorites";
 import { isDeepStrictEqual } from "node:util";
 import { sendNotification } from "web-push";
 import { alertEvents } from "../app/events/actions";
-import { changes, snapshot } from "../lib/alert-changes";
+import { localNow } from "../app/events/calendar";
+import { changes, snapshot, weekendDigest } from "../lib/alert-changes";
 import { writer } from "./writer";
 
 export function validEndpoint(value: string) {
@@ -22,18 +24,27 @@ export function validEndpoint(value: string) {
   }
 }
 
-export async function deliver() {
+export async function deliver({
+  database = writer,
+  eventsForAlerts = alertEvents,
+  filmsForAlerts = async (now: string) =>
+    (await import("./movie-alerts")).movieAvailability(now),
+  send = sendNotification,
+  clock = localNow,
+} = {}) {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
     privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!publicKey || !privateKey) throw Error("Falta configuración de avisos");
-  const events = await alertEvents();
+  const events = await eventsForAlerts();
   if (!events.length) return;
+  const now = clock();
   const latest = snapshot(events);
+  let availability: Promise<MovieStatus[]> | undefined;
   let cursor = "",
     sent = 0,
     failed = 0;
   for (;;) {
-    const { data, error } = await writer
+    const { data, error } = await database
       .from("agenda_push")
       .select("*")
       .gt("owner_hash", cursor)
@@ -44,8 +55,27 @@ export async function deliver() {
     cursor = data.at(-1)!.owner_hash;
     await Promise.all(
       data.map(async (sub) => {
+        const movies = sub.saved.some((k: string) => k.startsWith("pelicula-"))
+          ? await (availability ??= filmsForAlerts(now).catch(() => {
+              console.warn("No se pudieron revisar los avisos de cine");
+              return [];
+            }))
+          : [];
+        const { messages: cinema, seen } = movieUpdates(
+          sub.saved,
+          sub.snapshot.$cine,
+          movies,
+        );
+        const next = Object.keys(seen).length
+          ? { ...latest, $cine: seen }
+          : latest;
         const messages = changes(events, sub.snapshot, sub.saved, sub.news);
-        const table = writer.from("agenda_push");
+        messages.push(...cinema);
+        const digest = sub.weekly
+          ? weekendDigest(events, now, sub.last_week)
+          : null;
+        if (digest) messages.unshift(digest);
+        const table = database.from("agenda_push");
         if (messages.length) {
           const payload =
             messages.length === 1
@@ -57,12 +87,20 @@ export async function deliver() {
                     .map((m) => m.body)
                     .join(" · "),
                   slug: "",
+                  weekend: !!digest,
                 };
           try {
             if (!validEndpoint(sub.endpoint)) throw Error("Destino no válido");
-            await sendNotification(
+            await send(
               { endpoint: sub.endpoint, keys: sub.keys },
-              JSON.stringify(payload),
+              JSON.stringify({
+                ...payload,
+                path:
+                  cinema.find((m) => m.slug === payload.slug)?.path ??
+                  (cinema.length && messages.length > 1
+                    ? "/mis-planes"
+                    : events.find((e) => e.slug === payload.slug)?.public_path),
+              }),
               {
                 vapidDetails: {
                   subject: "https://www.guayaquil.app/contacto",
@@ -89,9 +127,12 @@ export async function deliver() {
             return;
           }
         }
-        if (!isDeepStrictEqual(latest, sub.snapshot)) {
+        if (digest || !isDeepStrictEqual(next, sub.snapshot)) {
           const result = await table
-            .update({ snapshot: latest })
+            .update({
+              snapshot: next,
+              ...(digest ? { last_week: now.slice(0, 10) } : {}),
+            })
             .eq("owner_hash", sub.owner_hash)
             .eq("updated_at", sub.updated_at);
           if (result.error) failed++;

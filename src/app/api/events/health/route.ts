@@ -15,7 +15,18 @@ export async function GET() {
     const result = data.find((row) => row.provider === provider);
     const stale =
       !result || Date.now() - Date.parse(result.created_at) > 14 * 3600_000;
-    return { provider, ...result, stale };
+    return {
+      provider,
+      ...result,
+      stale,
+      state: !result
+        ? "waiting"
+        : !result.ok
+          ? "failed"
+          : stale
+            ? "stale"
+            : "ok",
+    };
   });
   const ok = sources.every((r) => r.ok && !r.stale);
   return Response.json(

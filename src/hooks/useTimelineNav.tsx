@@ -28,7 +28,7 @@ function snapshot() {
 }
 export function useTimelineNav(cities: string[], now: string) {
   const search = useSyncExternalStore(subscribe, snapshot, () => "");
-  const url = new URL("/events" + search, "https://www.guayaquil.app");
+  const url = new URL("/eventos" + search, "https://www.guayaquil.app");
   const params = url.searchParams;
   const tab = url.hash.slice(1) || params.get("tab") || "";
   const zone = params.get("zona") || "";
@@ -84,7 +84,7 @@ export function useTimelineNav(cities: string[], now: string) {
     window.history.replaceState(
       null,
       "",
-      "/events" + (next.size ? "?" + next : ""),
+      "/eventos" + (next.size ? "?" + next : ""),
     );
     window.dispatchEvent(new Event("agenda-filter"));
   }

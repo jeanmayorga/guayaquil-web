@@ -1,3 +1,4 @@
+import { eventPath } from "@/lib/urls";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -98,7 +99,7 @@ export default async function TicketsPage({
                 : "Por ahora no hay tickets publicados."}
             </p>
             <Link
-              href={selected ? "/events/" + selected.slug : "/events"}
+              href={selected ? eventPath(selected) : "/eventos"}
               className="link-more"
             >
               {selected ? "Ver ficha del evento" : "Explorar la agenda"}{" "}
@@ -117,12 +118,7 @@ export default async function TicketsPage({
                     <h3 className="text-xl sm:text-2xl">
                       <Link
                         className="hover:underline"
-                        href={
-                          "/events/" +
-                          event.slug +
-                          "?funcion=" +
-                          encodeURIComponent(offer.starts_at)
-                        }
+                        href={eventPath(event, offer.starts_at)}
                       >
                         {event.name}
                       </Link>

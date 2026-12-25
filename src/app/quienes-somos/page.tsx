@@ -113,7 +113,7 @@ export default function QuienesSomosPage() {
 
         <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Link
-            href="/events"
+            href="/eventos"
             className="group flex items-center gap-4 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-cyan-500/60"
           >
             <CalendarDays className="h-6 w-6 flex-none text-cyan-500" />

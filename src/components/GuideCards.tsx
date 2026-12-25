@@ -16,7 +16,7 @@ export function GuideCards({ rows = guide }: { rows?: string[][] }) {
     <div className="grid gap-5 md:grid-cols-3">
       {rows.map(([slug, title, image]) => (
         <Link
-          href={"/sobre-guayaquil/" + slug}
+          href={"/lugares/" + slug}
           key={slug}
           className="group relative isolate flex aspect-[1.6] items-end overflow-hidden rounded-[20px] bg-[#0b303c] p-5 text-white"
         >

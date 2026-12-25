@@ -1,5 +1,8 @@
 import { followsMatch, isMatch } from "../app/futbol/clubs";
-import { classify, heading } from "../app/events/discover";
+import { eventDate, period } from "../app/events/calendar";
+import { performers } from "../app/events/event-seo";
+import { slugify } from "./utils";
+import { classify, heading, venue } from "../app/events/discover";
 import { sessionLabel, sessions } from "../app/events/sessions";
 import type { AlertEvent } from "../app/events/types";
 
@@ -32,13 +35,14 @@ export function changes(
     const slug = event.slug,
       now = after[slug],
       old = before[slug];
-    const following = followsMatch(event, saved);
+    const following = followsMatch(event, saved) || followEvent(event, saved);
     const favorite = following || saved.includes(slug);
     const concert = classify(event.name, event.slug).includes("musica");
     let title = "";
     if (following && !old && now.status !== "postponed") {
-      title =
-        now.status === "available"
+      title = !isMatch(slug)
+        ? "Nuevo evento de tus favoritos"
+        : now.status === "available"
           ? "Nuevo partido con venta anunciada"
           : "Nuevo partido en Guayaquil";
     } else if (
@@ -96,4 +100,47 @@ export function changes(
       });
   }
   return messages;
+}
+
+export function followEvent(
+  e: Pick<AlertEvent, "slug" | "location_name" | "organizer" | "information">,
+  saved: string[],
+) {
+  const names = [
+    venue(e),
+    e.organizer,
+    e.information?.match(/^Organiza ([^\r\n]+)/)?.[1],
+    ...(performers.get(e.slug) || []).map((p) => p.name),
+  ];
+  return names.some(
+    (n) => n && saved.includes("seguir-" + slugify(n).slice(0, 200)),
+  );
+}
+export function weekendDigest(
+  events: AlertEvent[],
+  now: string,
+  last?: string,
+) {
+  const day = now.slice(0, 10);
+  if (
+    eventDate(now).getDay() !== 4 ||
+    now.slice(11, 16) < "10:00" ||
+    last === day
+  )
+    return;
+  const { start, until } = period("weekend", now);
+  const featured = events.filter(
+    (e) =>
+      !["sold_out", "postponed", "inactive"].includes(e.sale_status || "") &&
+      [e.start_at, ...sessions(e)].some((t) => t >= start && t <= until!),
+  );
+  if (!featured.length) return;
+  return {
+    title: "Este fin de semana en Guayaquil",
+    slug: "",
+    weekend: true,
+    body: [...new Set(featured.map((e) => heading(e.name).slice(0, 55)))]
+      .slice(0, 3)
+      .join(" · "),
+  };
 }

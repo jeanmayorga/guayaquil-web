@@ -1,7 +1,7 @@
+import { organizerName, organizerFor } from "./event-seo";
 import { isMatch } from "../futbol/clubs";
 import { normalizeTicket } from "./sessions";
 import { safeCover, safeEvent } from "./sanitize";
-import { organizerFor } from "./event-seo";
 import { supabase } from "@/lib/supabase";
 import { localNow, period } from "./calendar";
 import type { AlertEvent, EventType, EventCard } from "./types";
@@ -15,14 +15,17 @@ interface GetEventsOptions {
 }
 
 const cardFields =
-  "id,name,slug,category,location_name,start_at,end_at,cover_image,created_at,sale_status,tickets";
+  "id,name,slug,public_path,category,organizer,location_name,start_at,end_at,cover_image,created_at,sale_status,tickets";
 export const eventFields =
   cardFields +
-  ",source_id,url,start_date,start_time,end_date,end_time,last_updated,description,information,visible_until,organizer,gallery";
+  ",source_id,url,start_date,start_time,end_date,end_time,last_updated,description,information,visible_until,gallery";
 
 type CardRow = Omit<EventCard, "tickets"> & Pick<EventType, "tickets">;
-type EventIndex = Pick<EventType, "slug">;
+type EventIndex = Pick<EventType, "slug" | "public_path">;
 
+export const missingPathColumn = (
+  error: { code: string; message: string } | null,
+) => error?.code === "42703" && error.message.includes("public_path");
 async function pageOf<T>(
   fields: string,
   {
@@ -53,6 +56,14 @@ async function pageOf<T>(
     .order("id")
     .range(from, from + limit - 1)
     .returns<T[]>();
+  if (missingPathColumn(error) && fields.includes("public_path"))
+    return pageOf<T>(
+      fields
+        .split(",")
+        .filter((f) => f !== "public_path")
+        .join(","),
+      { query, page, limit, tab, now },
+    );
   if (error) throw error;
   return data;
 }
@@ -84,7 +95,7 @@ async function allPages<T>(fields: string, now = localNow()) {
   }
 }
 
-export const upcomingIndex = () => allPages<EventIndex>("slug");
+export const upcomingIndex = () => allPages<EventIndex>("slug,public_path");
 // La boletería no siempre es quien organiza. No enviar la información
 // completa del proveedor en cada tarjeta de la agenda.
 export async function upcomingOrganizers() {
@@ -93,7 +104,7 @@ export async function upcomingOrganizers() {
   );
   return Object.fromEntries(
     rows.flatMap((row) => {
-      const name = organizerFor(row)?.name;
+      const name = organizerFor(row)?.name || organizerName(row);
       return name ? [[row.slug, name]] : [];
     }),
   );
@@ -105,7 +116,7 @@ export async function readUpcomingCards(now = localNow()) {
 export async function alertEvents() {
   const now = localNow();
   const rows = await allPages<AlertEvent>(
-    "slug,name,start_at,sale_status,tickets",
+    "slug,public_path,name,start_at,sale_status,tickets,location_name,organizer",
     now,
   );
   return rows
@@ -119,9 +130,11 @@ export async function alertEvents() {
 export function cardData(event: CardRow): EventCard {
   const {
     id,
+    public_path,
     name,
     slug,
     category,
+    organizer,
     location_name,
     start_at,
     end_at,
@@ -131,9 +144,11 @@ export function cardData(event: CardRow): EventCard {
   } = event;
   return {
     id,
+    public_path,
     name,
     slug,
     category,
+    organizer,
     location_name,
     start_at,
     end_at,

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="sol" x2="0" y2="1">
+      <stop stop-color="#ff7245"/>
+      <stop offset="1" stop-color="#ffd071"/>
+    </linearGradient>
+    <linearGradient id="luz">
+      <stop stop-color="#ffdc8e" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffdc8e" stop-opacity=".36"/>
+    </linearGradient>
+    <g id="casa" stroke="#0b303c" stroke-width="2">
+      <path d="M0 0h26v24H0z" fill="currentColor"/>
+      <path d="M-2 0l5-5h21l4 5Z" fill="#ff8155"/>
+      <path d="M6 6v4m7-4v4m7-4v4M6 17v4m7-4v4m7-4v4" stroke-width="3"/>
+      <path d="M1 13h24"/>
+    </g>
+    <g id="radio">
+      <path d="M0-28v56" stroke="#367d84" stroke-width="1.3"/>
+      <path d="M0-28h.1M0 28h.1" stroke="#82d5c6" stroke-width="5"/>
+    </g>
+    <path id="ave" d="M0 0q5-1 8 3 2-5 8-6" stroke="#acdcd2" stroke-width="2"/>
+  </defs>
+
+  <circle cx="147" cy="74" r="37" fill="url(#sol)"/>
+  <path d="M102 46l107-26v6L99 71Z" fill="url(#luz)"/>
+  <use href="#ave" x="65" y="35"/>
+  <use href="#ave" transform="translate(89 23) scale(.75)"/>
+  <use href="#ave" transform="translate(94 45) scale(.55)"/>
+  <path d="M34 58h.1M132 18h.1M271 40h.1M248 15h.1" stroke="#ffd888" stroke-width="3"/>
+  <path d="M100 64h27m-6 5h13m121-9h22m-11-5h19" stroke="#ffedbc" stroke-width="2"/>
+
+  <!-- La Perla y el Malecón -->
+  <g transform="translate(60 85)">
+    <circle r="28" stroke="#66bdb5" stroke-width="2"/>
+    <use href="#radio"/>
+    <use href="#radio" transform="rotate(30)"/>
+    <use href="#radio" transform="rotate(60)"/>
+    <use href="#radio" transform="rotate(90)"/>
+    <use href="#radio" transform="rotate(120)"/>
+    <use href="#radio" transform="rotate(150)"/>
+    <path d="M-11 31 0 0l11 31" stroke="#70cbb9" stroke-width="3"/>
+    <circle r="4" fill="#ffcd79"/>
+  </g>
+  <path d="M6 117q0-10 10-10 3-12 15-5 8-1 10 8h32q1-12 12-9 9-16 27-10l28 26Z" fill="#146566"/>
+
+  <!-- Cerro Santa Ana -->
+  <path d="M94 117q8-25 25-29 8-10 22-8 5-15 19-14 6-21 23-12 6-15 22-2l26 3q9-9 20 0l11 17q20 0 25 23 16 2 21 22" fill="#127b73"/>
+  <g stroke="#0b303c" stroke-width="2">
+    <path d="M205 29h19l4 33h-27Z" fill="#fff1cb"/>
+    <path d="M205 33h19l1 7h-21Zm-2 15h23l1 7h-25Z" fill="#2785b3" stroke="none"/>
+    <path d="M207 18h15v11h-15Z" fill="#ffd06e"/>
+    <path d="M203 18l11.5-9L226 18ZM200 27h29l-5 5h-19Z" fill="#5ac9c1"/>
+    <path d="M214.5 5v5" stroke="#ffca77"/>
+    <path d="M234 66V51l10-8 10 8v15Z" fill="#ffe2a5"/>
+    <path d="M244 35v9m-3-6h6" stroke="#ffe2a5"/>
+    <path d="M244 56v6" stroke-width="4"/>
+  </g>
+  <use href="#casa" transform="translate(161 70) scale(.8)" color="#ff9864"/>
+  <use href="#casa" transform="translate(185 63) scale(.8)" color="#8ce4d1"/>
+  <use href="#casa" x="210" y="71" color="#ffbe59"/>
+  <use href="#casa" transform="translate(238 74) scale(.9)" color="#ff926b"/>
+  <use href="#casa" x="135" y="85" color="#ffdd8c"/>
+  <use href="#casa" x="174" y="84" color="#ff8963"/>
+  <path d="M108 117q15-22 34-14 8-19 22-6 8-17 22-4 16-4 19 15 6-14 18-10 0-15 16-14 6-17 23-4 20-9 26 21 17-4 19 16" fill="#0d5758"/>
+  <use href="#casa" transform="translate(93 101) scale(.67)" color="#66c8c1"/>
+  <use href="#casa" transform="translate(113 97) scale(.85)" color="#ff925f"/>
+  <use href="#casa" x="143" y="95" color="#81d4c4"/>
+  <use href="#casa" transform="translate(173 100) scale(.75)" color="#ffcf78"/>
+  <use href="#casa" x="196" y="93" color="#fff0c8"/>
+  <use href="#casa" transform="translate(225 98) scale(.8)" color="#ff865d"/>
+  <use href="#casa" x="250" y="92" color="#81d4c4"/>
+  <path d="M271 117q-1-12 11-11 5-20 17-7 11-4 12 18" fill="#13847b"/>
+
+  <!-- Río Guayas -->
+  <g stroke-width="2.5">
+    <path stroke="#49b8aa" d="M3 118h313M24 125h28m113 1h18m75-1h38M8 132h19m97 0h31m67 1h48m-76 7h27m-145 2h46m15-2h12"/>
+    <path stroke="#ffd280" d="M132 124h18m45 2h29m-49 6h23m42-7h7m-86 16h13"/>
+  </g>
+  <g stroke="#0b303c" stroke-width="2">
+    <path d="M64 113h49v12H64z" fill="#ffedc6"/>
+    <path d="M60 114h57l-6-5H67Z" fill="#ff8551"/>
+    <path d="M70 118v5m7-5v5m7-5v5m7-5v5m7-5v5m7-5v5" stroke-width="4"/>
+    <path d="M53 124h72l-12 9H64Z" fill="#ffe3a2"/>
+  </g>
+</svg>

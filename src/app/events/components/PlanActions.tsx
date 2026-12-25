@@ -52,7 +52,9 @@ export function BackLink({ slug }: { slug: string }) {
         const value = sessionStorage.getItem("return:" + slug);
         if (
           value &&
-          /^\/(events|mis-planes|futbol(?:\/[a-z-]+)?)(?:[?#]|$)/.test(value)
+          /^\/(eventos|events|mis-planes|futbol(?:\/[a-z-]+)?)(?:[?#]|$)/.test(
+            value,
+          )
         )
           return value;
       } catch {}
@@ -63,7 +65,7 @@ export function BackLink({ slug }: { slug: string }) {
   return (
     <Link
       className="link-more mb-4 min-h-9 text-sm md:mb-5"
-      href={path || "/events"}
+      href={path || "/eventos"}
     >
       <ArrowLeft size={17} />
       {path === "/mis-planes"
@@ -90,6 +92,24 @@ function useSelectedSession(times: string[], initialNow: string) {
   };
 }
 
+export function RouteLink({ event, now }: { event: EventCard; now: string }) {
+  const times = sessions(event);
+  const { selected } = useSelectedSession(times, now);
+  const time = selected || event.start_at;
+  return time >= now &&
+    !["sold_out", "inactive", "postponed"].includes(event.sale_status || "") ? (
+    <Link
+      className="pill"
+      href={
+        "/armar-plan?idea=evento-" +
+        event.slug +
+        (times.length ? "-" + time.replace(/\D/g, "") : "")
+      }
+    >
+      Agregar a una ruta
+    </Link>
+  ) : null;
+}
 export function EventTicketBanner({
   slug,
   times,

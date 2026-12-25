@@ -1,4 +1,5 @@
 "use client";
+import { eventPath, uniqueEvents } from "@/lib/urls";
 
 import { SavePlan } from "./SavePlan";
 import { sessions } from "../sessions";
@@ -57,12 +58,9 @@ function EventItem({
   return (
     <article className="plan-card relative w-full min-w-0">
       <Link
-        href={
-          "/events/" +
-          event.slug +
-          (next ? "?funcion=" + encodeURIComponent(next) : "")
-        }
+        href={eventPath(event, next)}
         prefetch={false}
+        data-slug={event.slug}
         className="event-tile"
       >
         <div className="tile-art">
@@ -134,7 +132,7 @@ export function Cards({
   const now = useAgendaClock(initialNow);
   return (
     <div className="tile-grid">
-      {rows.map((e, index) => (
+      {uniqueEvents(rows).map((e, index) => (
         <EventItem
           key={e.id}
           event={e}

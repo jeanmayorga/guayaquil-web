@@ -12,6 +12,8 @@ insert into public.events(slug,name,start_at,end_at,sale_status,tickets)
   values('test-general','Función única','2099-07-04 21:30','2099-07-04 23:00','available','[{"name":"General","price":25}]'),
         ('test-gratis','Función gratis','2099-07-04 21:30','2099-07-04 23:00','available','[{"name":"General","price":0}]'),
         ('test-pasado','Función pasada','2000-07-04 21:30','2000-07-04 23:00','available',null);
+insert into agenda_private.inbox(kind,target,details,expires_at,status)
+ values('campaign','test-ticket','{"product":"commission","rate":7}',now()+interval '1 day','approved');
 set local role anon;
 do $$
 declare
@@ -110,5 +112,10 @@ begin
   perform public.review_ticket(jsonb_build_object('id',other_id,'action','close'));
   set local role anon;
   assert not (public.ticket_offers() @> jsonb_build_array(jsonb_build_object('id',other_id)));
+end $$;
+reset role;
+do $$ begin
+ assert (select sum(units)=2 and sum(subtotal)=2500 and min(rate)=7 from agenda_private.commissions
+ where offer in(select id from agenda_private.ticket_requests where slug='test-ticket'));
 end $$;
 rollback;

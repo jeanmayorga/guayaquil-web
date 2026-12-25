@@ -1,5 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  serverExternalPackages: [
+    "playwright-core",
+    "@sparticuz/chromium",
+    "@resvg/resvg-js",
+  ],
+  outputFileTracingIncludes: {
+    "/api/carteleras/*": ["./src/lib/weekly/fonts/*.ttf"],
+    "/api/cine": ["./node_modules/@sparticuz/chromium/bin/**"],
+  },
   // Fija la raíz del proyecto (evita el warning de "inferred workspace root").
   turbopack: {
     root: import.meta.dirname,
@@ -7,6 +16,15 @@ const nextConfig = {
   // Solo rutas antiguas con una ficha o un recurso equivalente comprobado.
   async redirects() {
     return [
+      { source: "/events", destination: "/eventos", permanent: true },
+      {
+        source: "/negocios",
+        has: [
+          { type: "query", key: "patrocinar", value: "(?<slot>[a-z0-9_-]+)" },
+        ],
+        destination: "/publicidad?patrocinar=:slot",
+        permanent: false,
+      },
       {
         source: "/eventos/november-fest",
         destination: "/events/ts-november-fest-santana-garden-guayaquil-2026",

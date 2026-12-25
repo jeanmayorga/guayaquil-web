@@ -115,3 +115,24 @@ test("las recomendaciones separan al organizador de las funciones afines del fin
     [],
   );
 });
+
+test("las recomendaciones no repiten la misma ficha publicada por otra boletería", () => {
+  const current = { ...playita, public_path: "/eventos/encendido" };
+  const next = { ...other, public_path: "/eventos/otro-encendido" };
+  const options = [
+    current,
+    { ...current, id: 3, slug: "ts-encendido" },
+    next,
+    { ...next, id: 4, slug: "ts-otro-encendido" },
+  ];
+  const { related, sameOrganizer } = suggestions(
+    current,
+    options,
+    now,
+    undefined,
+    {},
+  );
+  expect([...related, ...sameOrganizer].map((row) => row.public_path)).toEqual([
+    next.public_path,
+  ]);
+});

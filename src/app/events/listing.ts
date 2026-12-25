@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { readUpcomingCards, upcomingOrganizers } from "./actions";
 import { localNow, visibleUntil } from "./calendar";
 
-export const listingTag = "agenda-cards-v1";
+export const listingTag = "agenda-cards-v2";
 
 export const organizerIndex = unstable_cache(
   upcomingOrganizers,

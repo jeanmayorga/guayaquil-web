@@ -16,7 +16,11 @@ export function Poster({
     <Image
       src={!src || failed ? "/guayaquil-rio.png" : src}
       alt={alt}
-      unoptimized={src?.startsWith("/api/afiches/")}
+      unoptimized={
+        src?.startsWith("/api/afiches/") ||
+        src?.startsWith("https://i.imgur.com/")
+      }
+      referrerPolicy="no-referrer"
       fill
       sizes={
         detail

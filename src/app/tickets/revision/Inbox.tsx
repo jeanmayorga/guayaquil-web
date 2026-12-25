@@ -1,4 +1,5 @@
 "use client";
+import { eventPath } from "@/lib/urls";
 
 import { useEffect, useState } from "react";
 import { LogOut, MessageCircle, RefreshCw } from "lucide-react";
@@ -201,12 +202,7 @@ function Listing({
       </p>
       <h2 className="my-2 text-2xl">
         <Link
-          href={
-            "/events/" +
-            item.slug +
-            "?funcion=" +
-            encodeURIComponent(item.starts_at)
-          }
+          href={eventPath(item, item.starts_at)}
           className="hover:underline"
           target="_blank"
         >

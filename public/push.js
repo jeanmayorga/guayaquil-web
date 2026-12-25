@@ -1,6 +1,16 @@
 self.addEventListener("push", (event) => {
-  const { title, body, slug } = event.data.json();
-  const url = slug && /^[\w-]+$/.test(slug) ? "/events/" + slug : "/events";
+  const { title, body, slug, weekend, path } = event.data.json();
+  const url =
+    path === "/mis-planes"
+      ? path
+      : weekend
+        ? "/planes/fin-de-semana"
+        : typeof path === "string" &&
+            /^\/(eventos|futbol|cine)\/[a-z0-9-]+$/.test(path)
+          ? path
+          : slug && /^[\w-]+$/.test(slug)
+            ? "/events/" + slug
+            : "/eventos";
   event.waitUntil(
     self.registration.showNotification(title, {
       body,

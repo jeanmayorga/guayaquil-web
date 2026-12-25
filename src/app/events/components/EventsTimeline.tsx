@@ -1,4 +1,5 @@
 "use client";
+import { uniqueEvents } from "@/lib/urls";
 
 import { useEffect, useState, type ComponentPropsWithoutRef } from "react";
 import Link from "next/link";
@@ -51,13 +52,14 @@ function FilterSelect(props: ComponentPropsWithoutRef<"select">) {
 }
 
 export function EventsTimeline({
-  initial,
+  initial: rows,
   now: initialNow,
 }: {
   initial: EventCard[];
   now: string;
 }) {
   const now = useAgendaClock(initialNow);
+  const initial = uniqueEvents(rows);
   const cities = [...new Set(initial.map(locationOf))].sort();
   const { items, filters, update, invalid } = useTimelineNav(cities, now);
   const [shared, setShared] = useState("");
@@ -316,6 +318,14 @@ export function EventsTimeline({
           </button>
         </div>
       </div>
+      {q.trim() && !archive && (
+        <Link
+          href={"/descubrir?q=" + encodeURIComponent(q)}
+          className="link-more mb-5"
+        >
+          Buscar también en la guía, cine y restaurantes →
+        </Link>
+      )}
       {archive ? (
         <Archive
           key={q}

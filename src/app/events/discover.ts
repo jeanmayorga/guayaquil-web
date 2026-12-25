@@ -57,7 +57,7 @@ export function locationOf(e: EventCard) {
   return "Guayaquil";
 }
 
-export function venue(e: EventCard) {
+export function venue(e: Pick<EventCard, "slug" | "location_name">) {
   const parts = (e.location_name || "")
     .split(",")
     .map((x) => x.trim())

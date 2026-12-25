@@ -1,3 +1,4 @@
+import { eventPath } from "@/lib/urls";
 import { format } from "date-fns";
 import { es } from "date-fns/locale/es";
 import { isMatch } from "../futbol/clubs";
@@ -15,7 +16,7 @@ const cast = ["Tomás Delgado", "Christian Maquilón", "Martín Calle"].map(
 );
 
 // Repartos confirmados en las fichas. No atribuir un homenaje al artista original.
-const performers = new Map([
+export const performers = new Map([
   ["m2g-uncuentodenavidad11dic", cast],
   ["m2g-uncuentodenavidad12dic", cast],
   ["m2g-uncuentodenavidad13dic", cast],
@@ -85,12 +86,53 @@ function plainText(value: string | null) {
     .trim();
 }
 
-export function organizerFor(
-  event: Pick<EventType, "organizer" | "slug" | "url" | "information">,
+// Sitios oficiales y perfiles públicos de la fuente, nunca enlaces de compra.
+// El identificador de Meet2Go proviene de organizer.slug, no del nombre.
+const meet2go = (slug: string) => "https://www.meet2go.com/organizer/" + slug;
+const organizerUrls = new Map([
+  ["m2g:Casa Cino Fabiani", meet2go("casacinofabiani")],
+  ["m2g:Shumare Productions", meet2go("shumareproductions")],
+  ["m2g:Vulá", meet2go("vula")],
+  ["m2g:PUBLIACTION S.A.S.", meet2go("publiaction")],
+  ["m2g:Monowave", meet2go("joseantonioayalafuentes")],
+  ["m2g:Oranch", meet2go("oranch")],
+  ["m2g:Erika Chacón", meet2go("mercevillegasecuador")],
+  ["m2g:PRIME entertainment", meet2go("primeenterteinment")],
+  ["m2g:ECOSONIDO", meet2go("ecosonido")],
+  ["m2g:ALARP", "https://www.alarpecuador.com/"],
+  ["m2g:BUDOKAN", "https://budokan.ec/"],
+  [
+    "ts:JUNTA DE BENEFICENCIA DE GUAYAQUIL",
+    "https://www.juntadebeneficencia.org.ec/",
+  ],
+  ["ts:OUTPUT S.A.", "https://www.output.ec/"],
+  ["ts:TOPSHOWS CIA. LTDA.", "https://topshows.ec/"],
+  ["exito:Alex Gonzales", "https://ticketexito.com/companies/alex-gonzales"],
+  [
+    "exito:T&T Producciones",
+    "https://ticketexito.com/companies/tyt-producciones",
+  ],
+  [
+    "bp:Caña Producciones & Crossover C&C",
+    "https://www.buenplan.com.ec/host/caa-producciones-crossover",
+  ],
+]);
+
+export function organizerName(
+  event: Pick<EventType, "information" | "organizer">,
 ) {
-  if (event.organizer)
-    return { "@type": "Organization", name: event.organizer };
+  return (
+    event.organizer?.trim() ||
+    plainText(event.information?.match(/^Organiza ([^\r\n]+)/)?.[1] ?? null)
+  );
+}
+
+export function organizerFor(
+  event: Pick<EventType, "information" | "organizer" | "url" | "slug">,
+) {
+  const name = organizerName(event);
   if (
+    (!name || name === "Municipio de Guayaquil") &&
     event.slug.startsWith("municipio-") &&
     event.url.startsWith("https://guayaquil.gob.ec/")
   )
@@ -99,19 +141,23 @@ export function organizerFor(
       name: "Municipio de Guayaquil",
       url: "https://guayaquil.gob.ec/",
     };
-  if (event.slug === "running-last-of-the-year-2026")
+  if (
+    (!name || name === "Running Coast") &&
+    event.slug === "running-last-of-the-year-2026"
+  )
     return {
       "@type": "Organization",
       name: "Running Coast",
       url: "https://runningcoastec.com/",
     };
-  const name = plainText(
-    event.information?.match(/^Organiza ([^\r\n]+)/)?.[1] ?? null,
-  );
-  if (!name) return undefined;
-  return individualOrganizers.has(event.slug)
-    ? person(name)
-    : { "@type": "Organization", name };
+  const source = event.slug.split("-")[0];
+  const url = organizerUrls.get(source + ":" + name);
+  if (!url) return undefined;
+  return {
+    "@type": individualOrganizers.has(event.slug) ? "Person" : "Organization",
+    name,
+    url,
+  };
 }
 
 export function eventDescription(event: EventType) {
@@ -130,7 +176,7 @@ export function eventDescription(event: EventType) {
 }
 
 export function eventSchema(event: EventType, now: string) {
-  const url = "https://www.guayaquil.app/events/" + event.slug;
+  const url = "https://www.guayaquil.app" + eventPath(event);
   const postponed = event.sale_status === "postponed";
   const times = sessions(event);
   const start = postponed

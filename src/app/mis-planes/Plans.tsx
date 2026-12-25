@@ -1,6 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { community } from "@/lib/city/social";
 import { Bell, Heart } from "lucide-react";
 import { SavePlan, useSaved } from "../events/components/SavePlan";
 import { clubs, followsMatch } from "../futbol/clubs";
@@ -15,14 +17,34 @@ import {
 } from "./subscription";
 import type { EventCard } from "../events/types";
 
-export function Plans({ events }: { events: EventCard[] }) {
+export function Plans({
+  events,
+  extras,
+  related,
+}: {
+  events: EventCard[];
+  extras: { id: string; follow?: string; href: string; name: string }[];
+  related: Record<string, string[]>;
+}) {
+  const router = useRouter();
   const saved = useSaved();
+  const [weekly, setWeekly] = useState(false);
+  const [share, setShare] = useState("");
+  const following = saved.filter((s) => s.startsWith("seguir-"));
+  const places = extras.filter((i) => saved.includes(i.id));
   const teams = clubs.filter((c) => saved.includes(c.key));
   const rows = events.filter(
-    (e) => saved.includes(e.slug) || followsMatch(e, saved),
+    (e) =>
+      saved.includes(e.slug) ||
+      followsMatch(e, saved) ||
+      related[e.slug]?.some((f) => following.includes(f)),
   );
   const other = saved.filter(
-    (s) => !teams.some((c) => c.key === s) && !rows.some((e) => e.slug === s),
+    (s) =>
+      !following.includes(s) &&
+      !places.some((i) => i.id === s) &&
+      !teams.some((c) => c.key === s) &&
+      !rows.some((e) => e.slug === s),
   );
   const [active, setActive] = useState(false);
   const [news, setNews] = useState(false);
@@ -33,6 +55,7 @@ export function Plans({ events }: { events: EventCard[] }) {
       const cfg = settings();
       setActive(!!cfg);
       setNews(!!cfg?.news);
+      setWeekly(!!cfg?.weekly);
       if (!supported())
         setMessage(
           "Este navegador no admite avisos. Puedes añadir tus planes al calendario desde cada ficha.",
@@ -62,7 +85,7 @@ export function Plans({ events }: { events: EventCard[] }) {
     setBusy(true);
     try {
       if (stop) await unsubscribe();
-      else await subscribe(saved, news);
+      else await subscribe(saved, news, weekly);
       setMessage(stop ? "Avisos desactivados." : "Preferencias guardadas.");
       track(stop ? "alerts_off" : "alerts_on");
     } catch (err) {
@@ -87,10 +110,12 @@ export function Plans({ events }: { events: EventCard[] }) {
             Avisos {active ? "activados" : "de tus planes"}
           </h2>
           <p className="my-2 text-sm text-muted-foreground">
-            Si activas los avisos compartiremos tus favoritos y equipos con el
-            servidor. Te avisaremos de nuevos partidos en Guayaquil de los
-            equipos que sigues, cambios de fecha y novedades de venta. Revisamos
-            la agenda dos veces al día.
+            Al activar los avisos, el servidor recibe tus favoritos y
+            seguimientos. Recibirás avisos de nuevas fechas de artistas,
+            recintos, organizadores y equipos que sigues, cambios de horario y
+            novedades de venta. También te avisaremos de la preventa y el
+            estreno de las películas guardadas. Revisamos la agenda dos veces al
+            día.
           </p>
           <label className="inline-flex items-center gap-2 text-sm font-bold">
             <input
@@ -100,6 +125,14 @@ export function Plans({ events }: { events: EventCard[] }) {
             />
             También quiero nuevos conciertos y preventas
           </label>
+          <label className="mt-3 flex items-center gap-2 text-sm font-bold">
+            <input
+              type="checkbox"
+              checked={weekly}
+              onChange={(e) => setWeekly(e.target.checked)}
+            />
+            Los jueves quiero el resumen del fin de semana
+          </label>
           <p role="status" className="mt-2 text-sm">
             {message}
           </p>
@@ -107,7 +140,7 @@ export function Plans({ events }: { events: EventCard[] }) {
         <div className="flex flex-wrap items-center gap-3">
           <button
             className="pill"
-            disabled={busy || (!active && !news && !saved.length)}
+            disabled={busy || (!active && !weekly && !news && !saved.length)}
             onClick={() => change()}
           >
             {active ? "Guardar preferencias" : "Activar avisos"}
@@ -123,6 +156,106 @@ export function Plans({ events }: { events: EventCard[] }) {
           )}
         </div>
       </section>
+      <div className="mb-7 flex flex-wrap gap-4">
+        <Link className="pill" href="/armar-plan">
+          Arma tu plan
+        </Link>
+        <Link className="chip" href="/descubrir?orden=personal">
+          Para mí
+        </Link>
+        <Link className="chip" href="/descubrir?orden=popular">
+          Más guardados
+        </Link>
+      </div>
+      {!!following.length && (
+        <section className="mb-7">
+          <h2 className="mb-3 text-2xl">Siguiendo</h2>
+          <div className="flex flex-wrap gap-3">
+            {following.map((f) => (
+              <div
+                className="paper flex flex-wrap items-center gap-2 p-3 capitalize"
+                key={f}
+              >
+                {extras.some((i) => i.follow === f) ? (
+                  <Link
+                    className="link-more"
+                    href={extras.find((i) => i.follow === f)!.href}
+                  >
+                    {extras.find((i) => i.follow === f)!.name}
+                  </Link>
+                ) : (
+                  f.slice(7).replaceAll("-", " ")
+                )}
+                <SavePlan team slug={f} name={f.slice(7)} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      {!!places.length && (
+        <section className="mb-7">
+          <h2 className="mb-3 text-2xl">Cines, películas y lugares</h2>
+          {places.map((p) => (
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 border-b py-3"
+              key={p.id}
+            >
+              <Link className="link-more" href={p.href}>
+                {p.name}
+              </Link>
+              <SavePlan slug={p.id} name={p.name} />
+            </div>
+          ))}
+        </section>
+      )}
+      {!!rows.length && (
+        <div className="mb-5">
+          <button
+            className="chip max-w-full !whitespace-normal"
+            onClick={async () => {
+              try {
+                const stops = rows
+                  .filter(
+                    (e) => saved.includes(e.slug) && related["id:" + e.slug],
+                  )
+                  .slice(0, 10)
+                  .map((e) => ({
+                    id: related["id:" + e.slug][0],
+                    at: related["id:" + e.slug][1].slice(11, 16),
+                  }));
+                if (!stops.length) {
+                  setShare(
+                    "Guarda un evento con fecha vigente para crear la votación.",
+                  );
+                  return;
+                }
+                const { id } = await community<{ id: string }>({
+                  action: "create",
+                  plan: {
+                    date: related[
+                      "id:" +
+                        rows.find(
+                          (e) =>
+                            saved.includes(e.slug) && related["id:" + e.slug],
+                        )!.slug
+                    ][1].slice(0, 10),
+                    people: 1,
+                    budget: 0,
+                    stops,
+                    alternatives: true,
+                  },
+                });
+                router.push("/armar-plan?lista=" + id);
+              } catch (e) {
+                setShare((e as Error).message);
+              }
+            }}
+          >
+            Votar por mis eventos (hasta 10)
+          </button>
+          <p role="status">{share}</p>
+        </div>
+      )}
       <section className="mb-8">
         <h2 className="mb-3 text-xl">Mis equipos</h2>
         <div className="flex flex-wrap gap-3">
@@ -158,7 +291,7 @@ export function Plans({ events }: { events: EventCard[] }) {
           <p className="mt-2 text-muted-foreground">
             Toca el corazón de un evento para verlo aquí.
           </p>
-          <Link className="pill mt-5" href="/events">
+          <Link className="pill mt-5" href="/eventos">
             Explorar eventos
           </Link>
         </div>

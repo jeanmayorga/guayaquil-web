@@ -20,6 +20,7 @@ export function ticketEvents(rows: EventCard[], now: string) {
       ? [
           {
             slug: event.slug,
+            public_path: event.public_path,
             name: heading(event.name),
             venue: venue(event),
             cover: event.cover_image,
@@ -47,6 +48,7 @@ export type Inquiry = Contact & {
 };
 export type Submission = Offer &
   Contact & {
+    public_path?: string | null;
     event_name: string;
     status: "pending" | "approved" | "rejected" | "closed" | "sold";
     current: boolean;

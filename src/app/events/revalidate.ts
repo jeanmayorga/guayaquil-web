@@ -7,8 +7,9 @@ export function refreshAgenda(slug?: string) {
   revalidatePath("/mis-planes");
   revalidatePath("/futbol");
   revalidatePath("/futbol/[estadio]", "page");
-  revalidatePath("/events", "layout");
-  if (slug) revalidatePath("/events/" + slug);
+  revalidatePath("/eventos", "layout");
+  if (slug) revalidatePath("/events/" + encodeURIComponent(slug));
+  revalidatePath("/eventos/[slug]", "page");
   revalidatePath("/planes/[slug]", "page");
   revalidatePath("/sitemap.xml");
 }

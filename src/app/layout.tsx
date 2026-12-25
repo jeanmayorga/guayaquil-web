@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import { Suspense } from "react";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Header } from "@/components/header";
@@ -7,6 +8,7 @@ import { Footer } from "@/components/footer";
 import { ThemeProvider } from "./theme-provider";
 import { WebVitals } from "@/components/WebVitals";
 import { Analytics } from "@/components/analytics";
+import { googleAnalyticsInit } from "@/lib/google-analytics";
 
 const body = localFont({
   src: "../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
@@ -75,15 +77,7 @@ export default function RootLayout({
               strategy="afterInteractive"
             />
             <Script id="gtag-init" strategy="afterInteractive">
-              {`
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-XZ3LY3G0C7', {
-                page_location: location.origin+location.pathname,
-                page_referrer: document.referrer.split(/[?#]/)[0]
-              });
-            `}
+              {googleAnalyticsInit}
             </Script>
             {/* Google AdSense */}
             <Script
@@ -101,7 +95,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <Analytics />
+          <Suspense fallback={null}>
+            <Analytics />
+          </Suspense>
           {process.env.VERCEL_ENV === "production" && <WebVitals />}
           <Header />
           <main id="contenido">{children}</main>

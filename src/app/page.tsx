@@ -1,11 +1,14 @@
+import { monigotesPath, showMonigotes } from "@/lib/city/monigotes";
+import { LocalNav } from "@/components/Local";
+import { Moods } from "./descubrir/CityNav";
+import { cityData } from "@/lib/city/data";
+import { shortcuts } from "@/components/navigation";
 import { TicketBanner } from "./tickets/TicketBanner";
 import Image from "next/image";
 import {
   ArrowRight,
   CalendarDays,
   Search,
-  Ticket,
-  Sun,
   Music2,
   Drama,
   Moon,
@@ -14,9 +17,7 @@ import {
   Mic2,
   Paintbrush,
   Palette,
-  CalendarRange,
   Sparkles,
-  Trophy,
 } from "lucide-react";
 import Link from "next/link";
 import { IntentLink } from "@/components/IntentLink";
@@ -32,14 +33,6 @@ import { eventDate, localNow } from "./events/calendar";
 export const revalidate = 300;
 export const metadata = { alternates: { canonical: "/" } };
 const icons = [Music2, Drama, Palette, Moon, Dumbbell, Users, Paintbrush, Mic2];
-const shortcuts = [
-  { url: "/planes/hoy", icon: Sun, label: "Hoy" },
-  { url: "/planes/fin-de-semana", icon: CalendarRange, label: "Fin de semana" },
-  { url: "/planes/gratis", icon: Ticket, label: "Gratis" },
-  { url: "/planes/conciertos", icon: Music2, label: "Conciertos" },
-  { url: "/futbol", icon: Trophy, label: "Fútbol" },
-  { url: "#nuevos", icon: Sparkles, label: "Recién añadidos" },
-];
 const picks = [
   /da pawn/i,
   /cuento de navidad/i,
@@ -52,9 +45,15 @@ const picks = [
 
 export default async function Home() {
   const now = localNow();
-  const rows = (await upcomingCards(now)).filter(
+  const [all, city] = await Promise.all([upcomingCards(now), cityData()]);
+  const rows = all.filter(
     (e) => !["postponed", "sold_out"].includes(e.sale_status ?? ""),
   );
+  const paid = rows
+    .filter((e) =>
+      city.ads.some((a) => a.target === e.slug && a.product === "home"),
+    )
+    .slice(0, 4);
   const selected = new Map<string, (typeof rows)[number]>();
   for (const rule of picks) {
     const pick = rows.find((e) => rule.test(e.name));
@@ -110,14 +109,14 @@ export default async function Home() {
               </svg>
             </span>
           </h1>
-          <form className="hero-search mt-9" action="/events" role="search">
+          <form className="hero-search mt-9" action="/descubrir" role="search">
             <Search size={21} aria-hidden />
             <input
               aria-label="Buscar eventos o lugares"
               name="q"
               maxLength={120}
               type="search"
-              placeholder="Busca un evento o lugar"
+              placeholder="Evento, película o lugar"
             />
             <button aria-label="Buscar">
               <ArrowRight size={23} />
@@ -126,20 +125,37 @@ export default async function Home() {
         </div>
       </section>
       <nav
-        className="mt-5 flex flex-wrap gap-2 sm:gap-3"
+        className="home-shortcuts mt-5 gap-2 sm:gap-3"
         aria-label="Explorar la agenda"
       >
-        {shortcuts.map(({ url, icon: Icon, label }) => (
-          <IntentLink key={url} href={url} className="chip">
+        {shortcuts.map(({ href, icon: Icon, label }) => (
+          <IntentLink key={href} href={href} className="chip">
             <Icon className="sea" size={17} />
             {label}
           </IntentLink>
         ))}
       </nav>
+      {showMonigotes(now) && (
+        <Link
+          href={monigotesPath}
+          className="mt-5 flex items-center gap-4 rounded-2xl bg-[#0b3441] px-5 py-4 text-white hover:underline"
+        >
+          <Sparkles className="shrink-0 text-[#ffdb96]" aria-hidden />
+          <span className="flex-1">
+            <strong className="block text-lg">
+              Ruta de los Monigotes Gigantes 2026
+            </strong>
+            <span className="text-sm text-white/85">
+              Encuentra las 11 paradas del suroeste en el mapa.
+            </span>
+          </span>
+          <ArrowRight aria-hidden className="shrink-0" />
+        </Link>
+      )}
       <section className="mt-10 md:mt-12">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <h2 className="section-title">Planes destacados</h2>
-          <Link href="/events" className="link-more">
+          <Link href="/eventos" className="link-more">
             Ver agenda <ArrowRight size={17} />
           </Link>
         </div>
@@ -151,6 +167,33 @@ export default async function Home() {
           </Link>
         )}
       </section>
+      <Moods />
+      <section className="mt-10 flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-secondary p-6 md:p-8">
+        <div>
+          <p className="eyebrow mb-2">
+            <Sparkles size={16} />
+            Para anfitriones y negocios
+          </p>
+          <h2 className="text-2xl">¿Qué estás organizando?</h2>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Link className="pill" href="/invitaciones">
+            Crear una invitación <ArrowRight size={16} />
+          </Link>
+          <Link className="chip" href="/servicios">
+            Servicios para negocios
+          </Link>
+          <Link className="chip" href="/espacios">
+            Destacar mi evento o local
+          </Link>
+        </div>
+      </section>
+      {!!paid.length && (
+        <section className="my-9">
+          <h2 className="section-title mb-5">Publicidad · En portada</h2>
+          <Cards rows={paid} now={now} />
+        </section>
+      )}
       <TicketBanner />
       <section className="mt-14 rounded-[24px] bg-secondary p-6 sm:p-9">
         <h2 className="section-title mb-6">Explora por categoría</h2>
@@ -161,7 +204,7 @@ export default async function Home() {
               <IntentLink
                 key={key}
                 className="flex flex-col items-center gap-2 text-center text-sm font-bold hover:underline"
-                href={"/events?categoria=" + key}
+                href={"/eventos?categoria=" + key}
               >
                 <Icon size={30} strokeWidth={1.65} className="sea" />
                 {label}
@@ -184,6 +227,7 @@ export default async function Home() {
           </Link>
         </div>
         <GuideCards />
+        <LocalNav />
       </section>
     </div>
   );

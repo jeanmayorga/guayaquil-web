@@ -1,6 +1,6 @@
 # Guayaquil.app · Próximos pasos
 
-Actualizado el 11 de diciembre de 2026. La entrega cubre las funciones 1 a 8 para visitantes y el portal de publicación directa de la sección 9. La app móvil sigue en pausa. [Contacto](https://www.guayaquil.app/contacto#publicar) mantiene la alternativa por correo y el canal de correcciones.
+Actualizado el 12 de diciembre de 2026. Consulta el [estado de las funciones y las pruebas de activación](descubrir.md). La implementación incluye revisión editorial, directorio, cine, listas compartidas y una app Expo. Los controles avanzados de esta hoja de ruta siguen como propuestas.
 
 ## Qué se puede probar hoy
 
@@ -15,18 +15,18 @@ Actualizado el 11 de diciembre de 2026. La entrega cubre las funciones 1 a 8 par
 | 7 | [Gratis](https://www.guayaquil.app/planes/gratis) y [deporte](https://www.guayaquil.app/events?categoria=deportes) | Contrastar con la fuente. Un canje, una tarifa omitida o una localidad agotada no cuentan como entrada libre. |
 | 8 | Ficha práctica | Revisar edad, puertas, duración, accesibilidad, parqueo, cargos y última consulta. Un dato ausente se identifica como tal. |
 
-## Propuesta futura de revisión editorial
+## Preparación del piloto editorial
 
 1. Definir responsables de revisión, horarios de atención, reglas de aceptación, privacidad y plazos de conservación. Preparar entorno de pruebas separado y un conjunto de fichas ficticias con duplicados, precios contradictorios, cambio de fecha y cancelación.
-2. Implementar las tablas privadas, autenticación, roles, políticas por fila, pruebas de aislamiento y bitácora. Construir primero la cola de revisión mínima para evitar recibir propuestas sin nadie que las atienda.
+2. Aplicar las migraciones y verificar autenticación, permisos, aislamiento y bitácora. Asignar revisores y probar la bandeja con dos cuentas.
 3. Habilitar el flujo de propuestas a un grupo invitado de organizadores. Mantener el correo actual mientras se mide la revisión de principio a fin.
-4. Incorporar reportes públicos y automatizar la entrada de incidencias de las seis ticketeras. Abrir el registro general únicamente tras validar el piloto y preparar reversión.
+4. Probar reportes públicos y automatizar la entrada de incidencias de las seis ticketeras. Abrir el registro general únicamente tras validar el piloto y preparar reversión.
 
 ## 9. Portal de organizadores
 
-**Disponible en el código.** El portal `/publicar` permite entrar con correo y contraseña sin confirmar el buzón, crear borradores, gestionar hasta cinco imágenes privadas en S3, elegir portada, publicar, editar y despublicar eventos propios. Cada ficha admite una fecha de inicio, cierre opcional, un precio base y un enlace de entradas. La [guía de configuración](../README.md#publicar-mi-evento) detalla los ajustes de acceso y almacenamiento.
+**Disponible en el código.** El portal guarda borradores y fotos en S3. Cada organizador comprueba su correo antes de enviar una propuesta. Las fichas públicas cambian tras la aprobación de un editor diferente. La retirada desde la cuenta es inmediata.
 
-**Ampliación propuesta.** Añadir revisión editorial y permitir que un organizador verificado envíe, edite y retire propuestas. Las fichas públicas solo cambian después de una decisión registrada.
+Las propuestas siguientes detallan posibles ampliaciones del flujo de revisión.
 
 ### Recorrido propuesto
 
@@ -55,7 +55,7 @@ Aplicar RLS por pertenencia y comprobar permisos en el servidor. Mantener datos 
 
 ### Entrada y resolución
 
-- Cada ficha ya permite preparar un correo con el evento y su enlace. Conectar «Reportar un dato» a la bandeja cuando exista. Permitir indicar función, campo, motivo, corrección, enlace de respaldo y contacto opcional. Entregar un identificador privado de seguimiento y limitar reenvíos repetidos.
+- «Reportar un dato» permite indicar el campo y la corrección, devuelve una referencia y alimenta la bandeja. Se puede ampliar con función específica, enlace de respaldo y contacto opcional.
 - Recibir también los fallos de agenda_runs, fichas no actualizadas, discrepancias entre tabla y localidad, cambios fuertes de precio y posibles duplicados. Conservar el valor anterior y la evidencia con su hora. Agrupar por ficha, campo y tipo de problema.
 - Filtrar por prioridad, fuente, fecha, recinto, estado y responsable. Destacar cancelaciones, enlaces de compra incorrectos y cambios en las siguientes 24 horas. Mostrar cada ejecución con duración, importaciones, duplicados, pendientes, precios ausentes y advertencias.
 - En el detalle, comparar la versión pública, la propuesta y la fuente. Permitir asignar, solicitar evidencia, corregir, fusionar, rechazar, reintentar una ficha o revertir una corrección. Exigir motivo. Reintentar no debe generar una nueva ficha ni duplicar avisos.
@@ -74,4 +74,4 @@ Aplicar RLS por pertenencia y comprobar permisos en el servidor. Mantener datos 
 - Mantener un interruptor independiente para recepción de propuestas, reportes y publicación. Ante una incidencia, suspender el ingreso de datos y conservar la cartelera pública y el canal de contacto. Restaurar la versión anterior y volver a validar la ficha, la API y los avisos.
 - Probar las migraciones en una copia sin datos personales, hacer respaldo y ensayar restauración. Desplegar primero cambios de esquema compatibles, luego el código. No eliminar tablas ni columnas durante una reversión de la interfaz.
 - Antes de abrir el piloto, acordar quién atiende urgencias y quién verifica fuentes, coordenadas y disponibilidad. Documentar el procedimiento de baja, retiro de imágenes y cambios de titular.
-- La app móvil sigue fuera del alcance. La agenda web y el diseño adaptable son el canal de esta entrega.
+- Validar en iOS y Android los recorridos de la app Expo antes de distribuirla.

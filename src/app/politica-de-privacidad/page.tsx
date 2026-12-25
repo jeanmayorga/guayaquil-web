@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const UPDATED = "11 de diciembre de 2026";
+const UPDATED = "15 de diciembre de 2026";
 
 export default function PoliticaDePrivacidadPage() {
   return (
@@ -64,6 +64,25 @@ export default function PoliticaDePrivacidadPage() {
             </li>
           </ul>
 
+          <h2>Conteos de uso del sitio</h2>
+          <p>
+            Guayaquil.app cuenta vistas y acciones por día y sección en las
+            páginas públicas. Estos totales internos no incluyen tu identidad,
+            textos de búsqueda, dirección IP ni coordenadas. Respetamos las
+            señales de privacidad del navegador Do Not Track y Global Privacy
+            Control para estos conteos. El servidor limita el exceso de
+            solicitudes con una huella temporal que cambia cada minuto.
+          </p>
+          <p>
+            Cuando llegas desde un enlace de campaña, usamos las etiquetas UTM
+            de fuente, medio, campaña, contenido y término para medir visitas,
+            vistas de fichas, guardados y clics a boleterías. Guardamos estas
+            etiquetas en la pestaña para atribuir las acciones a la última
+            campaña hasta que pasen 30 minutos sin actividad. En Supabase
+            conservamos totales diarios por campaña. Para la campaña de
+            EcuadorAPI, también enviamos las etiquetas acordadas a Google
+            Analytics. Evita incluir datos personales en ellas.
+          </p>
           <h2>Cuentas de organizadores</h2>
           <p>
             Si decides <Link href="/publicar">publicar un evento</Link>, usamos
@@ -79,6 +98,97 @@ export default function PoliticaDePrivacidadPage() {
             Para pedir la eliminación de tu cuenta, usa la página de{" "}
             <Link href="/contacto">contacto</Link>.
           </p>
+          <h2>Invitaciones y espacios destacados</h2>
+          <p>
+            Guardamos el diseño, los archivos autorizados y la fecha de las
+            invitaciones para compartirlos con quien tenga el enlace. El
+            anfitrión puede pausarlo. El borrador puede permanecer en la pestaña
+            durante el inicio de sesión. El navegador del invitado guarda un
+            identificador aleatorio para recuperar su respuesta. El anfitrión ve
+            el nombre, la respuesta y, cuando corresponde, el registro de
+            ingreso. El lector procesa las imágenes de la cámara en el
+            dispositivo.
+          </p>
+          <p>
+            Vinculamos la compra con tu cuenta, importe, referencia, estado y,
+            para destacados, la ficha y su vigencia. PayPhone recibe los datos
+            de tarjeta en su formulario. Para solicitar acceso o eliminación de
+            datos, usa <Link href="/contacto">Contacto</Link>.
+          </p>
+          <h2>Espacios publicitarios</h2>
+          <p>
+            Conservamos el texto de tu anuncio en la pestaña mientras accedes a
+            tu cuenta. Si se aprueba la solicitud, usamos tu correo verificado
+            para enviarte un enlace de pago a través de Resend. Registramos el
+            estado del envío para gestionar reintentos y evitar duplicados. Solo
+            el titular puede abrir la solicitud y pagarla.
+          </p>
+          <h2>Afiches, menús, organizadores y reservas</h2>
+          <p>
+            Guardamos la selección y el diseño de los afiches para permitir su
+            descarga. La información que el titular publica en una página
+            activa, incluido el número comercial de WhatsApp, es visible para
+            los visitantes. Al abrir WhatsApp se comparte el detalle del pedido
+            con ese servicio. Guayaquil.app no almacena ese carrito. Contamos
+            visitas y clics en perfiles de organizadores por día. Una marca de
+            sesión en la pestaña ayuda a evitar visitas duplicadas.
+          </p>
+          <p>
+            Para confirmar una reserva guardamos nombre, teléfono, horario,
+            cantidad de personas y estado. Son accesibles para el titular del
+            local, quien puede gestionar y eliminar reservas pasadas o
+            canceladas. El navegador conserva la referencia privada de la
+            reserva para que puedas cancelarla. Para corregir o eliminar datos,{" "}
+            <Link href="/contacto">contáctanos</Link>.
+          </p>
+          <h2>Carteleras semanales</h2>
+          <p>
+            Vinculamos los pedidos con tu cuenta y guardamos la selección de
+            eventos, diseño, horas, importe, estado y referencias de pago para
+            gestionar las descargas, las correcciones y el soporte. El equipo
+            autorizado puede revisar el correo y el estado del pedido. Al pagar,
+            PayPhone recibe el importe y la referencia. Ingresas los datos de
+            tarjeta directamente en PayPhone. Guayaquil.app no almacena esos
+            datos. Si compartes una muestra, el enlace identifica las funciones
+            públicas y el diseño elegido.
+          </p>
+          <h2>Fichas de comunidad</h2>
+          <p>
+            Vinculamos tu cuenta con las fichas enviadas. El equipo editorial
+            puede consultar tu correo para comprobar la solicitud. Al aprobarla
+            publicamos los textos, enlaces y contacto comercial que autorizaste.
+            Desde Mis fichas puedes retirar una publicación. Para solicitar la
+            eliminación de datos usa <Link href="/contacto">Contacto</Link>.
+          </p>
+          <h2>Pasaporte digital</h2>
+          <p>
+            Guardamos las paradas que marcas en el almacenamiento local de tu
+            navegador. El pasaporte funciona sin GPS y no sincroniza tus visitas
+            con tu cuenta. Puedes retirar cada marca en el pasaporte o borrar
+            los datos del sitio en tu navegador.
+          </p>
+          <h2>Listas, votos y negocios</h2>
+          <p>
+            El voto por una hueca se vincula a tu cuenta para contar una sola
+            elección. Solo el total es público. Puedes cambiar o retirar tu
+            voto. Las recomendaciones de nuevos lugares se envían al equipo
+            editorial para revisión.
+          </p>
+          <p>
+            Al guardar un plan, crear una lista o votar, usamos una cookie
+            aleatoria de 30 días y conservamos su huella para contar una
+            preferencia por navegador. Los rankings agregan los últimos siete
+            días. El enlace de una lista permite consultar sus paradas,
+            horarios, presupuesto y recuentos durante 30 días. Compártelo solo
+            con tu grupo.
+          </p>
+          <p>
+            Los revisores reciben los reportes, las solicitudes y el correo de
+            contacto de los organizadores. Publicamos las fichas aprobadas y los
+            contactos comerciales indicados. Al abrir una imagen externa, el
+            proveedor puede recibir tu dirección IP. Puedes retirar tu ficha en
+            Negocios o pedir asistencia en Contacto.
+          </p>
           <h2 id="tickets">Venta y consulta de tickets</h2>
           <p>
             Cuando ofreces tickets o consultas un anuncio, guardamos en Supabase
@@ -93,8 +203,8 @@ export default function PoliticaDePrivacidadPage() {
           <p>
             Los favoritos se guardan en este navegador. Si activas los avisos
             enviamos al servidor la suscripción de tu navegador, las claves de
-            entrega y las referencias de los eventos guardados y equipos que
-            sigues para comparar cambios. Puedes desactivar los avisos en{" "}
+            entrega y las referencias de tus favoritos y seguimientos para
+            comparar cambios. Puedes desactivar los avisos en{" "}
             <Link href="/mis-planes">Mis planes</Link>. Al hacerlo eliminamos la
             suscripción del servidor. El servicio de notificaciones de tu
             navegador interviene en la entrega.

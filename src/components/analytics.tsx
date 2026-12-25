@@ -1,11 +1,48 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { actions, sectionFor } from "@/lib/city/metrics";
+import {
+  campaignSession,
+  readCampaign,
+  type Campaign,
+} from "@/lib/city/campaign";
+
+function allowsMetrics() {
+  return (
+    navigator.doNotTrack !== "1" &&
+    !(navigator as Navigator & { globalPrivacyControl?: boolean })
+      .globalPrivacyControl
+  );
+}
+
+let attribute: ReturnType<typeof campaignSession> | undefined;
+function record(action: string, incoming?: Campaign) {
+  if (
+    !["www.guayaquil.app", "guayaquil.app"].includes(location.hostname) ||
+    !allowsMetrics()
+  )
+    return;
+  const section = sectionFor(location.pathname);
+  if (!section) return;
+  attribute ??= campaignSession();
+  const campaign = attribute(incoming);
+  void fetch("/api/metricas", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    referrerPolicy: "strict-origin",
+    credentials: "omit",
+    keepalive: true,
+    body: JSON.stringify({ section, action, campaign }),
+  }).catch(() => {});
+}
 
 export function track(
   event: string,
   props: Record<string, string | number> = {},
 ) {
+  if (Object.hasOwn(actions, event)) record(event);
   const client = window as Window & {
     gtag?: (command: string, event: string, props: object) => void;
   };
@@ -16,15 +53,45 @@ export function track(
 }
 
 export function Analytics() {
+  const pathname = usePathname();
+  const query = useSearchParams();
+  const last = useRef({ path: "", tags: "" });
+  useEffect(() => {
+    const incoming =
+      allowsMetrics() && sectionFor(pathname) ? readCampaign(query) : undefined;
+    function visible() {
+      if (document.visibilityState !== "visible") return;
+      const tags = JSON.stringify(incoming) ?? "";
+      if (
+        last.current.path === pathname &&
+        (!tags || tags === last.current.tags)
+      )
+        return;
+      last.current = { path: pathname, tags };
+      record("view", incoming);
+    }
+    visible();
+    document.addEventListener("visibilitychange", visible);
+    return () => document.removeEventListener("visibilitychange", visible);
+  }, [pathname, query]);
   useEffect(() => {
     function click(e: MouseEvent) {
+      const action = (e.target as Element)?.closest<HTMLElement>(
+        "[data-action]",
+      );
+      if (action?.dataset.action)
+        track(action.dataset.action, {
+          film: action.dataset.title ?? "",
+          cinema: action.dataset.cinema ?? "",
+        });
       const anchor = (e.target as Element)?.closest<HTMLAnchorElement>(
         "a.event-tile,a[data-plan]",
       );
       if (anchor) {
-        const slug = new URL(anchor.href).pathname.split("/").pop();
+        const slug =
+          anchor.dataset.slug || new URL(anchor.href).pathname.split("/").pop();
         if (
-          ["/events", "/mis-planes"].includes(location.pathname) ||
+          ["/eventos", "/events", "/mis-planes"].includes(location.pathname) ||
           location.pathname.startsWith("/futbol")
         ) {
           try {

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Clock } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock, Route } from "lucide-react";
 
 import { Container } from "@/components/container";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     absolute: "Guayaquil en un día: itinerario para tu primera visita",
   },
   description:
-    "Itinerario de un día por Guayaquil: Parque de las Iguanas, Malecón 2000, Mercado del Río, Las Peñas, Cerro Santa Ana y cena en Urdesa. Con tiempos y consejos.",
+    "Itinerario de un día por Guayaquil: Parque de las Iguanas, Malecón 2000, calle Panamá, Las Peñas, Cerro Santa Ana y cena en Urdesa. Con tiempos y consejos.",
   keywords: [
     "Guayaquil en un día",
     "itinerario Guayaquil",
@@ -22,70 +22,82 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/sobre-guayaquil/guayaquil-en-un-dia" },
   openGraph: {
-    images: ["/portada.jpg"],
+    images: ["/block1.webp"],
     siteName: "Guayaquil App",
     title: "Guayaquil en un día: itinerario para tu primera visita",
     description:
-      "Una ruta a pie por lo esencial de Guayaquil, del Parque de las Iguanas al atardecer en el Cerro Santa Ana.",
+      "Una ruta a pie por lo esencial de Guayaquil, del Parque de las Iguanas al atardecer en Puerto Santa Ana.",
     url: "https://www.guayaquil.app/sobre-guayaquil/guayaquil-en-un-dia",
     type: "article",
   },
 };
 
+const walk = new URLSearchParams({
+  api: "1",
+  travelmode: "walking",
+  origin: "Parque Seminario, Guayaquil",
+  waypoints: [
+    "Hemiciclo de la Rotonda, Guayaquil",
+    "Museo Nacional del Cacao, Guayaquil",
+    "Las Peñas, Guayaquil",
+  ].join("|"),
+  destination: "Puerto Santa Ana, Guayaquil",
+});
+
 const stops = [
   {
     time: "8:30",
     title: "Desayuno guayaco",
-    body: "Empieza el día como un local: bolón, tigrillo o, si te atreves, un encebollado. Cerca del centro encontrarás huecas y cafeterías para todos los gustos.",
+    body: "Busca una hueca en el centro y pide un bolón con café, un tigrillo con huevo o un encebollado con chifles.",
     link: { href: "/sobre-guayaquil/gastronomia", label: "Guía gastronómica" },
   },
   {
     time: "9:30",
     title: "Parque Seminario y la Catedral",
-    body: "Arranca en el Parque de las Iguanas, saluda a sus habitantes más famosos y visita la Catedral Metropolitana, justo enfrente. Estás en pleno casco histórico.",
+    body: "Mira las copas de los árboles del Parque Seminario para encontrar iguanas. Al otro lado de la calle Chimborazo está la Catedral Metropolitana.",
     link: {
-      href: "/sobre-guayaquil/parque-seminario-iguanas",
+      href: "/lugares/parque-seminario-iguanas",
       label: "Parque Seminario",
     },
   },
   {
     time: "10:30",
     title: "Malecón 2000",
-    body: "Camina hacia el río y recorre el Malecón de sur a norte: La Rotonda, la Torre Morisca, los jardines y los miradores sobre el Guayas. Tómatelo con calma.",
-    link: { href: "/sobre-guayaquil/malecon-2000", label: "Malecón 2000" },
+    body: "Camina hacia el río y sigue el Malecón hacia el norte. Pasa por la Torre Morisca y La Rotonda antes de descansar en los jardines junto al Guayas.",
+    link: { href: "/lugares/malecon-2000", label: "Malecón 2000" },
   },
   {
     time: "13:00",
-    title: "Almuerzo en el Mercado del Río",
-    body: "En el tramo norte del Malecón, este mercado gastronómico reúne decenas de locales: perfecto para probar ceviche, cangrejo o arroz con menestra con vista al río.",
+    title: "Almuerzo en la calle Panamá",
+    body: "Sal del Malecón por Imbabura. En la calle Panamá puedes sentarte a almorzar y tomar un café. Si te queda tiempo, entra al Museo Nacional del Cacao.",
     link: {
-      href: "/sobre-guayaquil/mercado-del-rio",
-      label: "Mercado del Río",
+      href: "/lugares/calle-panama",
+      label: "Calle Panamá",
     },
   },
   {
     time: "15:00",
     title: "Las Peñas y el Cerro Santa Ana",
-    body: "Sigue hacia el barrio más antiguo de la ciudad: casas de colores, galerías y los 444 escalones hasta el faro. La vista panorámica del río y la ciudad lo vale.",
+    body: "Camina por la calle Numa Pompilio Llona entre galerías y casas de colores. Si prefieres evitar los 444 escalones hasta el faro, sigue hacia Puerto Santa Ana por la parte baja del barrio.",
     link: {
-      href: "/sobre-guayaquil/las-penas-cerro-santa-ana",
+      href: "/lugares/las-penas-cerro-santa-ana",
       label: "Las Peñas",
     },
   },
   {
     time: "17:30",
     title: "Atardecer en Puerto Santa Ana",
-    body: "Baja del cerro y termina la tarde en el paseo de Puerto Santa Ana, con un café o un helado junto al río. Es el mejor punto para ver caer el sol sobre el Guayas.",
+    body: "Termina la tarde en el paseo de Puerto Santa Ana. Elige una mesa junto al río para tomar un café o pide un helado para llevar.",
     link: {
-      href: "/sobre-guayaquil/puerto-santa-ana",
+      href: "/lugares/puerto-santa-ana",
       label: "Puerto Santa Ana",
     },
   },
   {
     time: "20:00",
     title: "Cena en Urdesa",
-    body: "Cierra el día en el barrio gastronómico clásico de la ciudad. Si es tu primera vez en Guayaquil, la cangrejada es el ritual obligado (con reserva el fin de semana).",
-    link: { href: "/sobre-guayaquil/urdesa", label: "Urdesa" },
+    body: "Toma un taxi a la avenida Víctor Emilio Estrada. Si quieres compartir una cangrejada, llama antes para confirmar disponibilidad y reservar mesa.",
+    link: { href: "/lugares/urdesa", label: "Urdesa" },
   },
 ];
 
@@ -107,7 +119,7 @@ export default function GuayaquilEnUnDiaPage() {
       {
         "@type": "ListItem",
         position: 1,
-        name: "Conoce la ciudad",
+        name: "Guía de la ciudad",
         item: "https://www.guayaquil.app/sobre-guayaquil",
       },
       {
@@ -129,7 +141,7 @@ export default function GuayaquilEnUnDiaPage() {
           className="mb-6 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          Conoce la ciudad
+          Guía de la ciudad
         </Link>
 
         <span className="flex items-center gap-2 text-sm font-medium text-cyan-600 dark:text-cyan-400">
@@ -142,7 +154,7 @@ export default function GuayaquilEnUnDiaPage() {
         <div className="info-banner">
           <Image
             src="/block1.webp"
-            alt="Guayaquil"
+            alt="Capilla y casas de colores en el cerro Santa Ana"
             fill
             preload
             sizes="(max-width:850px) 95vw,820px"
@@ -150,11 +162,18 @@ export default function GuayaquilEnUnDiaPage() {
           />
         </div>
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
-          ¿Solo tienes un día en la ciudad? Esta ruta cubre lo esencial de
-          Guayaquil a pie, del casco histórico al atardecer junto al río, con
-          paradas para comer como un local. Todo el recorrido del centro se hace
-          caminando; solo necesitarás taxi para la cena.
+          Empieza en el Parque de las Iguanas y camina hasta Puerto Santa Ana,
+          con una pausa para almorzar en la calle Panamá. Para la cena en
+          Urdesa, toma un taxi. Los horarios son orientativos.
         </p>
+        <a
+          className="pill mt-5"
+          target="_blank"
+          rel="noopener noreferrer"
+          href={"https://www.google.com/maps/dir/?" + walk}
+        >
+          <Route size={18} aria-hidden /> Abrir ruta a pie en Google Maps
+        </a>
 
         <ol className="mt-10 flex flex-col gap-0">
           {stops.map((stop, i) => (
@@ -206,21 +225,21 @@ export default function GuayaquilEnUnDiaPage() {
           <li>
             ¿Tienes un segundo día? Suma la{" "}
             <Link
-              href="/sobre-guayaquil/isla-santay"
+              href="/lugares/isla-santay"
               className="font-medium text-cyan-600 underline dark:text-cyan-400"
             >
               Isla Santay
             </Link>{" "}
-            en bici, el{" "}
+            con acceso confirmado, el{" "}
             <Link
-              href="/sobre-guayaquil/parque-historico"
+              href="/lugares/parque-historico"
               className="font-medium text-cyan-600 underline dark:text-cyan-400"
             >
               Parque Histórico
             </Link>{" "}
             o el{" "}
             <Link
-              href="/sobre-guayaquil/cerro-blanco"
+              href="/lugares/cerro-blanco"
               className="font-medium text-cyan-600 underline dark:text-cyan-400"
             >
               Bosque Protector Cerro Blanco
@@ -237,7 +256,7 @@ export default function GuayaquilEnUnDiaPage() {
             Revisa la agenda de conciertos, obras y shows de la ciudad.
           </p>
           <Button asChild className="rounded-full">
-            <Link href="/events">
+            <Link href="/eventos">
               Ver eventos
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>

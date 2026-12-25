@@ -1,4 +1,5 @@
 "use client";
+import { eventPath } from "@/lib/urls";
 import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import L from "leaflet";
@@ -191,13 +192,11 @@ export default function VenueMap({ rows }: { rows: EventCard[] }) {
                   key={e.id}
                   className="sea mt-2 block text-sm font-semibold hover:underline"
                   data-plan=""
-                  href={
-                    "/events/" +
-                    e.slug +
-                    (sessions(e).length
-                      ? "?funcion=" + encodeURIComponent(e.start_at)
-                      : "")
-                  }
+                  data-slug={e.slug}
+                  href={eventPath(
+                    e,
+                    sessions(e).length ? e.start_at : undefined,
+                  )}
                 >
                   {heading(e.name)}
                 </Link>

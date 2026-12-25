@@ -10,6 +10,7 @@ import {
   LockKeyhole,
   Mail,
 } from "lucide-react";
+import { weeklyReturn, returnQuery } from "@/lib/weekly/return";
 import { request } from "./client";
 
 export function Access({ team = false }: { team?: boolean }) {
@@ -25,12 +26,24 @@ export function Access({ team = false }: { team?: boolean }) {
     setPending(true);
     setError("");
     try {
-      await request("/acceso", {
+      const result = await request<{ confirm?: boolean }>("/acceso", {
         action: register ? "register" : "login",
         email: String(form.get("email")).trim(),
         password: form.get("password"),
       });
-      window.location.replace(team ? "/tickets/revision" : "/publicar");
+      const admin =
+        window.location.pathname === "/login" &&
+        new URLSearchParams(window.location.search).get("volver") ===
+          "administracion";
+      window.location.replace(
+        result.confirm
+          ? "/cuenta" + returnQuery()
+          : team
+            ? "/tickets/revision"
+            : admin
+              ? "/administracion"
+              : weeklyReturn() || "/publicar",
+      );
     } catch (err) {
       setError((err as Error).message);
       setPending(false);
@@ -44,15 +57,15 @@ export function Access({ team = false }: { team?: boolean }) {
           <div className="px-6 pt-7 sm:px-10 sm:pt-10 lg:px-14 lg:pt-14">
             <p className="eyebrow !text-[#075851]">
               <CalendarPlus size={17} />{" "}
-              {team ? "Equipo de Guayaquil.app" : "Para organizadores"}
+              {team ? "Equipo de Guayaquil.app" : "Tu cuenta de Guayaquil.app"}
             </p>
             <h1 className="page-title mt-4">
-              {team ? "Revisión de tickets" : "Publica tu evento"}
+              {team ? "Revisión de tickets" : "Organiza en Guayaquil"}
             </h1>
             <p className="mt-4 max-w-sm text-pretty leading-relaxed md:text-lg">
               {team
                 ? "Acceso privado para revisar anuncios y coordinar las consultas de compra."
-                : "Suma tu plan a la agenda de Guayaquil. Puedes guardar un borrador, agregar fotos y cambiar los detalles cuando quieras."}
+                : "Crea invitaciones, publica eventos o registra tu negocio. Gestiona tus compras y confirmaciones desde tu cuenta."}
             </p>
           </div>
           <div className="relative mt-3 aspect-[3.2] w-full flex-1 max-md:max-h-36 md:aspect-[2.16]">
@@ -81,6 +94,12 @@ export function Access({ team = false }: { team?: boolean }) {
                   className="sea font-bold underline underline-offset-4"
                   onNavigate={(event) => {
                     if (pending) event.preventDefault();
+                    else if (returnQuery()) {
+                      event.preventDefault();
+                      location.assign(
+                        (register ? "/login" : "/publicar") + returnQuery(),
+                      );
+                    }
                   }}
                 >
                   {register ? "Iniciar sesión" : "Crear cuenta"}
@@ -144,10 +163,16 @@ export function Access({ team = false }: { team?: boolean }) {
             </div>
             {register && (
               <p className="mb-4 text-sm text-muted-foreground">
-                Entras al instante, sin confirmar tu correo. Guarda tu
-                contraseña para volver a entrar.
+                Puedes preparar borradores. Confirma tu correo antes de enviar
+                eventos o negocios a revisión.
               </p>
             )}
+            <Link
+              href={register ? "/cuenta" : "/cuenta?recuperar=1"}
+              className="link-more mb-4 text-sm"
+            >
+              {register ? "Confirmar mi correo" : "Olvidé mi contraseña"}
+            </Link>
             {error && (
               <p
                 role="alert"

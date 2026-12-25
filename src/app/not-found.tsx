@@ -14,7 +14,7 @@ export default function NotFound() {
             El enlace pudo cambiar o la publicación se retiró. Consulta los
             eventos vigentes en la agenda.
           </p>
-          <Link href="/events" className="pill">
+          <Link href="/eventos" className="pill">
             Ver eventos
           </Link>
         </section>

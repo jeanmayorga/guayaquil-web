@@ -1,3 +1,4 @@
+import { publicName } from "@/lib/urls";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import {
@@ -158,9 +159,7 @@ export default function Editor({ item, onCancel, onSave }: Props) {
         result,
         draft
           ? "Borrador guardado."
-          : live
-            ? "Cambios publicados."
-            : "Tu evento ya está en la agenda.",
+          : "Recibimos tu propuesta para revisión editorial.",
       );
     } catch (err) {
       setError((err as Error).message);
@@ -208,6 +207,25 @@ export default function Editor({ item, onCancel, onSave }: Props) {
                 maxLength={120}
               />
             </label>
+            {!live && (
+              <label>
+                Enlace del evento (opcional)
+                <input
+                  {...field("publicSlug")}
+                  value={values.publicSlug ?? ""}
+                  maxLength={72}
+                  pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                  placeholder={publicName(values.name) || "festival-del-rio"}
+                />
+                <span className="mt-1 block break-all text-xs font-normal text-muted-foreground">
+                  guayaquil.app/eventos/
+                  {publicName(values.publicSlug || values.name) ||
+                    "festival-del-rio"}{" "}
+                  · Se confirma al publicar. Si ya existe, añadiremos el lugar o
+                  la fecha.
+                </span>
+              </label>
+            )}
             <div className="grid min-w-0 gap-5 sm:grid-cols-2">
               <label>
                 Organizador
@@ -430,17 +448,23 @@ export default function Editor({ item, onCancel, onSave }: Props) {
               {progress}
             </p>
           ) : (
-            <div className="flex flex-wrap justify-end gap-2 max-sm:flex-col [&>button]:justify-center">
-              {!live && (
-                <button type="submit" className="chip" value="draft">
-                  <Save size={17} /> Guardar borrador
+            <>
+              <p className="mb-3 text-sm text-muted-foreground">
+                La publicación básica es gratis. Tras la aprobación, podrás
+                destacar tu evento en Descubrir por $10 hasta 7 días.
+              </p>
+              <div className="flex flex-wrap justify-end gap-2 max-sm:flex-col [&>button]:justify-center">
+                {!live && (
+                  <button type="submit" className="chip" value="draft">
+                    <Save size={17} /> Guardar borrador
+                  </button>
+                )}
+                <button type="submit" className="pill" value="publish">
+                  <Send size={17} />{" "}
+                  {live ? "Enviar cambios a revisión" : "Enviar a revisión"}
                 </button>
-              )}
-              <button type="submit" className="pill" value="publish">
-                <Send size={17} />{" "}
-                {live ? "Publicar cambios" : "Publicar evento"}
-              </button>
-            </div>
+              </div>
+            </>
           )}
         </div>
       </form>
