@@ -1,7 +1,7 @@
 import { movieKey } from "./city/movie-identity";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { writer } from "@/scripts/writer";
+import { publicPreview, writer } from "@/scripts/writer";
 
 type Route = {
   related?: { title: string; path: string }[] | null;
@@ -14,6 +14,7 @@ type Route = {
 // Datos de navegación exclusivamente. Cada página vuelve a comprobar que el
 // recurso siga publicado en el catálogo correspondiente.
 export const publicRoutes = cache(async (): Promise<Route[]> => {
+  if (publicPreview) return [];
   const { data, error } = await writer.rpc("public_directory_routes");
   if (error) {
     if (error.code === "PGRST202") return []; // versión anterior

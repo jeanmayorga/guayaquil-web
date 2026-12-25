@@ -1,9 +1,10 @@
 import { publicRoutes } from "@/lib/public-routes";
 import { unstable_cache } from "next/cache";
-import { writer } from "@/scripts/writer";
+import { publicPreview, writer } from "@/scripts/writer";
 import type { Listing, Topic } from "./board";
 export const listings = unstable_cache(
   async (kind: Topic): Promise<Listing[]> => {
+    if (publicPreview) return [];
     const { data, error } = await writer.rpc("local_board", {
       input: { action: "catalog", kind },
     });
