@@ -17,10 +17,17 @@ const description =
   "Ubica a Doctor Doom, Avatar, Jurassic World, el Encebollado Guayaco y más figuras de la ruta de monigotes 2026 con direcciones y mapa.";
 
 export const metadata: Metadata = {
-  title,
+  title: { absolute: title },
   description,
   alternates: { canonical: monigotesPath },
-  openGraph: { title, description, url: monigotesPath, type: "article" },
+  openGraph: {
+    title,
+    description,
+    url: monigotesPath,
+    type: "article",
+    images: ["/portada.jpg"],
+    locale: "es_EC",
+  },
 };
 
 export default function MonigotesPage() {
@@ -52,7 +59,7 @@ export default function MonigotesPage() {
                 : status === "upcoming"
                   ? "La inauguración anunciada corresponde al 21 de diciembre de 2026."
                   : "Inaugurada el 21 de diciembre. No hay un horario diario único confirmado."}{" "}
-            La Alcaldía anunció el 16 de enero de 2027 como cierre; Teleamazonas
+            La Alcaldía anunció el 16 de enero de 2027 como cierre. Teleamazonas
             informó el 10 de enero. Consulta las novedades antes de salir.
           </p>
         </div>
@@ -72,7 +79,7 @@ export default function MonigotesPage() {
 
       <section className="paper mt-7 p-5">
         <h2 className="text-xl font-extrabold">
-          Exhibición independiente: Futurama
+          Futurama · Exhibición independiente
         </h2>
         <p className="mt-2 text-muted-foreground">
           En calle 18 y Francisco Segura, Teleamazonas reportó una exhibición
@@ -98,19 +105,19 @@ export default function MonigotesPage() {
       <section className="mt-8 border-t pt-5 text-sm text-muted-foreground">
         <h2 className="font-bold text-foreground">Fuentes y actualización</h2>
         <p className="mt-2">
-          Información consultada el 23 de diciembre de 2026. Las ubicaciones
+          Información consultada el 24 de diciembre de 2026. Las ubicaciones
           corresponden a las referencias publicadas, no a puntos GPS ni a una
           ruta peatonal verificada.
         </p>
         <ul className="mt-2 space-y-2">
           <li>
             <a className="link-more" href={monigotesSources.municipio}>
-              Alcaldía de Guayaquil: inauguración y tres ubicaciones
+              Inauguración y tres ubicaciones según la Alcaldía de Guayaquil
             </a>
           </li>
           <li>
             <a className="link-more" href={monigotesSources.recorrido}>
-              Teleamazonas: listado de ubicaciones y exhibición de Futurama
+              Recorrido y exhibición de Futurama según Teleamazonas
             </a>
           </li>
         </ul>

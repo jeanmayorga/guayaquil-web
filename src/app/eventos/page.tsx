@@ -27,7 +27,7 @@ export default async function Page() {
             Ruta de los Monigotes Gigantes 2026
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Doctor Doom, Avatar y más: explora 11 ubicaciones en el mapa.
+            Encuentra a Doctor Doom, Avatar y más en el mapa de las 11 paradas.
           </p>
         </Link>
       )}

@@ -11,7 +11,10 @@ export function StopMap() {
 
   function choose(id: string) {
     select(id);
-    panel.current?.scrollIntoView({ block: "nearest" });
+    requestAnimationFrame(() => {
+      panel.current?.focus({ preventScroll: true });
+      panel.current?.scrollIntoView({ block: "nearest" });
+    });
   }
 
   return (
@@ -19,15 +22,33 @@ export function StopMap() {
       <div
         id="monigotes-map"
         ref={panel}
-        className="paper p-4 lg:sticky lg:top-24"
+        tabIndex={-1}
+        aria-labelledby="stop-title"
+        className="paper min-w-0 scroll-mt-4 p-4 lg:sticky lg:top-24"
       >
-        <h2 className="text-xl font-extrabold">Mapa de ubicaciones</h2>
+        <h2
+          id="stop-title"
+          className="text-xl font-extrabold"
+          aria-live="polite"
+        >
+          {stop?.name ?? "Mapa de ubicaciones"}
+        </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Elige una parada para buscar su dirección en el mapa. Las referencias
-          son cruces de calles, no coordenadas verificadas del monigote.
+          {stop
+            ? "Ubicación aproximada según las calles publicadas."
+            : "Elige una parada para ver el cruce de calles en Google Maps."}
         </p>
         {stop ? (
           <>
+            <button
+              className="link-more mt-2 text-sm lg:hidden"
+              onClick={() =>
+                document.getElementById("stop-" + stop.id)?.focus()
+              }
+              type="button"
+            >
+              Volver a las paradas
+            </button>
             <iframe
               key={stop.id}
               title={"Mapa de " + stop.address}
@@ -71,6 +92,7 @@ export function StopMap() {
             </div>
             <button
               type="button"
+              id={"stop-" + item.id}
               className={
                 "chip min-h-11" + (selected === item.id ? " selected" : "")
               }
@@ -83,7 +105,7 @@ export function StopMap() {
             </button>
             <a
               href={monigotesMapUrl(item.address)}
-              className="link-more min-h-11 text-sm"
+              className="link-more min-h-11 min-w-10 justify-center text-sm"
               target="_blank"
               rel="noopener noreferrer"
               aria-label={"Abrir dirección de " + item.name + " en Google Maps"}
