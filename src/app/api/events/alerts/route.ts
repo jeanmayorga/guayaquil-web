@@ -20,6 +20,7 @@ const plans = owner.extend({
 const subscription = plans.extend({
   news: z.boolean(),
   weekly: z.boolean().default(false),
+  weeklyCinema: z.boolean().default(false),
   subscription: z.object({
     endpoint: z.string().max(2048).refine(validEndpoint),
     keys: z.object({
@@ -89,6 +90,7 @@ async function update(request: Request) {
     .maybeSingle();
   if (previous.error) return error(503);
   const seen = previous.data?.snapshot?.$cine;
+  const last = previous.data?.snapshot?.$cinemaWeek?.last;
   const { error: err } = await table.upsert(
     {
       owner_hash,
@@ -100,6 +102,7 @@ async function update(request: Request) {
       snapshot: {
         ...snapshot(await alertEvents()),
         ...(seen ? { $cine: seen } : {}),
+        $cinemaWeek: { enabled: input.data.weeklyCinema, last },
       },
     },
     { onConflict: "owner_hash" },

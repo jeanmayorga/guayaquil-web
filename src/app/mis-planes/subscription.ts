@@ -1,5 +1,10 @@
 const key = "guayaquil:avisos";
-type Settings = { token: string; news: boolean; weekly?: boolean };
+type Settings = {
+  token: string;
+  news: boolean;
+  weekly?: boolean;
+  weeklyCinema?: boolean;
+};
 export function settings(): Settings | null {
   try {
     return JSON.parse(localStorage.getItem(key) || "null");
@@ -27,6 +32,7 @@ export async function subscribe(
   saved: string[],
   news: boolean,
   weekly = false,
+  weeklyCinema = false,
 ) {
   if (!supported())
     throw Error("Usa un navegador compatible con notificaciones.");
@@ -39,6 +45,7 @@ export async function subscribe(
     token: previous?.token ?? crypto.randomUUID(),
     news,
     weekly,
+    weeklyCinema,
   };
   localStorage.setItem(key + "-pending", config.token);
   await navigator.serviceWorker.register("/push.js");

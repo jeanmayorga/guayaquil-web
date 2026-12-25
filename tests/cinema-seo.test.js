@@ -163,6 +163,7 @@ test("preventa requiere fecha futura y sesión del mismo título y día, no bast
 import {
   movieSave,
   cinemaSave,
+  cinemaDigest,
   suggestions,
   movieUpdates,
 } from "../src/lib/city/movie-favorites";
@@ -247,4 +248,27 @@ test("los formatos y las películas corresponden a la sede, sin duplicar funcion
   expect(film.description.match(/Infinity Vision/g)).toHaveLength(1);
   expect(film.description).toContain("en español y subtituladas");
   expect(film.openGraph.description).toBe(film.description);
+});
+
+test("el resumen del jueves solo incluye cartelera de sedes guardadas y no repite títulos", () => {
+  const now = "2026-12-24T13:20:00";
+  const saved = [cinemaSave("San Marino"), cinemaSave("Supercines Ceibos")];
+  const films = [
+    {
+      name: "Duna",
+      phase: "cartelera",
+      venues: ["San Marino", "Supercines Ceibos"],
+    },
+    { name: "Otro complejo", phase: "cartelera", venues: ["Mall Del Sol"] },
+    { name: "Estreno", phase: "preventa", venues: ["San Marino"] },
+  ];
+  expect(cinemaDigest(saved, films, now)).toMatchObject({
+    path: "/cine",
+    body: "Duna",
+  });
+  for (const time of ["2026-12-24T06:20:00", "2026-12-23T13:20:00"])
+    expect(cinemaDigest(saved, films, time)).toBeUndefined();
+  expect(cinemaDigest(saved, films, now, "2026-12-24")).toBeUndefined();
+  expect(cinemaDigest([], films, now)).toBeUndefined();
+  expect(cinemaDigest(saved, [], now)).toBeUndefined();
 });

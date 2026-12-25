@@ -1,3 +1,4 @@
+import { deliver } from "@/scripts/alerts";
 import { coverage } from "@/lib/city/coverage";
 import { cinema } from "@/lib/city/data";
 import { writer } from "@/scripts/writer";
@@ -16,7 +17,13 @@ export async function GET(request: Request) {
   );
   if (!allowed) return new Response(null, { status: 401 });
   try {
-    return await update(await cinemaFeed());
+    const result = await update(await cinemaFeed());
+    if (result.ok) {
+      await deliver({ channel: "cine" }).catch(() =>
+        console.error("No se completó la entrega de avisos de cine"),
+      );
+    }
+    return result;
   } catch (e) {
     console.error(
       "No se actualizó la cartelera",

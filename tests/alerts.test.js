@@ -64,14 +64,22 @@ test("cambios, resumen semanal y baja usan una suscripción aislada sin duplicar
     };
     const sent = [];
     const movies = [];
-    const run = (time, gone = false) =>
+    const run = (time, errorStatus = 0, channel = "agenda") =>
       deliver({
         database,
-        eventsForAlerts: async () => [event],
-        filmsForAlerts: async () => movies,
+        channel,
+        eventsForAlerts: async () => {
+          if (channel === "cine")
+            throw Error("No debe depender de la sincronización de eventos");
+          return [event];
+        },
+        filmsForAlerts: async () => {
+          expect(channel).toBe("cine");
+          return movies;
+        },
         clock: () => time,
         send: async (_, message) => {
-          if (gone) throw { statusCode: 410 };
+          if (errorStatus) throw { statusCode: errorStatus };
           sent.push(JSON.parse(message));
         },
       });
@@ -85,21 +93,37 @@ test("cambios, resumen semanal y baja usan una suscripción aislada sin duplicar
     expect(sent[1].weekend).toBeTrue();
     sub.saved.push("pelicula-prueba");
     movies.push({ name: "Prueba", path: "/cine/prueba", phase: "preventa" });
-    await run("2026-12-10T13:12:00");
-    await run("2026-12-10T13:13:00");
+    await run("2026-12-10T13:12:00", 0, "cine");
+    await run("2026-12-10T13:13:00", 0, "cine");
     expect(sent).toHaveLength(3);
     expect(sent[2].path).toBe("/cine/prueba");
     expect(sent[2].title).toContain("Preventa");
     movies[0].phase = "cartelera";
-    await run("2026-12-10T13:14:00");
-    await run("2026-12-10T13:15:00");
+    await run("2026-12-10T13:14:00", 0, "cine");
+    await run("2026-12-10T13:15:00", 0, "cine");
     expect(sent).toHaveLength(4);
     expect(sent[3].title).toContain("cartelera");
+    expect(sub.snapshot[event.slug].date).toBe(event.start_at);
+    sub.saved.push("salacine-supercines-ceibos");
+    movies[0].venues = ["Supercines Ceibos"];
+    await run("2026-12-10T13:16:00", 0, "cine");
+    expect(sent).toHaveLength(4);
+    sub.snapshot.$cinemaWeek = { enabled: true };
+    const retry = await run("2026-12-10T13:16:30", 503, "cine");
+    expect(retry.failed).toBe(1);
+    expect(sub.snapshot.$cinemaWeek.last).toBeUndefined();
+    await run("2026-12-10T13:17:00", 0, "cine");
+    await run("2026-12-10T13:18:00");
+    await run("2026-12-10T13:19:00", 0, "cine");
+    expect(sent).toHaveLength(5);
+    expect(sent[4].path).toBe("/cine/supercines-ceibos");
+    expect(sub.snapshot.$cinemaWeek.last).toBe("2026-12-10");
+    expect(sub.snapshot.$cine["pelicula-prueba"]).toBe("cartelera");
     event.sale_status = "sold_out";
-    await run("2026-12-10T13:20:00", true);
+    await run("2026-12-10T13:20:00", 410);
     expect(rows).toBeEmpty();
     await run("2026-12-10T13:30:00");
-    expect(sent.length).toBe(4);
+    expect(sent.length).toBe(5);
   } finally {
     for (const [i, key] of [
       "NEXT_PUBLIC_VAPID_PUBLIC_KEY",

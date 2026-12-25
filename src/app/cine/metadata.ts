@@ -99,7 +99,7 @@ export function filmMeta(path: string, title: string, rows: Showing[]) {
       venues +
       ". " +
       (versions ? "Funciones " + versions + ". " : "") +
-      (special.length ? "Ver horarios en " + list.format(special) + ". " : "") +
+      (special.length ? "Disponible en " + list.format(special) + ". " : "") +
       "Elige tu cine y compra entradas.",
     img,
   );

@@ -1,7 +1,7 @@
 import { premieres } from "@/lib/city/premiere-data";
 import { releaseDate } from "@/lib/city/premieres";
 import { PremiereDetails } from "../Premiere";
-import { writer } from "@/scripts/writer";
+import { publicPreview, writer } from "@/scripts/writer";
 import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
@@ -26,6 +26,7 @@ const resolve = cache(async (slug: string) => {
   if (rows.length) return { path, shows, rows, title: rows[0].title };
   const release = (await premieres()).find((f) => f.path === path);
   if (release) return { path, shows, rows, title: release.name, release };
+  if (publicPreview) notFound();
   const { data: title, error } = await writer.rpc("past_movie_title", {
     address: path,
   });

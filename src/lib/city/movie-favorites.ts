@@ -1,3 +1,4 @@
+import { fullCinema } from "./cinema-links";
 import { venuePath } from "./cinema-venues";
 import { slugify } from "@/lib/utils";
 export const movieSave = (path: string) =>
@@ -46,6 +47,7 @@ export type MovieStatus = {
   path: string;
   name: string;
   phase: "preventa" | "cartelera";
+  venues?: string[];
 };
 export type Seen = Partial<Record<string, MovieStatus["phase"]>>;
 export function movieUpdates(
@@ -73,4 +75,45 @@ export function movieUpdates(
     });
   }
   return { messages, seen };
+}
+
+// El catálogo ya excluye las funciones que comenzaron. Un solo resumen por
+// dispositivo, aunque la misma película esté en varios cines guardados.
+export function cinemaDigest(
+  saved: string[],
+  catalog: MovieStatus[],
+  now: string,
+  last?: string,
+) {
+  const day = now.slice(0, 10);
+  if (
+    last === day ||
+    new Date(day + "T12:00:00Z").getUTCDay() !== 4 ||
+    now.slice(11, 16) < "10:00"
+  )
+    return;
+  const venues = new Set<string>();
+  const movies = new Set<string>();
+  for (const film of catalog) {
+    if (film.phase !== "cartelera") continue;
+    for (const venue of film.venues ?? []) {
+      if (!saved.includes(cinemaSave(venue))) continue;
+      venues.add(venue);
+      movies.add(film.name);
+    }
+  }
+  if (!movies.size) return;
+  const first = [...venues][0];
+  return {
+    slug: "resumen-cines",
+    title:
+      venues.size === 1
+        ? "Hoy en " + fullCinema(first)
+        : "Hoy en tus cines favoritos",
+    body: [...movies]
+      .slice(0, 3)
+      .map((name) => name.slice(0, 55))
+      .join(" · "),
+    path: venues.size === 1 ? venuePath(first) : "/cine",
+  };
 }

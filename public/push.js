@@ -1,7 +1,7 @@
 self.addEventListener("push", (event) => {
   const { title, body, slug, weekend, path } = event.data.json();
   const url =
-    path === "/mis-planes"
+    path === "/mis-planes" || path === "/cine"
       ? path
       : weekend
         ? "/planes/fin-de-semana"

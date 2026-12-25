@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { track } from "@/components/analytics";
 import { Bell } from "lucide-react";
 import { SavePlan, useSaved } from "../events/components/SavePlan";
 import {
@@ -11,43 +12,74 @@ import {
 import { fullCinema } from "@/lib/city/cinema-links";
 import { cinemaPages } from "@/lib/city/cinema-venues";
 
+function AlertLink({ venue = false }: { venue?: boolean }) {
+  return (
+    <Link
+      className="link-more min-h-10 text-sm"
+      href="/mis-planes#avisos"
+      prefetch={false}
+      onClick={() =>
+        track("cine_alert_settings", { source: venue ? "cine" : "pelicula" })
+      }
+    >
+      <Bell size={16} aria-hidden />
+      {venue ? "Configurar resumen de los jueves" : "Configurar avisos"}
+    </Link>
+  );
+}
+
 export function FollowFilm({
   path,
   name,
   current = false,
+  compact = false,
 }: {
   path: string;
   name: string;
   current?: boolean;
+  compact?: boolean;
 }) {
   const id = movieSave(path);
-  const saved = useSaved();
-  if (current) return <SavePlan slug={id} name={name} />;
+  const saved = useSaved().includes(id);
+  // Los enlaces de emergencia con parámetros no representan una película estable.
+  if (!/^\/cine\/[a-z0-9-]+$/.test(path)) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div
+      className={
+        "flex flex-wrap items-center gap-x-3 gap-y-1 " +
+        (current ? "justify-end" : "")
+      }
+    >
       <SavePlan slug={id} name={name} />
-      {saved.includes(id) ? (
-        <Link className="link-more text-sm" href="/mis-planes#avisos">
-          <Bell size={16} />
-          Configurar avisos
-        </Link>
+      {saved ? (
+        <AlertLink />
       ) : (
-        <span className="text-xs text-muted-foreground">
-          Guárdala y activa avisos en Mis planes.
-        </span>
+        !current &&
+        !compact && (
+          <span className="text-sm text-muted-foreground">
+            Guárdala para recibir avisos de preventa y estreno si los activas en
+            Mis planes.
+          </span>
+        )
       )}
     </div>
   );
 }
+
 export function FavoriteVenues({ venue }: { venue?: string }) {
   const saved = useSaved();
   if (venue)
     return (
-      <div className="my-2 flex items-center gap-2">
+      <div className="my-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <SavePlan slug={cinemaSave(venue)} name={fullCinema(venue)} />
-        <span className="text-xs text-muted-foreground">
-          Dar prioridad a este cine
-        </span>
+        {saved.includes(cinemaSave(venue)) ? (
+          <AlertLink venue />
+        ) : (
+          <span className="text-sm text-muted-foreground">
+            Guarda este cine para verlo primero y elegir si quieres su cartelera
+            semanal.
+          </span>
+        )}
       </div>
     );
   const cinemas = cinemaPages.filter(
@@ -61,6 +93,7 @@ export function FavoriteVenues({ venue }: { venue?: string }) {
           {c.name}
         </Link>
       ))}
+      <AlertLink venue />
     </div>
   ) : null;
 }

@@ -1,4 +1,8 @@
-import { movieUpdates, type MovieStatus } from "../lib/city/movie-favorites";
+import {
+  cinemaDigest,
+  movieUpdates,
+  type MovieStatus,
+} from "../lib/city/movie-favorites";
 import { isDeepStrictEqual } from "node:util";
 import { sendNotification } from "web-push";
 import { alertEvents } from "../app/events/actions";
@@ -25,6 +29,7 @@ export function validEndpoint(value: string) {
 }
 
 export async function deliver({
+  channel = "agenda" as "agenda" | "cine",
   database = writer,
   eventsForAlerts = alertEvents,
   filmsForAlerts = async (now: string) =>
@@ -35,8 +40,9 @@ export async function deliver({
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
     privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!publicKey || !privateKey) throw Error("Falta configuración de avisos");
-  const events = await eventsForAlerts();
-  if (!events.length) return;
+  const forCinema = channel === "cine";
+  const events = forCinema ? [] : await eventsForAlerts();
+  if (!forCinema && !events.length) return;
   const now = clock();
   const latest = snapshot(events);
   let availability: Promise<MovieStatus[]> | undefined;
@@ -55,25 +61,50 @@ export async function deliver({
     cursor = data.at(-1)!.owner_hash;
     await Promise.all(
       data.map(async (sub) => {
-        const movies = sub.saved.some((k: string) => k.startsWith("pelicula-"))
-          ? await (availability ??= filmsForAlerts(now).catch(() => {
-              console.warn("No se pudieron revisar los avisos de cine");
-              return [];
-            }))
-          : [];
-        const { messages: cinema, seen } = movieUpdates(
-          sub.saved,
-          sub.snapshot.$cine,
-          movies,
+        // Cada cron actualiza solo su parte de la instantánea. Una fuente
+        // de eventos caída no bloquea las preventas ni borra sus marcas.
+        const { $cine, $cinemaWeek, ...agenda } = sub.snapshot;
+        const wantsDigest =
+          !!$cinemaWeek?.enabled &&
+          sub.saved.some((k: string) => k.startsWith("salacine-"));
+        const hasFilm = sub.saved.some((k: string) =>
+          k.startsWith("pelicula-"),
         );
-        const next = Object.keys(seen).length
-          ? { ...latest, $cine: seen }
-          : latest;
-        const messages = changes(events, sub.snapshot, sub.saved, sub.news);
-        messages.push(...cinema);
-        const digest = sub.weekly
-          ? weekendDigest(events, now, sub.last_week)
-          : null;
+        if (forCinema && !hasFilm && !wantsDigest && !$cine) return;
+        const movies =
+          forCinema && (hasFilm || wantsDigest)
+            ? await (availability ??= filmsForAlerts(now).catch(() => {
+                console.warn("No se pudieron revisar los avisos de cine");
+                return [];
+              }))
+            : [];
+        const { messages: cinema, seen }: ReturnType<typeof movieUpdates> =
+          forCinema
+            ? movieUpdates(sub.saved, $cine, movies)
+            : { messages: [], seen: $cine ?? {} };
+        const schedule =
+          forCinema && wantsDigest
+            ? cinemaDigest(sub.saved, movies, now, $cinemaWeek.last)
+            : undefined;
+        if (schedule) cinema.push(schedule);
+        const next = {
+          ...(forCinema ? agenda : latest),
+          ...(Object.keys(seen).length ? { $cine: seen } : {}),
+          ...($cinemaWeek
+            ? {
+                $cinemaWeek: schedule
+                  ? { ...$cinemaWeek, last: now.slice(0, 10) }
+                  : $cinemaWeek,
+              }
+            : {}),
+        };
+        const messages: ReturnType<typeof changes> = forCinema
+          ? [...cinema]
+          : changes(events, sub.snapshot, sub.saved, sub.news);
+        const digest =
+          !forCinema && sub.weekly
+            ? weekendDigest(events, now, sub.last_week)
+            : null;
         if (digest) messages.unshift(digest);
         const table = database.from("agenda_push");
         if (messages.length) {
@@ -81,7 +112,11 @@ export async function deliver({
             messages.length === 1
               ? messages[0]
               : {
-                  title: messages.length + " novedades en la agenda",
+                  title:
+                    messages.length +
+                    (forCinema
+                      ? " novedades de cine"
+                      : " novedades en la agenda"),
                   body: messages
                     .slice(0, 3)
                     .map((m) => m.body)
@@ -141,6 +176,6 @@ export async function deliver({
     );
     if (data.length < 10) break;
   }
-  console.log("agenda_alerts", { sent, failed });
+  console.log("agenda_alerts", { channel, sent, failed });
   return { sent, failed };
 }

@@ -360,11 +360,19 @@ export function Compare({
           {ended
             ? "Las funciones publicadas para hoy ya empezaron. "
             : "No quedan funciones con esta selección. "}
-          {ended && (
+          {ended && !(timeline && allDay) && (
             <button
               type="button"
               className="link-more"
               onClick={() => {
+                setFormat("");
+                change({
+                  venue: "",
+                  chain: "",
+                  sub: false,
+                  from: "",
+                  cheap: false,
+                });
                 setTimeline(true);
                 setAllDay(true);
               }}

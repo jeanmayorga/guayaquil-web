@@ -142,7 +142,7 @@ export function Cartelera({
       )}
       {rows && film ? (
         <div className="grid min-w-0 grid-cols-1 gap-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Link href="/cine" className="link-more w-fit text-sm">
               <ArrowLeft size={16} />
               Cartelera de hoy

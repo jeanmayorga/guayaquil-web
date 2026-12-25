@@ -1,3 +1,4 @@
+import { FollowFilm } from "../Favorites";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { premieres } from "@/lib/city/premiere-data";
@@ -36,7 +37,8 @@ export default async function Estrenos() {
         >
           Supercines ↗
         </a>{" "}
-        para sus cines de Guayaquil. Las fechas pueden cambiar.
+        para sus cines de Guayaquil. Guarda una película y activa los avisos de
+        preventa y estreno en Mis planes.
       </p>
       {!films.length && (
         <p className="paper p-5">
@@ -45,33 +47,38 @@ export default async function Estrenos() {
       )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {films.map((film, i) => (
-          <Link
+          <article
             key={film.path}
-            href={film.path}
-            prefetch={false}
-            data-action="cine_open"
-            data-title={film.name}
-            className="paper grid grid-cols-[24%_1fr] items-center gap-4 p-3 hover:border-[var(--sea)]"
+            className="paper grid gap-3 p-3 hover:border-[var(--sea)]"
           >
-            <Poster
-              title={film.name}
-              srcOverride={film.poster}
-              priority={i === 0}
-            />
-            <div>
-              <time dateTime={film.opening} className="sea text-sm font-bold">
-                {releaseDate(film.opening)}
-              </time>
-              <h2 className="my-1 text-xl font-extrabold leading-tight">
-                {film.name}
-              </h2>
-              <p className="text-sm text-muted-foreground">{film.genre}</p>
-              <span className="link-more mt-2 text-sm">
-                {film.shows.length ? "Ver preventa" : "Ver estreno"}
-                <ArrowRight size={16} />
-              </span>
-            </div>
-          </Link>
+            <Link
+              href={film.path}
+              prefetch={false}
+              data-action="cine_open"
+              data-title={film.name}
+              className="grid grid-cols-[24%_minmax(0,1fr)] items-center gap-4"
+            >
+              <Poster
+                title={film.name}
+                srcOverride={film.poster}
+                priority={i === 0}
+              />
+              <div>
+                <time dateTime={film.opening} className="sea text-sm font-bold">
+                  {releaseDate(film.opening)}
+                </time>
+                <h2 className="my-1 text-xl font-extrabold leading-tight">
+                  {film.name}
+                </h2>
+                <p className="text-sm text-muted-foreground">{film.genre}</p>
+                <span className="link-more mt-2 text-sm">
+                  {film.shows.length ? "Ver preventa" : "Ver estreno"}
+                  <ArrowRight size={16} />
+                </span>
+              </div>
+            </Link>
+            <FollowFilm name={film.name} path={film.path} compact />
+          </article>
         ))}
       </div>
     </div>

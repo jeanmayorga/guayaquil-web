@@ -1,4 +1,5 @@
 "use client";
+import { FollowFilm } from "./Favorites";
 import { useSaved } from "../events/components/SavePlan";
 import { useState } from "react";
 import Link from "next/link";
@@ -66,7 +67,7 @@ export function Listing({
           {films.map((film) => (
             <li
               key={film.href}
-              className="paper flex items-center justify-between gap-2 px-4 py-3"
+              className="paper flex flex-wrap items-center justify-between gap-2 px-4 py-3"
             >
               <Link
                 className="link-more min-w-0 break-words"
@@ -77,6 +78,7 @@ export function Listing({
               >
                 {film.label}
               </Link>
+              <FollowFilm name={film.label} path={film.href} compact />
             </li>
           ))}
         </ul>
@@ -232,15 +234,18 @@ export function Listing({
                     </span>
                   </span>
                 </Link>
-                <Link
-                  prefetch={false}
-                  href={href}
-                  data-action="cine_open"
-                  data-title={film.title}
-                  className="link-more w-full justify-between text-sm"
-                >
-                  Ver horarios <ArrowRight size={16} />
-                </Link>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Link
+                    prefetch={false}
+                    href={href}
+                    data-action="cine_open"
+                    data-title={film.title}
+                    className="link-more min-h-11 text-sm"
+                  >
+                    Ver horarios <ArrowRight size={16} />
+                  </Link>
+                  <FollowFilm name={film.label} path={film.href} compact />
+                </div>
               </div>
             </article>
           );
