@@ -1,3 +1,4 @@
+import { publicName } from "./urls";
 import { movieKey } from "./city/movie-identity";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
@@ -26,6 +27,15 @@ export const publicRoutes = cache(async (): Promise<Route[]> => {
 const reserveMovies = unstable_cache(
   async (titles: string[]): Promise<Record<string, string>> => {
     if (!titles.length) return {};
+    // Las vistas previas sin token no pueden reservar rutas en la base de producción.
+    if (publicPreview) {
+      const groups = Map.groupBy(titles, publicName);
+      return Object.fromEntries(
+        [...groups].flatMap(([slug, names]) =>
+          slug && names.length === 1 ? [[names[0], "/cine/" + slug]] : [],
+        ),
+      );
+    }
     const { data, error } = await writer.rpc("movie_routes", { titles });
     if (error) {
       console.warn("Cartelera con enlaces clásicos", error.code);

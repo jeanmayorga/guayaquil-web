@@ -29,6 +29,10 @@ export function Plans({
   const router = useRouter();
   const saved = useSaved();
   const [weekly, setWeekly] = useState(false);
+  const [weeklyCinema, setWeeklyCinema] = useState(false);
+  const venues = extras.filter(
+    (i) => i.id.startsWith("salacine-") && saved.includes(i.id),
+  );
   const [share, setShare] = useState("");
   const following = saved.filter((s) => s.startsWith("seguir-"));
   const places = extras.filter((i) => saved.includes(i.id));
@@ -48,6 +52,7 @@ export function Plans({
   );
   const [active, setActive] = useState(false);
   const [news, setNews] = useState(false);
+  const [available, setAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   useEffect(() => {
@@ -56,11 +61,16 @@ export function Plans({
       setActive(!!cfg);
       setNews(!!cfg?.news);
       setWeekly(!!cfg?.weekly);
+      setWeeklyCinema(!!cfg?.weeklyCinema);
+      setAvailable(supported() && Notification.permission !== "denied");
       if (!supported())
         setMessage(
-          "Este navegador no admite avisos. Puedes añadir tus planes al calendario desde cada ficha.",
+          "Los avisos no están disponibles aquí. Tus favoritos se guardan en este navegador.",
         );
-      else if (cfg && Notification.permission !== "granted")
+      else if (
+        Notification.permission === "denied" ||
+        (cfg && Notification.permission !== "granted")
+      )
         setMessage(
           "Permite las notificaciones en tu navegador para volver a recibir avisos.",
         );
@@ -85,9 +95,17 @@ export function Plans({
     setBusy(true);
     try {
       if (stop) await unsubscribe();
-      else await subscribe(saved, news, weekly);
+      else
+        await subscribe(saved, news, weekly, weeklyCinema && !!venues.length);
       setMessage(stop ? "Avisos desactivados." : "Preferencias guardadas.");
-      track(stop ? "alerts_off" : "alerts_on");
+      track(stop ? "alerts_off" : "alerts_on", {
+        cinema_weekly: Number(!stop && weeklyCinema && !!venues.length),
+        cinema_saved: Number(
+          saved.some(
+            (s) => s.startsWith("pelicula-") || s.startsWith("salacine-"),
+          ),
+        ),
+      });
     } catch (err) {
       setMessage(
         err instanceof Error && err.name === "Error"
@@ -133,6 +151,25 @@ export function Plans({
             />
             Los jueves quiero el resumen del fin de semana
           </label>
+          {(venues.length > 0 || weeklyCinema) && (
+            <label className="mt-3 flex items-start gap-2 text-sm font-bold">
+              <input
+                className="mt-1"
+                type="checkbox"
+                checked={weeklyCinema && venues.length > 0}
+                disabled={!venues.length}
+                onChange={(e) => setWeeklyCinema(e.target.checked)}
+              />
+              <span>
+                Los jueves quiero la cartelera de mis cines favoritos
+                <span className="block font-normal text-muted-foreground">
+                  {venues.length
+                    ? venues.map((v) => v.name).join(" · ")
+                    : "Guarda un cine para recibir el resumen."}
+                </span>
+              </span>
+            </label>
+          )}
           <p role="status" className="mt-2 text-sm">
             {message}
           </p>
@@ -140,7 +177,11 @@ export function Plans({
         <div className="flex flex-wrap items-center gap-3">
           <button
             className="pill"
-            disabled={busy || (!active && !weekly && !news && !saved.length)}
+            disabled={
+              busy ||
+              !available ||
+              (!active && !weekly && !news && !saved.length)
+            }
             onClick={() => change()}
           >
             {active ? "Guardar preferencias" : "Activar avisos"}

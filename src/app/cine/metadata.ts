@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { chain, posterUrl } from "@/lib/city/cinema-links";
 import { languageLabel } from "@/lib/city/cinema-timeline";
-import type { Showing } from "@/lib/city/cinema";
+import type { CinemaPage } from "@/lib/city/cinema-venues";
+import { formatName, type Showing } from "@/lib/city/cinema";
 import { movieLabel, movieName } from "@/lib/city/movie-identity";
 
 export function cinemaMeta(
@@ -31,9 +32,38 @@ export function cinemaMeta(
 }
 export const listingMeta = cinemaMeta(
   "/cine",
-  "Cartelera de cine en Guayaquil hoy | Horarios y entradas",
-  "Encuentra películas y horarios de hoy en Supercines y Multicines de Guayaquil. Compara cines, funciones subtituladas, formatos y precios disponibles.",
+  "Cine en Guayaquil hoy | Cartelera de Supercines y Multicines",
+  "Compara horarios y precios publicados de Supercines y Multicines en Guayaquil. Filtra por cine, idioma y hora, y abre la boletería de tu función.",
 );
+const list = new Intl.ListFormat("es", { type: "conjunction" });
+function formats(rows: Showing[]) {
+  const names = rows.map(formatName);
+  return ["Infinity Vision", "IMAX", "4D", "MCX", "ICE", "3D", "2D"]
+    .filter((f) => names.some((n) => n.split(" · ").includes(f)))
+    .slice(0, 3);
+}
+export function scopeMeta(page: CinemaPage, rows: Showing[]) {
+  const location = page.venue ? page.name : page.brand + " Guayaquil";
+  const title = location + " | Cartelera y horarios de hoy";
+  const titles = new Set(rows.map((r) => r.publicPath || r.title));
+  const details = formats(rows);
+  const description = rows.length
+    ? "Hoy en " +
+      location +
+      " hay " +
+      titles.size +
+      (titles.size === 1 ? " película" : " películas") +
+      (details.length ? " con funciones en " + list.format(details) : "") +
+      ". " +
+      (page.venue
+        ? "Revisa horarios, entradas y cómo llegar en Guayaquil."
+        : "Elige tu cine y compara horarios, idiomas y entradas.")
+    : "Consulta la cartelera de " +
+      location +
+      ", sus horarios en Guayaquil y los próximos estrenos. Aún no hay funciones publicadas para hoy.";
+  return cinemaMeta(page.path, title, description);
+}
+
 export function filmMeta(path: string, title: string, rows: Showing[]) {
   const name = rows.length ? movieLabel(rows) : movieName(title);
   if (!rows.length)
@@ -49,7 +79,8 @@ export function filmMeta(path: string, title: string, rows: Showing[]) {
   const venues = [...new Set(rows.map((s) => chain(s.cinema)))]
     .sort()
     .join(" y ");
-  const langs = new Set(rows.map((s) => languageLabel(s.format)));
+  const langs = new Set(rows.map((s) => languageLabel(formatName(s))));
+  const special = formats(rows);
   const versions = [
     langs.has("ESP") && "en español",
     langs.has("SUB") && "subtituladas",
@@ -61,14 +92,15 @@ export function filmMeta(path: string, title: string, rows: Showing[]) {
     posterUrl(rows.find((s) => s.filmId)?.filmId);
   return cinemaMeta(
     path,
-    name + " en Guayaquil | Horarios y entradas",
-    "Consulta los horarios de " +
+    name + " en Guayaquil | Horarios de hoy y entradas",
+    "Horarios de " +
       name +
       " en " +
       venues +
-      " de Guayaquil. Revisa funciones" +
-      (versions ? " " + versions : "") +
-      ", formatos y enlaces a boletería.",
+      ". " +
+      (versions ? "Funciones " + versions + ". " : "") +
+      (special.length ? "Disponible en " + list.format(special) + ". " : "") +
+      "Elige tu cine y compra entradas.",
     img,
   );
 }

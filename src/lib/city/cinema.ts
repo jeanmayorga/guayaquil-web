@@ -163,7 +163,8 @@ export function formatName(s: Showing) {
     room && room !== "NORMAL" && !s.format.includes(room) ? room : null,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(" · ")
+    .replace(/\binfinity[\s·]+vision\b/gi, "Infinity Vision");
 }
 export const movieUrl = (film: Pick<Showing, "title" | "publicPath">) =>
   film.publicPath ?? "/cine?pelicula=" + encodeURIComponent(film.title);

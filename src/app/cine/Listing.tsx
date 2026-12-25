@@ -1,4 +1,5 @@
 "use client";
+import { FollowFilm } from "./Favorites";
 import { useSaved } from "../events/components/SavePlan";
 import { useState } from "react";
 import Link from "next/link";
@@ -48,6 +49,41 @@ export function Listing({
   const missing = Object.keys(cinemaPoints).filter(
     (name) => (!scope || inScope(scope, name)) && !reported.has(name),
   );
+  const dayEnded =
+    films.length > 0 &&
+    films.every((f) => f.times.every((s) => s.time < clock));
+  if (dayEnded)
+    return (
+      <section className="my-4">
+        <h2 className="text-xl font-extrabold">Estas funciones ya empezaron</h2>
+        <p className="my-2 text-sm text-muted-foreground">
+          Consulta las películas de hoy o revisa los{" "}
+          <Link className="link-more" href="/cine/estrenos">
+            próximos estrenos
+          </Link>
+          .
+        </p>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {films.map((film) => (
+            <li
+              key={film.href}
+              className="paper flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+            >
+              <Link
+                className="link-more min-w-0 break-words"
+                prefetch={false}
+                href={film.href}
+                data-action="cine_open"
+                data-title={film.title}
+              >
+                {film.label}
+              </Link>
+              <FollowFilm name={film.label} path={film.href} compact />
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
   const change = (v: Partial<Filters>) => set((old) => ({ ...old, ...v }));
   return (
     <>
@@ -198,15 +234,18 @@ export function Listing({
                     </span>
                   </span>
                 </Link>
-                <Link
-                  prefetch={false}
-                  href={href}
-                  data-action="cine_open"
-                  data-title={film.title}
-                  className="link-more w-full justify-between text-sm"
-                >
-                  Ver horarios <ArrowRight size={16} />
-                </Link>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Link
+                    prefetch={false}
+                    href={href}
+                    data-action="cine_open"
+                    data-title={film.title}
+                    className="link-more min-h-11 text-sm"
+                  >
+                    Ver horarios <ArrowRight size={16} />
+                  </Link>
+                  <FollowFilm name={film.label} path={film.href} compact />
+                </div>
               </div>
             </article>
           );

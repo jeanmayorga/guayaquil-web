@@ -5,12 +5,23 @@ import type { MovieStatus } from "@/lib/city/movie-favorites";
 export async function movieAvailability(now: string): Promise<MovieStatus[]> {
   const [current, future] = await Promise.all([
     cinema(now.slice(0, 10)),
-    premieres(),
+    premieres().catch(() => {
+      console.warn("Preventas sin actualizar");
+      return [];
+    }),
   ]);
   const entries: MovieStatus[] = [];
   for (const [path, rows] of Map.groupBy(current, (s) => s.publicPath)) {
-    if (path && rows.some((s) => s.time >= now))
-      entries.push({ path, name: movieLabel(rows), phase: "cartelera" });
+    const venues = [
+      ...new Set(rows.filter((s) => s.time >= now).map((s) => s.cinema)),
+    ];
+    if (path && venues.length)
+      entries.push({
+        path,
+        name: movieLabel(rows),
+        phase: "cartelera",
+        venues,
+      });
   }
   for (const movie of future) {
     if (movie.shows.length)
