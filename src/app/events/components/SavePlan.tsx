@@ -37,11 +37,13 @@ export function SavePlan({
   name,
   compact = false,
   team = false,
+  detail,
 }: {
   slug: string;
   name: string;
   compact?: boolean;
   team?: boolean;
+  detail?: "primary" | "secondary";
 }) {
   const saved = useSaved().includes(slug);
   const [error, setError] = useState("");
@@ -81,7 +83,11 @@ export function SavePlan({
         className={
           compact
             ? "absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-white text-[#0b303c] shadow-md hover:scale-105"
-            : "chip"
+            : detail === "primary"
+              ? "pill min-h-12 flex-1 px-3 text-center aria-pressed:bg-secondary aria-pressed:text-[var(--sea)]"
+              : detail === "secondary"
+                ? "chip min-h-12 min-w-12 justify-center"
+                : "chip"
         }
       >
         <Heart
@@ -90,14 +96,27 @@ export function SavePlan({
           className={saved && compact ? "text-[#b42a42]" : ""}
           aria-hidden
         />
-        {!compact &&
-          (team
-            ? saved
-              ? "Siguiendo"
-              : "Seguir"
-            : saved
-              ? "Guardado"
-              : "Guardar")}
+        {!compact && (
+          <span
+            className={
+              detail === "secondary"
+                ? "max-[460px]:sr-only md:max-lg:sr-only"
+                : undefined
+            }
+          >
+            {detail === "primary"
+              ? saved
+                ? "En Mis planes"
+                : "Guardar en Mis planes"
+              : team
+                ? saved
+                  ? "Siguiendo"
+                  : "Seguir"
+                : saved
+                  ? "Guardado"
+                  : "Guardar"}
+          </span>
+        )}
       </button>
       {error && (
         <p role="alert" className="text-sm">

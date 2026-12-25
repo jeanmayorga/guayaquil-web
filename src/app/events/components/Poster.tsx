@@ -29,7 +29,11 @@ export function Poster({
       }
       preload={detail}
       className={
-        detail && !src.startsWith("/estadios/")
+        detail &&
+        !failed &&
+        src &&
+        !src.startsWith("/estadios/") &&
+        src !== "/encendido-navidad.webp"
           ? "object-contain"
           : "object-cover"
       }

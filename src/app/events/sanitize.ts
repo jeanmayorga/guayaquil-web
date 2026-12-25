@@ -28,6 +28,8 @@ const imageDomains = new Set([
   "cdn.buenplan.com.ec",
 ]);
 export function safeCover(value: string) {
+  // Las fichas ya publicadas guardan la ruta de la ilustración anterior.
+  if (value === "/encendido.svg") return "/encendido-navidad.webp";
   if (
     value?.startsWith("/api/afiches/") &&
     imageName.test(value.slice("/api/afiches/".length))
@@ -42,7 +44,7 @@ export function safeCover(value: string) {
     : [
           "/guia/calle-panama.jpg",
           "/desfile.svg",
-          "/encendido.svg",
+          "/encendido-navidad.webp",
           "/carrera.svg",
           ...clubs.map(photo),
         ].includes(value)

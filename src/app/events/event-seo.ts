@@ -118,14 +118,18 @@ const organizerUrls = new Map([
   ],
 ]);
 
-export function organizerName(event: EventType) {
+export function organizerName(
+  event: Pick<EventType, "information" | "organizer">,
+) {
   return (
     event.organizer?.trim() ||
     plainText(event.information?.match(/^Organiza ([^\r\n]+)/)?.[1] ?? null)
   );
 }
 
-function organizerFor(event: EventType) {
+export function organizerFor(
+  event: Pick<EventType, "information" | "organizer" | "url" | "slug">,
+) {
   const name = organizerName(event);
   if (
     (!name || name === "Municipio de Guayaquil") &&

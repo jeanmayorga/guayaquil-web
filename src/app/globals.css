@@ -578,6 +578,14 @@
       width: 57%;
     }
   }
+  @media (max-width: 767px) {
+    main:has(.event-dock) + .site-footer {
+      padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+    html:has(.event-dock) {
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+  }
   @media (max-width: 800px) {
     .tile-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));

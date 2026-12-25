@@ -6,13 +6,19 @@ import { venue } from "../discover";
 import { slugify } from "@/lib/utils";
 import { calendarUrl, clubFor, isMatch, stadiumFor } from "../../futbol/clubs";
 import { PhotoCredit } from "../../futbol/Fixtures";
-import { NearViewport } from "../components/NearViewport";
+import { Directions } from "../[slug]/Directions";
+import {
+  destinations,
+  isFree,
+  practicalRows,
+  suggestions,
+} from "../[slug]/details";
 import { reportUrl } from "@/lib/contact";
 import { getEvent } from "@/app/events/services";
 import { Container } from "@/components/container";
 
 import { JsonLd } from "@/components/json-ld";
-import { ArrowRight, CalendarIcon, MapPin } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Landmark, MapPin, Info } from "lucide-react";
 import { Metadata } from "next";
 
 import { notFound } from "next/navigation";
@@ -32,7 +38,7 @@ import {
   PlanActions,
 } from "../components/PlanActions";
 import { ticketTimes } from "@/lib/tickets/catalog";
-import { practicalLine, practical } from "../editorial";
+
 import { sessionLabel, sessions } from "../sessions";
 import { TZDate } from "@date-fns/tz";
 import { localNow, visibleUntil, zone, eventDate } from "../calendar";
@@ -42,8 +48,15 @@ import { Cards } from "../components/EventItem";
 import { Gallery } from "../components/Gallery";
 import { Poster } from "../components/Poster";
 import { CountdownText } from "../components/CountdownText";
-import { classify, categories, priceLabel, providers } from "../discover";
-import { upcomingCards } from "../listing";
+import {
+  classify,
+  categories,
+  priceLabel,
+  providers,
+  heading,
+  locationOf,
+} from "../discover";
+import { upcomingCards, organizerIndex } from "../listing";
 import { cardData } from "../actions";
 
 export async function eventMetadata(lookup: string): Promise<Metadata> {
@@ -93,7 +106,6 @@ export async function EventDetail({
   const times = sessions(event);
   const upcomingTimes = times.filter((t) => t >= now);
   const startAt = upcomingTimes[0] || event.start_at;
-  const info = practical[slug] || {};
   const stadium = stadiumFor(event.location_name || "");
   const football = isMatch(slug);
   const [home] = event.name.split(" vs. ");
@@ -102,29 +114,8 @@ export async function EventDetail({
     football && event.url.startsWith("https://www.barcelonasc.com.ec/");
   const municipal = event.slug.startsWith("municipio-");
   const race = event.slug.startsWith("running-");
-  const duration = Math.round(
-    (+eventDate(event.end_at) - +eventDate(event.start_at)) / 60000,
-  );
-  const durationLabel =
-    duration > 0 && !times.length && duration < 24 * 60
-      ? (duration >= 60 ? Math.floor(duration / 60) + " h " : "") +
-        (duration % 60 ? (duration % 60) + " min" : "")
-      : null;
-  const facts = [event.description, event.information].join("\n");
-  const age =
-    info.age ||
-    practicalLine(
-      facts,
-      /niños a partir de|edad mínima|mayores de \d|evento \+18/i,
-    );
-  const access =
-    info.access ||
-    practicalLine(facts, /accesibilidad|silla(s)? de ruedas|acceso adaptado/i);
-  const parking =
-    info.parking || practicalLine(facts, /parqueo|estacionamiento/i);
-  const published = (value: string | undefined) =>
-    value || "Sin información publicada";
-
+  const details = practicalRows(event);
+  const free = isFree(event);
   const endAt = event.end_at;
   const status = saleLabel(event.sale_status);
   const postponed = event.sale_status === "postponed";
@@ -140,7 +131,6 @@ export async function EventDetail({
 
   const url = domain + eventPath(event);
   const eventLd = eventSchema(event, now);
-  const organizer = eventLd.organizer?.name || organizerName(event);
   const breadcrumbLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -149,29 +139,26 @@ export async function EventDetail({
         "@type": "ListItem",
         position: 1,
         name: "Eventos",
-        item: "https://www.guayaquil.app/eventos",
+        item: domain + "/eventos",
       },
       { "@type": "ListItem", position: 2, name: event.name, item: url },
     ],
   };
 
   const topics = classify(event.name, event.slug, event.category);
-  const related = (await upcomingCards(now))
-    .filter(
-      (e) =>
-        e.id !== event.id &&
-        eventPath(e) !== eventPath(event) &&
-        e.sale_status !== "postponed" &&
-        e.sale_status !== "sold_out",
-    )
-    .sort((a, b) => {
-      const score = (e: typeof a) =>
-        Number(
-          classify(e.name, e.slug, e.category).some((k) => topics.includes(k)),
-        );
-      return score(b) - score(a);
-    })
-    .slice(0, 4);
+  const organizer = eventLd.organizer?.name || organizerName(event);
+  const [cards, organizers] = await Promise.all([
+    upcomingCards(now),
+    organizer ? organizerIndex() : {},
+  ]);
+  const { related, sameOrganizer, weekend } = suggestions(
+    card,
+    cards,
+    now,
+    organizer,
+    organizers,
+  );
+  const places = destinations(card, cards);
   const provider = providers[event.slug.split("-")[0]] || "Organizador";
   const ticketAction = () => {
     if (football) {
@@ -181,10 +168,12 @@ export async function EventDetail({
       if (event.sale_status === "available") return "Comprar entradas";
       return "Consultar entradas en " + (host?.team ?? "el club");
     }
-    if (event.organizer) return "Ver sitio de entradas";
+    if (postponed) return "Ver comunicado";
+    if (event.organizer)
+      return free ? "Ver detalles de acceso" : "Ver sitio de entradas";
     if (municipal) return "Ver programa municipal";
     if (race) return "Consultar inscripción";
-    if (postponed) return "Ver comunicado";
+    if (free) return "Ver detalles de acceso";
     if (event.sale_status === "exchange") return "Consultar canje";
     return event.tickets?.length
       ? "Comprar entradas"
@@ -197,22 +186,84 @@ export async function EventDetail({
     target: "_blank",
     rel: "noopener noreferrer",
   };
-  const address = encodeURIComponent(event.location_name);
+  const sourceLink = event.url && !ended && event.sale_status !== "sold_out";
+  const showTickets =
+    canBuy &&
+    (!free ||
+      times.length ||
+      event.tickets?.some((t) => t.description && t.description !== "."));
+  const price = ended
+    ? started && visibleUntil(event) >= now
+      ? "Ya pasó la hora de inicio"
+      : "Evento finalizado"
+    : times.length && !status
+      ? "Entradas por función"
+      : free
+        ? "Entrada libre"
+        : priceLabel(event);
+  const date = postponed ? (
+    <div>
+      <p>Nueva fecha por confirmar</p>
+      <p className="text-sm text-muted-foreground">
+        Fecha original ·{" "}
+        {format(eventDate(event.start_at), "d MMM yyyy, HH:mm", {
+          locale: es,
+        })}
+      </p>
+    </div>
+  ) : times.length ? (
+    <p>
+      {ended
+        ? "Funciones finalizadas"
+        : upcomingTimes.length + " funciones · Hora de Ecuador"}
+    </p>
+  ) : (
+    <div>
+      <time
+        className="block text-sm font-bold sm:text-base"
+        dateTime={startAt + "-05:00"}
+      >
+        <span className="block first-letter:uppercase min-[480px]:hidden md:max-lg:block">
+          {format(eventDate(startAt), "EEEE d MMM yyyy", { locale: es })}
+        </span>
+        <span className="hidden first-letter:uppercase min-[480px]:block md:max-lg:hidden">
+          {format(eventDate(startAt), "EEEE d 'de' MMMM 'de' yyyy", {
+            locale: es,
+          })}
+        </span>
+      </time>
+      <p className="sea text-sm font-bold">
+        {format(eventDate(startAt), "HH:mm")}
+        {event.organizer &&
+          !multiDay &&
+          startAt !== endAt &&
+          " – " + format(eventDate(endAt), "HH:mm")}
+        {multiDay &&
+          " · Hasta el " +
+            format(
+              eventDate(endAt),
+              event.organizer ? "d 'de' MMMM, HH:mm" : "d 'de' MMMM",
+              { locale: es },
+            )}
+      </p>
+    </div>
+  );
+  const map = places.length ? <Directions key={slug} places={places} /> : null;
   return (
     <>
       <JsonLd data={eventLd} />
       <JsonLd data={breadcrumbLd} />
-      <Container>
+      <Container className="pt-1 sm:pt-3">
         <BackLink slug={slug} />
-        <div className="grid gap-6 lg:grid-cols-[1.12fr_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-12">
+        <div className="grid min-w-0 gap-5 md:grid-cols-[1.05fr_1fr] md:gap-7 lg:gap-10 xl:gap-12">
           {event.gallery?.length ? (
             <Gallery
               name={event.name}
               images={[event.cover_image, ...event.gallery]}
             />
           ) : (
-            <div>
-              <div className="relative isolate aspect-video self-start overflow-hidden rounded-3xl bg-[#0b303c]">
+            <div className="flex min-w-0 flex-col">
+              <div className="relative isolate aspect-video overflow-hidden rounded-[20px] bg-[#0b303c] md:aspect-auto md:min-h-[320px] md:flex-1">
                 <Poster
                   src={event.cover_image}
                   alt={football && stadium ? stadium.stadium : event.name}
@@ -222,111 +273,96 @@ export async function EventDetail({
               {football && stadium && <PhotoCredit club={stadium} />}
             </div>
           )}
-          <section className="google-auto-adsense-exclude min-w-0 [overflow-wrap:anywhere] lg:row-span-2">
-            <div className="eyebrow mb-4 flex-wrap">
-              {topics.map((k) => (
+          <div className="google-auto-adsense-exclude min-w-0 self-center [overflow-wrap:anywhere]">
+            <div className="sea flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[13px] font-bold sm:text-sm">
+              <span
+                className={
+                  "mr-1 rounded-full px-3 py-1.5 text-xs font-extrabold sm:text-sm " +
+                  (ended || status
+                    ? "bg-muted text-foreground"
+                    : "bg-secondary")
+                }
+              >
+                {price}
+              </span>
+              {topics.map((k, i) => (
                 <Link
-                  className="hover:underline"
                   key={k}
                   href={"/eventos?categoria=" + k}
+                  className="hover:underline"
                 >
+                  {i > 0 && (
+                    <span aria-hidden className="mr-2.5">
+                      ·
+                    </span>
+                  )}
                   {categories[k]}
                 </Link>
               ))}
-              <span>
-                {topics.length ? "· " : ""}
-                {football ? (
-                  <Link href="/futbol" className="hover:underline">
-                    Fútbol · LigaPro
-                  </Link>
-                ) : (
-                  provider
-                )}
-              </span>
+              {football && (
+                <Link href="/futbol" className="hover:underline">
+                  · Fútbol LigaPro
+                </Link>
+              )}
             </div>
-            <h1 className="mb-6 text-balance text-4xl md:text-5xl">
-              {event.name}
+            <h1 className="mb-2 mt-3 text-balance text-[clamp(1.75rem,7.3vw,2.5rem)] font-extrabold leading-[1.08] tracking-[-0.04em] md:mb-3 md:mt-4 md:text-[clamp(1.85rem,3.8vw,3.1rem)]">
+              {heading(event.name)}
             </h1>
-            <div className="flex gap-3">
-              <CalendarIcon className="sea shrink-0" size={21} />
-              {postponed ? (
-                <div>
-                  <p>Nueva fecha por confirmar</p>
-                  <p className="text-sm text-muted-foreground">
-                    Fecha original ·{" "}
-                    {format(eventDate(event.start_at), "d MMM yyyy, HH:mm", {
-                      locale: es,
-                    })}
-                  </p>
-                </div>
-              ) : times.length ? (
-                <p>
-                  {ended
-                    ? "Funciones finalizadas"
-                    : upcomingTimes.length + " funciones · Hora de Ecuador"}
-                </p>
-              ) : (
-                <div>
-                  <p className="font-bold first-letter:uppercase">
-                    {format(eventDate(startAt), "EEEE d 'de' MMMM 'de' yyyy", {
-                      locale: es,
-                    })}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {format(eventDate(startAt), "HH:mm")}
-                    {event.organizer &&
-                      !multiDay &&
-                      startAt !== endAt &&
-                      " – " + format(eventDate(endAt), "HH:mm")}
-                    {multiDay &&
-                      " · Hasta el " +
-                        format(
-                          eventDate(endAt),
-                          event.organizer
-                            ? "d 'de' MMMM, HH:mm"
-                            : "d 'de' MMMM",
-                          { locale: es },
-                        )}
-                  </p>
-                </div>
-              )}
-            </div>
-            {!ended &&
-              !times.length &&
-              startAt !== endAt &&
-              !postponed &&
-              +eventDate(startAt) - Date.now() < 86400000 && (
-                <div className="mt-3">
+            <PlanActions
+              key={slug}
+              event={card}
+              now={now}
+              ended={ended}
+              date={date}
+              locationRow={
+                places.length > 0 && (
+                  <div className="flex items-center gap-2.5 border-t py-3 sm:gap-3.5">
+                    <span className="sea grid size-10 shrink-0 place-items-center rounded-xl bg-secondary max-[360px]:hidden">
+                      <MapPin size={20} aria-hidden />
+                    </span>
+                    <div className="min-w-0 flex-1 text-sm">
+                      <p className="font-bold sm:text-base">{venue(card)}</p>
+                      <p className="text-muted-foreground">
+                        {locationOf(card)}
+                      </p>
+                    </div>
+                    <a
+                      className="link-more min-h-11 shrink-0 gap-1 text-[13px] sm:text-sm"
+                      href="#mapa"
+                    >
+                      Cómo llegar{" "}
+                      <ArrowRight size={15} className="rotate-90" aria-hidden />
+                    </a>
+                  </div>
+                )
+              }
+              primary={
+                sourceLink &&
+                !free && (
+                  <a
+                    {...attrs}
+                    className="pill min-h-12 min-w-[10rem] flex-1 px-2.5 text-center max-[360px]:text-[13px]"
+                  >
+                    {ticketAction()}{" "}
+                    <ArrowUpRight size={17} aria-hidden className="shrink-0" />
+                  </a>
+                )
+              }
+            >
+              {!ended &&
+                !times.length &&
+                startAt !== endAt &&
+                !postponed &&
+                +eventDate(startAt) - Date.now() < 86400000 && (
                   <CountdownText startAt={startAt} endAt={endAt} />
-                </div>
-              )}
-            {event.location_name && (
-              <a href="#mapa" className="mt-4 flex gap-3 hover:underline">
-                <MapPin className="sea shrink-0" size={21} />
-                {event.location_name}
-              </a>
-            )}
-            {stadium && (
-              <Link href={"/futbol/" + stadium.slug} className="link-more mt-3">
-                Guía del estadio y próximos eventos <ArrowRight size={16} />
-              </Link>
-            )}
-            <PlanActions event={card} now={now} ended={ended} />
-            <div className="paper mt-6 p-5">
-              <p className="mb-1 text-xl font-bold">
-                {ended
-                  ? started && visibleUntil(event) >= now
-                    ? "Ya pasó la hora de inicio"
-                    : "Evento finalizado"
-                  : times.length
-                    ? "Entradas por función"
-                    : priceLabel(event)}
-              </p>
+                )}
               {!ended && event.sale_status === "sold_out" && (
-                <p>Entradas agotadas en la boletería oficial.</p>
+                <p className="text-sm">
+                  Entradas agotadas en la boletería oficial.
+                </p>
               )}
               {!ended &&
-                !postponed &&
+                !free &&
                 event.sale_status === "unknown" &&
                 !municipal && (
                   <p className="text-sm text-muted-foreground">
@@ -346,58 +382,51 @@ export async function EventDetail({
                   Confirma el total con cargos en {provider}.
                 </p>
               )}
-              {event.url && !ended && event.sale_status !== "sold_out" && (
-                <a {...attrs} className="pill mt-4">
-                  {ticketAction()}
-                  <ArrowRight size={18} />
-                </a>
+            </PlanActions>
+            {!ended &&
+              alternatives.map(
+                (other) =>
+                  other.url &&
+                  !saleLabel(other.sale_status) && (
+                    <a
+                      key={other.slug}
+                      data-provider={
+                        providers[other.slug.split("-")[0]] || "otra"
+                      }
+                      data-event={other.slug}
+                      className="link-more mt-3"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      href={other.url}
+                    >
+                      Ver entradas en{" "}
+                      {providers[other.slug.split("-")[0]] || "otra boletería"}{" "}
+                      ↗
+                    </a>
+                  ),
               )}
-              {!ended &&
-                alternatives.map(
-                  (other) =>
-                    other.url &&
-                    !saleLabel(other.sale_status) && (
-                      <a
-                        key={other.slug}
-                        className="link-more mt-3"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        href={other.url}
-                      >
-                        Ver entradas en{" "}
-                        {providers[other.slug.split("-")[0]] ||
-                          "otra boletería"}{" "}
-                        ↗
-                      </a>
-                    ),
-                )}
-              {announcement && host && !ended && !status && (
-                <div>
-                  <a
-                    {...attrs}
-                    href={host.ticketUrl}
-                    className="link-more mt-3"
-                  >
-                    {host.ticketLabel} <ArrowRight size={16} />
-                  </a>
-                </div>
-              )}
-            </div>
-          </section>
-          {sellTimes.length > 0 && (
-            <EventTicketBanner slug={event.slug} times={sellTimes} now={now} />
-          )}
+            {announcement && host && !ended && !status && (
+              <a {...attrs} href={host.ticketUrl} className="link-more mt-3">
+                {host.ticketLabel} <ArrowRight size={16} />
+              </a>
+            )}
+            {stadium && (
+              <Link href={"/futbol/" + stadium.slug} className="link-more mt-3">
+                Guía del estadio y próximos eventos <ArrowRight size={16} />
+              </Link>
+            )}
+          </div>
         </div>
-        <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1.12fr_1fr] lg:gap-12">
-          <div className="space-y-9">
+        <div className="mt-7 grid min-w-0 items-start gap-6 md:mt-10 md:grid-cols-[1.05fr_1fr] md:gap-7 lg:gap-10 xl:gap-12">
+          <div className="min-w-0 space-y-7">
             <section>
-              <h2 className="mb-4 text-3xl">
+              <h2 className="mb-3 text-2xl md:text-[1.7rem]">
                 {football ? "Sobre el partido" : "Sobre el evento"}
               </h2>
               {event.description?.replace(/<[^>]+>/g, "").trim() ? (
                 <div
                   className={
-                    "break-words leading-relaxed text-muted-foreground [&_p]:mb-3 " +
+                    "break-words leading-relaxed [&_ul]:list-inside [&_ul]:list-disc text-muted-foreground [&_p:not(:last-child)]:mb-3 " +
                     (event.organizer ? "whitespace-pre-line" : "")
                   }
                   dangerouslySetInnerHTML={{ __html: event.description }}
@@ -423,27 +452,10 @@ export async function EventDetail({
                   {eventLd.performer.map((p) => p.name).join(", ")}
                 </p>
               )}
-              {organizer && (
-                <p className="mt-2 break-words">
-                  <strong>Organiza</strong> ·{" "}
-                  {eventLd.organizer ? (
-                    <a
-                      className="underline underline-offset-4"
-                      href={eventLd.organizer.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {organizer}
-                    </a>
-                  ) : (
-                    organizer
-                  )}
-                </p>
-              )}
             </section>
-            {canBuy && event.tickets && event.tickets.length > 0 && (
+            {showTickets && event.tickets && event.tickets.length > 0 && (
               <section className="google-auto-adsense-exclude min-w-0 [overflow-wrap:anywhere]">
-                <h2 className="mb-3 text-3xl">Entradas</h2>
+                <h2 className="mb-3 text-2xl">Entradas</h2>
                 {hasCharges && (
                   <p className="mb-4 text-sm text-muted-foreground">
                     Los precios base y los cargos se muestran por separado.
@@ -527,153 +539,146 @@ export async function EventDetail({
                 </div>
               </section>
             )}
+
             {!event.description && !(canBuy && event.tickets?.length) && (
               <Link href="/planes/lugares" className="link-more">
                 Explorar otras funciones por escenario <ArrowRight size={17} />
               </Link>
             )}
+            {sellTimes.length > 0 && (
+              <EventTicketBanner
+                slug={event.slug}
+                times={sellTimes}
+                now={now}
+              />
+            )}
           </div>
-          {event.location_name && (
-            <div>
-              <section className="paper mb-8 p-5">
+          <div className="min-w-0 space-y-7">
+            <div className="flex items-start gap-3 border-t pt-5 md:border-l md:border-t-0 md:pl-7 md:pt-0">
+              <span className="sea grid size-12 shrink-0 place-items-center rounded-full border bg-card">
+                <Landmark size={22} aria-hidden />
+              </span>
+              <div className="min-w-0 break-words">
+                <p className="text-sm text-muted-foreground">
+                  {organizer ? "Organiza" : "Fuente"}
+                </p>
+                <p className="text-base font-bold sm:text-lg">
+                  {eventLd.organizer?.url ? (
+                    <a
+                      className="underline underline-offset-4"
+                      href={eventLd.organizer.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {organizer}
+                    </a>
+                  ) : (
+                    organizer || provider
+                  )}
+                </p>
+                {sourceLink && free && (
+                  <a {...attrs} className="link-more mt-2 text-sm">
+                    {ticketAction()} <ArrowUpRight size={16} aria-hidden />
+                  </a>
+                )}
+              </div>
+            </div>
+            {details.length > 0 && (
+              <section className="paper p-5">
                 <h2 className="mb-4 text-2xl">Antes de ir</h2>
                 <dl className="space-y-3 text-sm">
-                  {[
-                    ["Edad", published(age)],
-                    [
-                      "Apertura de puertas",
-                      municipal && !event.slug.startsWith("municipio-cacao-")
-                        ? "Espacio público"
-                        : published(
-                            info.doors ??
-                              (football
-                                ? event.information?.match(
-                                    /Apertura de puertas (\d{1,2}:\d{2})/,
-                                  )?.[1]
-                                : undefined),
-                          ),
-                    ],
-                    [
-                      "Duración",
-                      postponed
-                        ? "Por confirmar"
-                        : durationLabel ||
-                          (!times.length && duration > 0
-                            ? "Hasta el " + sessionLabel(endAt)
-                            : "Hora de cierre sin confirmar"),
-                    ],
-                    ["Accesibilidad", published(access)],
-                    ["Estacionamiento", published(parking)],
-                    [
-                      "Cargos",
-                      municipal && event.tickets?.some((t) => t.price === 0)
-                        ? "Entrada libre"
-                        : race
-                          ? "IVA incluido"
-                          : hasCharges
-                            ? "Ver detalle por localidad"
-                            : "Confirmar con la fuente",
-                    ],
-                  ].map(([key, value]) => (
+                  {details.map(([key, value]) => (
                     <div
                       key={key}
-                      className="flex flex-wrap justify-between gap-2 border-b pb-2"
+                      className="flex flex-wrap justify-between gap-2 border-b pb-2 last:border-0 last:pb-0"
                     >
                       <dt className="font-bold">{key}</dt>
-                      <dd className="text-muted-foreground">{value}</dd>
+                      <dd className="break-words text-muted-foreground">
+                        {value}
+                      </dd>
                     </div>
                   ))}
                 </dl>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  {event.organizer
-                    ? "Actualizado por el organizador"
-                    : "Fuente consultada · " + provider}{" "}
-                  ·{" "}
-                  {format(
-                    new TZDate(event.last_updated, zone),
-                    "d MMM yyyy, HH:mm",
-                    { locale: es },
-                  )}{" "}
-                  (Ecuador)
-                </p>
-                <Report target={event.slug} />
-                <a
-                  className="link-more mt-3 text-sm"
-                  href={reportUrl(event.name, url)}
-                >
-                  Reportar un dato por correo <ArrowRight size={16} />
-                </a>
               </section>
-              {!ended && (
-                <section className="paper p-5">
-                  <h2 className="text-xl">Completa tu salida</h2>
-                  <div className="mt-4 flex flex-wrap gap-3">
-                    {!postponed && <RouteLink event={card} now={now} />}
-                    <Link className="chip" href="/comer">
-                      Dónde comer
-                    </Link>
-                  </div>
-                  {!postponed && (
-                    <NearFood card={card} start={startAt} now={now} />
-                  )}
-                  <h3 className="mt-5 text-lg">Seguir en Mis planes</h3>
-                  {[
-                    ...new Set([
-                      venue(card),
-                      organizerName(event),
-                      ...(performers.get(event.slug) || []).map((p) => p.name),
-                    ]),
-                  ].map(
-                    (n) =>
-                      n && (
-                        <div
-                          key={n}
-                          className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm"
-                        >
-                          {n}
-                          <SavePlan
-                            team
-                            name={n}
-                            slug={"seguir-" + slugify(n).slice(0, 200)}
-                          />
-                        </div>
-                      ),
-                  )}
-                </section>
-              )}
-              <section id="mapa">
-                <h2 className="mb-4 text-3xl">Cómo llegar</h2>
-                <NearViewport className="block h-64 w-full rounded-2xl bg-muted">
-                  <iframe
-                    title={"Mapa de " + event.location_name}
-                    src={
-                      "https://maps.google.com/maps?q=" +
-                      address +
-                      "&z=15&output=embed"
-                    }
-                    loading="lazy"
-                    className="h-64 w-full rounded-2xl border"
-                  />
-                </NearViewport>
-                <a
-                  className="link-more mt-3"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  href={
-                    "https://www.google.com/maps/dir/?api=1&destination=" +
-                    address
-                  }
-                >
-                  Ver ruta en Google Maps <ArrowRight size={18} />
-                </a>
+            )}
+            {!free && map}
+            {!ended && (
+              <section className="paper p-5">
+                <h2 className="text-xl">Completa tu salida</h2>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {!postponed && <RouteLink event={card} now={now} />}
+                  <Link className="chip" href="/comer">
+                    Dónde comer
+                  </Link>
+                </div>
+                {!postponed && (
+                  <NearFood card={card} start={startAt} now={now} />
+                )}
+                <h3 className="mt-5 text-lg">Seguir en Mis planes</h3>
+                {[
+                  ...new Set([
+                    venue(card),
+                    organizerName(event),
+                    ...(performers.get(event.slug) || []).map((p) => p.name),
+                  ]),
+                ].map(
+                  (n) =>
+                    n && (
+                      <div
+                        key={n}
+                        className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm"
+                      >
+                        {n}
+                        <SavePlan
+                          team
+                          name={n}
+                          slug={"seguir-" + slugify(n).slice(0, 200)}
+                        />
+                      </div>
+                    ),
+                )}
               </section>
-            </div>
-          )}
+            )}
+          </div>
         </div>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t py-4 text-[13px] text-muted-foreground">
+          <p className="flex items-center gap-2">
+            <Info size={15} className="shrink-0" aria-hidden />
+            {event.organizer
+              ? "Actualizado por el organizador"
+              : "Fuente consultada" +
+                (organizer === provider ? "" : " · " + provider)}
+            {" · "}
+            {format(new TZDate(event.last_updated, zone), "d MMM yyyy, HH:mm", {
+              locale: es,
+            })}{" "}
+            (Ecuador)
+          </p>
+          <Report target={event.slug} />
+          <a
+            className="link-more text-[13px]"
+            href={reportUrl(event.name, url)}
+          >
+            Reportar por correo <ArrowUpRight size={15} />
+          </a>
+        </div>
+        {free && map && <div className="mt-4">{map}</div>}
         {!!related.length && (
-          <section className="mt-14">
-            <h2 className="section-title mb-6">También te puede interesar</h2>
+          <section className="mt-12">
+            <h2 className="section-title mb-6">
+              {weekend
+                ? "Planes similares este fin de semana"
+                : "También te puede interesar"}
+            </h2>
             <Cards now={now} rows={related} initialPosters={0} />
+          </section>
+        )}
+        {!!sameOrganizer.length && (
+          <section className="mt-12">
+            <h2 className="section-title mb-6 break-words">
+              Más eventos de {organizer}
+            </h2>
+            <Cards now={now} rows={sameOrganizer} initialPosters={0} />
           </section>
         )}
       </Container>

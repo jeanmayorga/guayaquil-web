@@ -12,6 +12,7 @@ import { navigation } from "./navigation";
 
 export function Header() {
   const path = usePathname();
+  const eventDetail = /^\/(events|eventos)\/[^/]+\/?$/.test(path);
   const saved = useSaved();
   const organizer = useOrganizerHint();
   const [open, setOpen] = useState(false);
@@ -141,7 +142,9 @@ export function Header() {
                 <button
                   type="button"
                   id={"toggle-" + id}
-                  className={publish ? "pill nav-publish" : "nav-item"}
+                  className={
+                    publish && !eventDetail ? "pill nav-publish" : "nav-item"
+                  }
                   aria-expanded={shown}
                   aria-controls={"menu-" + id}
                   data-current={current}
