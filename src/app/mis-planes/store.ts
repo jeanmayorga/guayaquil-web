@@ -10,6 +10,7 @@ const changeKey = "guayaquil:cambio-planes";
 type Account = {
   scope: string;
   email: string;
+  avatarUrl: string | null;
   sharing: boolean;
   saved: string[];
 };

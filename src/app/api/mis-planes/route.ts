@@ -11,6 +11,13 @@ const scope = (id: string) =>
 const unavailable = () =>
   problem(503, "No se pudieron sincronizar tus planes. Inténtalo de nuevo.");
 
+function plansReply(
+  { id, email, avatarUrl }: NonNullable<Awaited<ReturnType<typeof organizer>>>,
+  data: object,
+) {
+  return reply({ account: { ...data, scope: scope(id), email, avatarUrl } });
+}
+
 export async function GET() {
   if (
     !(await cookies())
@@ -25,9 +32,7 @@ export async function GET() {
     input: { action: "read" },
   });
   if (error) return unavailable();
-  return reply({
-    account: { scope: scope(session.id), email: session.email, ...data },
-  });
+  return plansReply(session, data);
 }
 
 export async function POST(request: Request) {
@@ -43,12 +48,12 @@ export async function POST(request: Request) {
   const parsed = planInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return problem(422, "Revisa los planes seleccionados.");
   const session = await organizer();
-  if (!session || scope(session.id) !== parsed.data.scope)
+  const { scope: expectedScope, ...input } = parsed.data;
+  if (!session || scope(session.id) !== expectedScope)
     return problem(
       401,
       "Cambió tu sesión. Actualiza tus planes antes de continuar.",
     );
-  const { scope: expectedScope, ...input } = parsed.data;
   const record =
     !privateSignals(request) && request.headers.get("x-plan-privacy") !== "1";
   if (!record && input.action === "consent" && input.enabled)
@@ -64,7 +69,5 @@ export async function POST(request: Request) {
     );
   if (error) return unavailable();
   if (input.action === "view") return reply({ ok: true });
-  return reply({
-    account: { scope: expectedScope, email: session.email, ...data },
-  });
+  return plansReply(session, data);
 }
