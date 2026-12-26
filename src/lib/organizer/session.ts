@@ -45,7 +45,8 @@ export async function organizer() {
       headers: { "x-agenda-token": process.env.AGENDA_WRITE_TOKEN ?? "" },
     },
   });
-  return { db, token, email: user.email, id: user.id };
+  const providers = user.identities?.map(({ provider }) => provider) ?? [];
+  return { db, token, email: user.email, id: user.id, providers };
 }
 
 export function sameSite(request: Request) {

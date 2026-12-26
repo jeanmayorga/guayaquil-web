@@ -2,6 +2,23 @@ import { z } from "zod";
 import { account, organizer, problem, reply } from "@/lib/organizer/session";
 import { readInput } from "@/lib/tickets/http";
 
+export async function GET() {
+  const session = await organizer();
+  if (!session) return problem(401, "Vuelve a iniciar sesión.");
+  const { data, error } = await session.db.rpc("city_member", {
+    input: { action: "mine" },
+  });
+  if (error || !data)
+    return problem(503, "No pudimos consultar los datos de acceso.");
+  return reply({
+    email: session.email,
+    google: session.providers.includes("google"),
+    emailLogin: session.providers.includes("email"),
+    verified: data.verified === true,
+    team: data.team === true,
+  });
+}
+
 const input = z.strictObject({
   email: z.email().max(254),
   mode: z.enum(["confirm", "reset"]),

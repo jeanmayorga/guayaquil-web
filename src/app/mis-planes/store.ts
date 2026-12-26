@@ -2,7 +2,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { clearVisit, metricsAllowed, publicPage } from "@/lib/city/acquisition";
-import { setOrganizerHint } from "../publicar/organizer-hint";
 import { settings, syncSaved, unsubscribe } from "./subscription";
 
 export const localKey = "guayaquil:planes";
@@ -142,7 +141,6 @@ export async function refreshPlans() {
     const account = await request();
     if (epoch !== generation) return;
     const guest = localPlans();
-    if (state.account?.scope !== account?.scope) setOrganizerHint(!!account);
     update({ account, guest, ready: true, error: "" });
   } catch (err) {
     if (epoch === generation || state === initial || !state.ready)

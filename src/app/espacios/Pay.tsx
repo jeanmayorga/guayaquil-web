@@ -39,12 +39,12 @@ export function SignIn({
     <div className="flex flex-wrap items-center gap-4">
       {[
         ["/login", "Iniciar sesión"],
-        ["/publicar", "Crear cuenta"],
+        ["/login?registro=1", "Crear cuenta"],
       ].map(([url, name]) => (
         <Link
           key={name}
           className={url === "/login" ? "pill" : "link-more"}
-          href={url + "?volver=" + back}
+          href={url + (url.includes("?") ? "&" : "?") + "volver=" + back}
           onClick={(e) => {
             if (remember && !remember()) e.preventDefault();
           }}

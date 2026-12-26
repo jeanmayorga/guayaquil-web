@@ -9,7 +9,6 @@ import {
   Compass,
   Heart,
   LocateFixed,
-  LogIn,
   MailOpen,
   Map,
   Megaphone,
@@ -91,7 +90,7 @@ export const tickets: Destination[] = [
 ];
 
 export const account: Destination[] = [
-  { href: "/login", label: "Iniciar sesión", icon: LogIn },
+  { href: "/cuenta", label: "Administrar mi cuenta", icon: UserRound },
   { href: "/publicar", label: "Mis eventos", icon: CalendarCheck },
   {
     href: "/espacios#pedidos",
@@ -153,6 +152,5 @@ export const navigation: Menu[] = [
   { id: "cine", label: "Cine", icon: Clapperboard, href: "/cine" },
   { id: "tickets", label: "Tickets", icon: Ticket, links: tickets },
   { id: "planes", label: "Mis planes", icon: Heart, href: "/mis-planes" },
-  { id: "cuenta", label: "Cuenta", icon: UserRound, links: account },
   { id: "publicar", label: "Publicar", icon: Plus, links: publish },
 ];

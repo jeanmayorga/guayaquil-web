@@ -6,7 +6,7 @@ import { ChevronDown, Menu, X, Route } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useSaved } from "@/app/events/components/SavePlan";
-import { useOrganizerHint } from "@/app/publicar/organizer-hint";
+import { AccountMenu } from "./AccountMenu";
 import { IntentLink as Link } from "./IntentLink";
 import { Logo } from "./Logo";
 import { ModeToggle } from "./mode-toggle";
@@ -32,7 +32,6 @@ export function Header() {
     : navigation;
   const eventDetail = /^\/(events|eventos)\/[^/]+\/?$/.test(path);
   const saved = useSaved();
-  const organizer = useOrganizerHint();
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -97,10 +96,10 @@ export function Header() {
 
   return (
     <header className="masthead google-auto-adsense-exclude">
-      <div className="wrap flex items-center justify-between gap-4">
+      <div className="wrap flex items-center justify-between gap-1.5 sm:gap-3 xl:gap-5">
         <Link
           href="/"
-          className="min-w-0"
+          className="mr-auto min-w-0"
           aria-label="Guayaquil.app, inicio"
           onClick={close}
         >
@@ -108,7 +107,7 @@ export function Header() {
         </Link>
         <button
           type="button"
-          className="grid size-11 shrink-0 place-items-center lg:hidden"
+          className="order-last grid size-11 shrink-0 place-items-center lg:hidden"
           ref={toggle}
           aria-expanded={open}
           aria-controls="navigation"
@@ -153,23 +152,19 @@ export function Header() {
                     " (" + saved.length + ")"}
                 </Link>
               );
-            const account = id === "cuenta";
             const publish = id === "publicar";
             const shown = expanded === id;
-            const current = account
-              ? path === "/cuenta" ||
-                path === "/login" ||
-                (organizer && path === "/publicar")
-              : (id === "eventos" &&
-                  path.startsWith("/planes/") &&
-                  !(
-                    season &&
-                    (path === monigotesPath ||
-                      path.startsWith(monigotesPath + "/"))
-                  )) ||
-                links.some(
-                  ({ href }) => path === href || path.startsWith(href + "/"),
-                );
+            const current =
+              (id === "eventos" &&
+                path.startsWith("/planes/") &&
+                !(
+                  season &&
+                  (path === monigotesPath ||
+                    path.startsWith(monigotesPath + "/"))
+                )) ||
+              links.some(
+                ({ href }) => path === href || path.startsWith(href + "/"),
+              );
             return (
               <div className={"nav-group nav-" + id} key={id}>
                 <button
@@ -186,11 +181,9 @@ export function Header() {
                   <Icon
                     size={18}
                     aria-hidden
-                    className={account || publish ? "" : "lg:hidden"}
+                    className={publish ? "" : "lg:hidden"}
                   />
-                  <span className={account ? "lg:max-xl:sr-only" : ""}>
-                    {label}
-                  </span>
+                  {label}
                   <ChevronDown className="nav-chevron" size={15} aria-hidden />
                 </button>
                 <div
@@ -201,34 +194,33 @@ export function Header() {
                   aria-labelledby={"toggle-" + id}
                 >
                   {links.map(
-                    ({ href, label, icon: ItemIcon, heading, hint }) =>
-                      organizer && href === "/login" ? null : (
-                        <Fragment key={href}>
-                          {heading && <p className="eyebrow">{heading}</p>}
-                          <Link
-                            href={href}
-                            eager={href === "/eventos" && path === "/"}
-                            onClick={close}
-                            className="nav-option"
-                          >
-                            <ItemIcon
-                              size={18}
-                              className="sea shrink-0"
-                              aria-hidden
-                            />
-                            <span>
-                              {label}
-                              {hint && (
-                                <small className="mt-0.5 block text-xs font-medium text-muted-foreground">
-                                  {hint}
-                                </small>
-                              )}
-                            </span>
-                          </Link>
-                        </Fragment>
-                      ),
+                    ({ href, label, icon: ItemIcon, heading, hint }) => (
+                      <Fragment key={href}>
+                        {heading && <p className="eyebrow">{heading}</p>}
+                        <Link
+                          href={href}
+                          eager={href === "/eventos" && path === "/"}
+                          onClick={close}
+                          className="nav-option"
+                        >
+                          <ItemIcon
+                            size={18}
+                            className="sea shrink-0"
+                            aria-hidden
+                          />
+                          <span>
+                            {label}
+                            {hint && (
+                              <small className="mt-0.5 block text-xs font-medium text-muted-foreground">
+                                {hint}
+                              </small>
+                            )}
+                          </span>
+                        </Link>
+                      </Fragment>
+                    ),
                   )}
-                  {account && (
+                  {id === "descubrir" && (
                     <div className="mt-1 flex items-center justify-between border-t px-2 pt-2">
                       Tema <ModeToggle />
                     </div>
@@ -238,6 +230,7 @@ export function Header() {
             );
           })}
         </nav>
+        <AccountMenu key={path} />
       </div>
     </header>
   );

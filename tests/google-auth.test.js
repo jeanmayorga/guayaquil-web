@@ -113,7 +113,10 @@ test("la sesión de Supabase se guarda con la misma cookie y solo vuelve a rutas
     ["/login", "negocios", "/negocios#editor"],
     ["/publicar", "cartelera", "/negocios/cartelera?volver=cartelera"],
     ["/tickets/revision", "administracion", "/tickets/revision"],
-    ["/login", "https://otro.test", "/publicar"],
+    ["/login", null, "/cuenta"],
+    ["/login", "https://otro.test", "/cuenta"],
+    ["/login", "publicar", "/publicar"],
+    ["/publicar", null, "/publicar"],
   ]) {
     jar.clear();
     await start(from, volver);

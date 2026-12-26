@@ -26,6 +26,7 @@ export function returnPath(page: string | null) {
   if (page && services.includes(page)) return "/servicios/" + page;
   if (page && community.includes(page)) return "/" + page + "#registrar";
   if (page === "administracion") return "/administracion";
+  if (page === "publicar") return "/publicar";
   if (page === "mis-planes") return "/mis-planes";
   if (page === "huecas") return "/huecas";
   if (page === "invitaciones" || page === "espacios") return "/" + page;

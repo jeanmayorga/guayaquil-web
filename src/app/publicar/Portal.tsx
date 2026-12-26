@@ -16,8 +16,7 @@ import {
 import type { OwnedEvent } from "@/lib/organizer/event";
 import { request, type Result } from "./client";
 import { Access } from "./Access";
-import { beforeLogout, signalAccountChange } from "../mis-planes/store";
-import { setOrganizerHint } from "./organizer-hint";
+import { logout } from "../cuenta/logout";
 import { sessionLabel } from "../events/sessions";
 
 const Editor = dynamic(() => import("./Editor"), {
@@ -35,15 +34,11 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
   const [editing, setEditing] = useState<OwnedEvent | "new" | null>(null);
 
   useEffect(() => {
-    if (!hasSession) {
-      setOrganizerHint(false);
-      return;
-    }
+    if (!hasSession) return;
     let active = true;
     request<Account>()
       .then((data) => {
         if (!active) return;
-        setOrganizerHint(!!data.email);
         if (data.email) setAccount(data);
       })
       .catch((err) => {
@@ -113,11 +108,7 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
           "Evento despublicado. Lo conservas como borrador.",
         );
       } else {
-        await beforeLogout();
-        await request("/acceso", undefined, "DELETE");
-        signalAccountChange();
-        setOrganizerHint(false);
-        window.location.replace("/login");
+        await logout();
       }
     } catch (err) {
       setError((err as Error).message);
@@ -145,7 +136,7 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
               {account.email}
             </span>
             <Link href="/cuenta" className="link-more text-sm">
-              Confirmar correo
+              Administrar mi cuenta
             </Link>
             <Link href="/invitaciones" className="link-more text-sm">
               Crear invitación
@@ -164,9 +155,6 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
             </Link>
             <Link href="/negocios" className="link-more text-sm">
               Mis negocios y publicidad
-            </Link>
-            <Link href="/administracion" className="link-more text-sm">
-              Administración
             </Link>
             <button
               className="link-more text-sm"

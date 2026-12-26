@@ -41,7 +41,7 @@ const columns = [
     links: [
       { href: "/mis-planes", label: "Mis planes" },
       ...tickets,
-      ...account.filter(({ href }) => href !== "/login"),
+      ...account,
     ],
   },
   {

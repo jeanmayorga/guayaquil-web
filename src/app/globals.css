@@ -121,9 +121,6 @@
   .nav-group {
     position: relative;
   }
-  .nav-cuenta {
-    margin-left: 1.25rem;
-  }
   .nav-item {
     position: relative;
     display: flex;
@@ -199,7 +196,6 @@
       border-radius: 1.1rem;
       box-shadow: 0 12px 28px #00233126;
     }
-    .nav-cuenta .nav-panel,
     .nav-publicar .nav-panel {
       left: auto;
       right: 0;
@@ -521,11 +517,18 @@
       width: 202px;
     }
     .primary-nav {
-      gap: 0.8rem;
+      gap: 0.75rem;
       font-size: 0.9rem;
     }
-    .nav-cuenta {
-      margin-left: 0;
+    .primary-nav .nav-item {
+      gap: 0.25rem;
+    }
+    .primary-nav .nav-publish {
+      padding-inline: 0.75rem;
+    }
+    .nav-publish > svg:first-child,
+    .primary-nav > a > svg {
+      display: none;
     }
   }
   @media (max-width: 1023px) {
@@ -559,11 +562,6 @@
     }
     .nav-item .nav-chevron {
       margin-left: auto;
-    }
-    .nav-cuenta {
-      margin: 0.4rem 0;
-      border-top: 1px solid hsl(var(--border));
-      padding-top: 0.4rem;
     }
     .nav-publish {
       width: 100%;

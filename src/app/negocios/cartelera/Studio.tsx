@@ -517,7 +517,7 @@ export function Studio({ catalog }: { catalog: Entry[] }) {
                 <Link
                   onClick={remember}
                   className="link-more"
-                  href="/publicar?volver=cartelera"
+                  href="/login?registro=1&volver=cartelera"
                 >
                   Crear cuenta
                 </Link>

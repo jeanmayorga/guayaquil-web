@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CalendarPlus,
@@ -16,10 +16,14 @@ import { signalAccountChange } from "../mis-planes/store";
 import { request } from "./client";
 
 export function Access({ team = false }: { team?: boolean }) {
-  const router = useRouter();
   const path = usePathname();
   const search = useSearchParams();
-  const register = path !== "/login" && !team;
+  const publishing = path === "/publicar";
+  const register = !team && (publishing || search.get("registro") === "1");
+  const back =
+    returnQuery(search.get("volver")) || (publishing ? "?volver=publicar" : "");
+  const suffix = back.replace("?", "&");
+  const confirmUrl = "/cuenta?confirmar=1" + suffix;
   const [share, setShare] = useState(false);
   function signupOptions() {
     return share && !team && metricsAllowed()
@@ -75,10 +79,10 @@ export function Access({ team = false }: { team?: boolean }) {
       if (!result.confirm) signalAccountChange();
       window.location.replace(
         result.confirm
-          ? "/cuenta" + returnQuery()
+          ? confirmUrl
           : team
             ? "/tickets/revision"
-            : weeklyReturn() || "/publicar",
+            : weeklyReturn() || (publishing ? "/publicar" : "/cuenta"),
       );
     } catch (err) {
       setError((err as Error).message);
@@ -89,22 +93,26 @@ export function Access({ team = false }: { team?: boolean }) {
   return (
     <div className="mx-auto max-w-6xl">
       <div className="grid overflow-hidden rounded-[1.65rem] border bg-card md:grid-cols-[1.1fr_1fr]">
-        <div className="relative isolate flex flex-col overflow-hidden bg-[#ffe8b7] text-[#0b303c]">
+        <div className="relative isolate hidden flex-col overflow-hidden bg-[#ffe8b7] text-[#0b303c] md:flex">
           <div className="px-6 pt-7 sm:px-10 sm:pt-10 lg:px-14 lg:pt-14">
             <p className="eyebrow !text-[#075851]">
               <CalendarPlus size={17} />{" "}
               {team ? "Equipo de Guayaquil.app" : "Tu cuenta de Guayaquil.app"}
             </p>
-            <h1 className="page-title mt-4">
-              {team ? "Revisión de tickets" : "Organiza en Guayaquil"}
-            </h1>
+            <p className="page-title mt-4">
+              {team
+                ? "Revisión de tickets"
+                : publishing
+                  ? "Publica tu evento"
+                  : "Tus planes en un solo lugar"}
+            </p>
             <p className="mt-4 max-w-sm text-pretty leading-relaxed md:text-lg">
               {team
                 ? "Acceso privado para revisar anuncios y coordinar las consultas de compra."
                 : "Guarda tus favoritos y ábrelos en cualquier dispositivo. También puedes crear invitaciones, publicar eventos o registrar tu negocio."}
             </p>
           </div>
-          <div className="relative mt-3 aspect-[3.2] w-full flex-1 max-md:max-h-36 md:aspect-[2.16]">
+          <div className="relative mt-3 aspect-[2.16] w-full flex-1">
             <Image
               src="/guayaquil-rio.png"
               alt=""
@@ -117,25 +125,35 @@ export function Access({ team = false }: { team?: boolean }) {
         </div>
         <div className="flex min-w-0 flex-col justify-center p-6 sm:p-10 lg:p-16">
           <form method="post" onSubmit={enter}>
-            <h2 className="mb-2 text-3xl font-extrabold">
+            {search.get("salida") === "1" && (
+              <p
+                role="status"
+                className="sea mb-5 rounded-xl bg-accent px-4 py-3 text-sm font-bold"
+              >
+                Cerraste sesión en este dispositivo.
+              </p>
+            )}
+            {team && (
+              <p className="eyebrow mb-4 md:hidden">Revisión de tickets</p>
+            )}
+            {publishing && (
+              <p className="eyebrow mb-4 md:hidden">Publica tu evento</p>
+            )}
+            <h1 className="mb-2 text-3xl font-extrabold">
               {register ? "Crea tu cuenta" : "Inicia sesión"}
-            </h2>
+            </h1>
             {!team && (
               <p className="mb-6 mt-2 text-muted-foreground">
                 {register ? "¿Ya tienes cuenta?" : "¿Primera vez aquí?"}{" "}
                 <Link
-                  href={register ? "/login" : "/publicar"}
+                  href={
+                    register ? "/login" + back : "/login?registro=1" + suffix
+                  }
                   scroll={false}
                   replace
                   className="sea font-bold underline underline-offset-4"
                   onNavigate={(event) => {
                     if (pending) event.preventDefault();
-                    else if (returnQuery()) {
-                      event.preventDefault();
-                      location.assign(
-                        (register ? "/login" : "/publicar") + returnQuery(),
-                      );
-                    }
                   }}
                 >
                   {register ? "Iniciar sesión" : "Crear cuenta"}
@@ -143,21 +161,27 @@ export function Access({ team = false }: { team?: boolean }) {
               </p>
             )}
             {!team && allowSharing && (
-              <label className="mb-4 flex items-start gap-2 text-sm leading-relaxed">
-                <input
-                  type="checkbox"
-                  name="shareActivity"
-                  checked={share}
-                  onChange={(e) => setShare(e.target.checked)}
-                  disabled={pending}
-                  className="mt-1 size-4 shrink-0"
-                />
-                <span>
-                  Si creo una cuenta, permito que el equipo vea cómo llegué, las
-                  páginas públicas que abro y mis favoritos para mejorar la web.
-                  Es opcional y puedo retirarlo en Mis planes.
-                </span>
-              </label>
+              <details open={register} className="mb-4 text-sm">
+                <summary className="cursor-pointer font-medium text-muted-foreground">
+                  Privacidad al registrarte ·{" "}
+                  {share ? "Compartida" : "Opcional"}
+                </summary>
+                <label className="mt-3 flex items-start gap-2 leading-relaxed">
+                  <input
+                    type="checkbox"
+                    name="shareActivity"
+                    checked={share}
+                    onChange={(e) => setShare(e.target.checked)}
+                    disabled={pending}
+                    className="mt-1 size-4 shrink-0"
+                  />
+                  <span>
+                    Si creo una cuenta, permito al equipo ver cómo llegué, mis
+                    visitas a páginas públicas y mis favoritos para mejorar la
+                    web. Es opcional y puedo cambiarlo en Mi cuenta.
+                  </span>
+                </label>
+              </details>
             )}
             <button
               type="button"
@@ -245,16 +269,7 @@ export function Access({ team = false }: { team?: boolean }) {
               </p>
             )}
             <Link
-              onNavigate={(event) => {
-                const back = returnQuery();
-                if (back) {
-                  event.preventDefault();
-                  router.push(
-                    "/cuenta" + back + (register ? "" : "&recuperar=1"),
-                  );
-                }
-              }}
-              href={register ? "/cuenta" : "/cuenta?recuperar=1"}
+              href={register ? confirmUrl : "/cuenta?recuperar=1" + suffix}
               className="link-more mb-4 text-sm"
             >
               {register ? "Confirmar mi correo" : "Olvidé mi contraseña"}
@@ -285,12 +300,12 @@ export function Access({ team = false }: { team?: boolean }) {
         </div>
       </div>
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        {team
+        {!publishing
           ? "¿Necesitas ayuda con el acceso?"
           : "¿Necesitas ayuda para publicar?"}{" "}
         <Link
           className="sea font-bold hover:underline"
-          href={team ? "/contacto" : "/contacto#publicar"}
+          href={!publishing ? "/contacto" : "/contacto#publicar"}
         >
           Escríbenos
         </Link>
