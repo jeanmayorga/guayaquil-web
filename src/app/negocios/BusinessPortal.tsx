@@ -128,7 +128,7 @@ function Portal({
           <Link className="pill" href={"/login?volver=" + back}>
             Iniciar sesión
           </Link>
-          <Link className="link-more" href={"/publicar?volver=" + back}>
+          <Link className="link-more" href={"/login?registro=1&volver=" + back}>
             Crear cuenta
           </Link>
           <Link className="link-more" href={"/cuenta?volver=" + back}>

@@ -2,51 +2,21 @@
 import Link from "next/link";
 import { CloudCheck, Heart, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { metricsAllowed } from "@/lib/city/acquisition";
-import { request } from "../publicar/client";
-import { setOrganizerHint } from "../publicar/organizer-hint";
-import {
-  beforeLogout,
-  signalAccountChange,
-  importGuest,
-  refreshPlans,
-  setSharing,
-  usePlansState,
-} from "./store";
+import { Privacy } from "../cuenta/Privacy";
+import { useLogout } from "../cuenta/logout";
+import { importGuest, refreshPlans, usePlansState } from "./store";
 
 export function AccountPlans() {
   const { account, ready, guest, error, busy } = usePlansState();
   const [message, setMessage] = useState("");
-  const [leaving, setLeaving] = useState(false);
-  async function leave() {
-    setLeaving(true);
-    try {
-      await beforeLogout();
-      await request("/acceso", undefined, "DELETE");
-      setOrganizerHint(false);
-      signalAccountChange();
-      window.location.replace("/mis-planes");
-    } catch (err) {
-      setMessage((err as Error).message);
-      setLeaving(false);
-    }
-  }
-  async function update(action: "import" | "sharing") {
+  const { leaving, leave, error: logoutError } = useLogout("/mis-planes");
+  async function moveGuestPlans() {
     setMessage("");
     try {
-      if (action === "import") {
-        await importGuest();
-        setMessage("Los favoritos de este navegador ya están en tu cuenta.");
-      } else {
-        await setSharing(!account?.sharing);
-        setMessage(
-          account?.sharing
-            ? "Origen e historial eliminados. Conservas tus favoritos."
-            : "Actividad compartida a partir de ahora.",
-        );
-      }
+      await importGuest();
+      setMessage("Los favoritos de este navegador ya están en tu cuenta.");
     } catch {
-      /* The shared store displays the error and keeps the local list. */
+      // El aviso de error se actualiza desde el store.
     }
   }
   return (
@@ -76,7 +46,10 @@ export function AccountPlans() {
                 {account.saved.length === 1 ? "favorito" : "favoritos"}
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href="/cuenta" className="link-more text-sm">
+                Administrar mi cuenta
+              </Link>
               <button
                 type="button"
                 className="chip"
@@ -109,44 +82,13 @@ export function AccountPlans() {
                 type="button"
                 className="pill"
                 disabled={busy || leaving}
-                onClick={() => update("import")}
+                onClick={moveGuestPlans}
               >
                 Importar a mi cuenta
               </button>
             </div>
           )}
-          <details className="text-sm">
-            <summary className="cursor-pointer font-bold">
-              Privacidad de mi actividad ·{" "}
-              {account.sharing ? "Compartida" : "Privada"}
-            </summary>
-            <p className="my-3">
-              Si lo permites, el equipo podrá ver tus favoritos y tus últimas 30
-              acciones en páginas públicas para mejorar la web. Al desactivarlo,
-              eliminamos el origen y el historial. Tus favoritos se mantienen
-              sincronizados.
-            </p>
-            {!metricsAllowed() && !account.sharing ? (
-              <p>Tu navegador tiene desactivada la medición.</p>
-            ) : (
-              <button
-                className="chip"
-                type="button"
-                disabled={busy || leaving}
-                onClick={() => update("sharing")}
-              >
-                {account.sharing
-                  ? "Dejar de compartir y borrar historial"
-                  : "Compartir mi actividad"}
-              </button>
-            )}
-            <Link
-              href="/politica-de-privacidad"
-              className="ml-3 inline-block py-2 underline"
-            >
-              Más información
-            </Link>
-          </details>
+          <Privacy />
         </>
       ) : (
         <>
@@ -162,11 +104,16 @@ export function AccountPlans() {
             <Link className="pill" href="/login?volver=mis-planes">
               Iniciar sesión
             </Link>
-            <Link className="chip" href="/publicar?volver=mis-planes">
+            <Link className="chip" href="/login?registro=1&volver=mis-planes">
               Crear cuenta
             </Link>
           </div>
         </>
+      )}
+      {logoutError && (
+        <p role="alert" className="text-sm text-destructive">
+          {logoutError}
+        </p>
       )}
       {message && (
         <p role="status" className="text-sm font-bold">

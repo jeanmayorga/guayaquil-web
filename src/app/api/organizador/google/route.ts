@@ -107,7 +107,9 @@ export async function GET(request: Request) {
       ) {
         await recordSignup(user.id, context.arrival);
       }
-      return redirect(returnPath(volver) || "/publicar");
+      return redirect(
+        returnPath(volver) || (from === "/publicar" ? "/publicar" : "/cuenta"),
+      );
     }
   }
 

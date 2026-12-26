@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { weeklyReturn } from "@/lib/weekly/return";
-import { signalAccountChange } from "../mis-planes/store";
+import { signalAccountChange, usePlansState } from "../mis-planes/store";
 import { requestApi } from "../publicar/client";
 export function Confirm({
   reset,
@@ -11,6 +11,7 @@ export function Confirm({
   reset: boolean;
   hasCode: boolean;
 }) {
+  const { account } = usePlansState();
   const [code, setCode] = useState(hasCode),
     [pending, setPending] = useState(false),
     [message, setMessage] = useState("");
@@ -29,7 +30,7 @@ export function Confirm({
             );
             if (data.ok) {
               signalAccountChange();
-              location.replace(weeklyReturn() || "/publicar");
+              location.replace(weeklyReturn() || "/cuenta");
             } else {
               setMessage(data.message);
               setCode(true);
@@ -55,6 +56,7 @@ export function Confirm({
             required
             type="email"
             name="email"
+            defaultValue={account?.email}
             readOnly={code && !hasCode}
             autoComplete="email"
           />
@@ -104,8 +106,8 @@ export function Confirm({
         <button disabled={pending} className="pill">
           {pending ? "Espera…" : code ? "Confirmar y entrar" : "Enviar código"}
         </button>
-        <Link className="link-more" href="/login">
-          Volver al acceso
+        <Link className="link-more" href={account ? "/cuenta" : "/login"}>
+          {account ? "Volver a mi cuenta" : "Volver al acceso"}
         </Link>
       </form>
     </div>
