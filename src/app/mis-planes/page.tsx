@@ -79,9 +79,6 @@ export default async function Page() {
     <Container>
       <p className="eyebrow mb-3">Tu agenda personal</p>
       <h1 className="page-title">Mis planes</h1>
-      <p className="mt-3 text-muted-foreground">
-        Tus favoritos se guardan en este navegador, sin crear una cuenta.
-      </p>
       <Plans events={events} related={related} extras={extras} />
     </Container>
   );

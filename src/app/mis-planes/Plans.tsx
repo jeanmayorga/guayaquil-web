@@ -15,6 +15,8 @@ import {
   unsubscribe,
   syncSaved,
 } from "./subscription";
+import { usePlansState } from "./store";
+import { AccountPlans } from "./AccountPlans";
 import type { EventCard } from "../events/types";
 
 export function Plans({
@@ -28,6 +30,7 @@ export function Plans({
 }) {
   const router = useRouter();
   const saved = useSaved();
+  const { account, ready, busy: updating } = usePlansState();
   const [weekly, setWeekly] = useState(false);
   const [weeklyCinema, setWeeklyCinema] = useState(false);
   const venues = extras.filter(
@@ -57,16 +60,15 @@ export function Plans({
   const [message, setMessage] = useState("");
   useEffect(() => {
     function check() {
-      const cfg = settings();
+      const local = settings();
+      const cfg = local?.scope === account?.scope ? local : null;
       setActive(!!cfg);
       setNews(!!cfg?.news);
       setWeekly(!!cfg?.weekly);
       setWeeklyCinema(!!cfg?.weeklyCinema);
       setAvailable(supported() && Notification.permission !== "denied");
       if (!supported())
-        setMessage(
-          "Los avisos no están disponibles aquí. Tus favoritos se guardan en este navegador.",
-        );
+        setMessage("Los avisos no están disponibles en este navegador.");
       else if (
         Notification.permission === "denied" ||
         (cfg && Notification.permission !== "granted")
@@ -82,21 +84,27 @@ export function Plans({
       window.removeEventListener("avisos", check);
       window.removeEventListener("storage", check);
     };
-  }, []);
+  }, [account?.scope]);
   useEffect(() => {
-    if (active)
-      void syncSaved(saved).catch(() =>
+    if (active && ready)
+      void syncSaved(saved, account?.scope).catch(() =>
         setMessage(
           "No se actualizaron los favoritos. Vuelve a guardar tus avisos.",
         ),
       );
-  }, [active, saved]);
+  }, [active, saved, ready, account?.scope]);
   async function change(stop = false) {
     setBusy(true);
     try {
       if (stop) await unsubscribe();
       else
-        await subscribe(saved, news, weekly, weeklyCinema && !!venues.length);
+        await subscribe(
+          saved,
+          news,
+          weekly,
+          weeklyCinema && !!venues.length,
+          account?.scope,
+        );
       setMessage(stop ? "Avisos desactivados." : "Preferencias guardadas.");
       track(stop ? "alerts_off" : "alerts_on", {
         cinema_weekly: Number(!stop && weeklyCinema && !!venues.length),
@@ -116,17 +124,30 @@ export function Plans({
       setBusy(false);
     }
   }
+  useEffect(() => {
+    function showAlerts() {
+      if (window.location.hash !== "#avisos") return;
+      const section =
+        document.querySelector<HTMLDetailsElement>("details#avisos");
+      if (section) {
+        section.open = true;
+        section.scrollIntoView({ block: "start" });
+      }
+    }
+    if (ready) showAlerts();
+    window.addEventListener("hashchange", showAlerts);
+    return () => window.removeEventListener("hashchange", showAlerts);
+  }, [ready]);
+  if (!ready) return <AccountPlans />;
   return (
     <>
-      <section
-        id="avisos"
-        className="paper my-8 flex flex-wrap items-center justify-between gap-4 p-5 md:p-7"
-      >
+      <AccountPlans />
+      <details id="avisos" className="paper my-5 scroll-mt-24 px-5 py-4">
+        <summary className="cursor-pointer font-bold">
+          <Bell size={18} className="sea mr-2 inline-block" />
+          Avisos {active ? "activados" : "de tus planes"}
+        </summary>
         <div className="max-w-xl">
-          <h2 className="flex items-center gap-2 text-xl">
-            <Bell size={20} className="sea" />
-            Avisos {active ? "activados" : "de tus planes"}
-          </h2>
           <p className="my-2 text-sm text-muted-foreground">
             Al activar los avisos, el servidor recibe tus favoritos y
             seguimientos. Recibirás avisos de nuevas fechas de artistas,
@@ -179,6 +200,7 @@ export function Plans({
             className="pill"
             disabled={
               busy ||
+              updating ||
               !available ||
               (!active && !weekly && !news && !saved.length)
             }
@@ -196,7 +218,7 @@ export function Plans({
             </button>
           )}
         </div>
-      </section>
+      </details>
       <div className="mb-7 flex flex-wrap gap-4">
         <Link className="pill" href="/armar-plan">
           Arma tu plan

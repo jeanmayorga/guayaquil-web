@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import * as headers from "next/headers";
 import { GET, POST } from "../src/app/api/organizador/google/route";
+import { writer } from "../src/scripts/writer";
 import { returnPath } from "../src/lib/weekly/return";
 
 const site = "https://www.guayaquil.app";
@@ -30,8 +31,14 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-function start(from = "/login", volver = null, origin = site, host = site) {
-  const body = JSON.stringify({ from, volver });
+function start(
+  from = "/login",
+  volver = null,
+  origin = site,
+  host = site,
+  options = {},
+) {
+  const body = JSON.stringify({ from, volver, ...options });
   return POST(
     new Request(host + path, {
       method: "POST",
@@ -134,4 +141,56 @@ test("la sesión de Supabase se guarda con la misma cookie y solo vuelve a rutas
   }
   expect(returnPath("//otro.test")).toBeNull();
   expect(returnPath("mis-planes")).toBe("/mis-planes");
+});
+
+test("Google atribuye solo una cuenta nueva con permiso y no envía la campaña al proveedor", async () => {
+  const rpc = spyOn(writer, "rpc").mockResolvedValue({ error: null });
+  const arrival = { source: "ejemplo", medium: "display", page: "/eventos" };
+  try {
+    for (const [consent, isNew, privacy] of [
+      [false, true, false],
+      [true, false, false],
+      [true, true, true],
+      [true, true, false],
+    ]) {
+      jar.clear();
+      const response = await start(
+        "/publicar",
+        "mis-planes",
+        site,
+        site,
+        consent ? { shareActivity: true, arrival } : {},
+      );
+      expect((await response.json()).url).not.toContain("ejemplo");
+      const id = crypto.randomUUID();
+      globalThis.fetch = async () =>
+        Response.json({
+          access_token: "acceso-de-prueba",
+          refresh_token: "renovacion-de-prueba",
+          expires_in: 3600,
+          token_type: "bearer",
+          user: {
+            id,
+            email: "test@example.invalid",
+            created_at: new Date(
+              Date.now() - (isNew ? 0 : 3600000),
+            ).toISOString(),
+          },
+        });
+      const result = await GET(
+        new Request(site + path + "?code=test", {
+          headers: privacy ? { "sec-gpc": "1" } : {},
+        }),
+      );
+      expect(result.headers.get("location")).toBe("/mis-planes");
+      if (consent && isNew && !privacy)
+        expect(rpc).toHaveBeenCalledWith("record_plan_signup", {
+          account_id: id,
+          arrival,
+        });
+      else expect(rpc).not.toHaveBeenCalled();
+    }
+  } finally {
+    rpc.mockRestore();
+  }
 });

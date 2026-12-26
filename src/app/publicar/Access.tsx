@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CalendarPlus,
@@ -11,12 +11,25 @@ import {
   Mail,
 } from "lucide-react";
 import { weeklyReturn, returnPath, returnQuery } from "@/lib/weekly/return";
+import { metricsAllowed, signupArrival } from "@/lib/city/acquisition";
+import { signalAccountChange } from "../mis-planes/store";
 import { request } from "./client";
 
 export function Access({ team = false }: { team?: boolean }) {
+  const router = useRouter();
   const path = usePathname();
   const search = useSearchParams();
   const register = path !== "/login" && !team;
+  const [share, setShare] = useState(false);
+  function signupOptions() {
+    return share && !team && metricsAllowed()
+      ? { shareActivity: true, arrival: signupArrival() }
+      : {};
+  }
+  const [allowSharing, setAllowSharing] = useState(false);
+  useEffect(() => {
+    setAllowSharing(metricsAllowed());
+  }, []);
   const [visible, setVisible] = useState(false);
   const [method, setMethod] = useState<"email" | "google" | null>(null);
   const pending = method !== null;
@@ -36,6 +49,7 @@ export function Access({ team = false }: { team?: boolean }) {
       const page = search.get("volver");
       const { url } = await request<{ url: string }>("/google", {
         from: path,
+        ...signupOptions(),
         volver: returnPath(page) ? page : null,
       });
       window.location.replace(url);
@@ -54,9 +68,11 @@ export function Access({ team = false }: { team?: boolean }) {
     try {
       const result = await request<{ confirm?: boolean }>("/acceso", {
         action: register ? "register" : "login",
+        ...(register ? signupOptions() : {}),
         email: String(form.get("email")).trim(),
         password: form.get("password"),
       });
+      if (!result.confirm) signalAccountChange();
       window.location.replace(
         result.confirm
           ? "/cuenta" + returnQuery()
@@ -85,7 +101,7 @@ export function Access({ team = false }: { team?: boolean }) {
             <p className="mt-4 max-w-sm text-pretty leading-relaxed md:text-lg">
               {team
                 ? "Acceso privado para revisar anuncios y coordinar las consultas de compra."
-                : "Crea invitaciones, publica eventos o registra tu negocio. Gestiona tus compras y confirmaciones desde tu cuenta."}
+                : "Guarda tus favoritos y ábrelos en cualquier dispositivo. También puedes crear invitaciones, publicar eventos o registrar tu negocio."}
             </p>
           </div>
           <div className="relative mt-3 aspect-[3.2] w-full flex-1 max-md:max-h-36 md:aspect-[2.16]">
@@ -125,6 +141,23 @@ export function Access({ team = false }: { team?: boolean }) {
                   {register ? "Iniciar sesión" : "Crear cuenta"}
                 </Link>
               </p>
+            )}
+            {!team && allowSharing && (
+              <label className="mb-4 flex items-start gap-2 text-sm leading-relaxed">
+                <input
+                  type="checkbox"
+                  name="shareActivity"
+                  checked={share}
+                  onChange={(e) => setShare(e.target.checked)}
+                  disabled={pending}
+                  className="mt-1 size-4 shrink-0"
+                />
+                <span>
+                  Si creo una cuenta, permito que el equipo vea cómo llegué, las
+                  páginas públicas que abro y mis favoritos para mejorar la web.
+                  Es opcional y puedo retirarlo en Mis planes.
+                </span>
+              </label>
             )}
             <button
               type="button"
@@ -212,6 +245,15 @@ export function Access({ team = false }: { team?: boolean }) {
               </p>
             )}
             <Link
+              onNavigate={(event) => {
+                const back = returnQuery();
+                if (back) {
+                  event.preventDefault();
+                  router.push(
+                    "/cuenta" + back + (register ? "" : "&recuperar=1"),
+                  );
+                }
+              }}
               href={register ? "/cuenta" : "/cuenta?recuperar=1"}
               className="link-more mb-4 text-sm"
             >

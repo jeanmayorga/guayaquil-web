@@ -7,6 +7,7 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { ThemeProvider } from "./theme-provider";
 import { WebVitals } from "@/components/WebVitals";
+import { PlansSession } from "./mis-planes/store";
 import { Analytics } from "@/components/analytics";
 import { googleAnalyticsInit } from "@/lib/google-analytics";
 
@@ -99,6 +100,7 @@ export default function RootLayout({
             <Analytics />
           </Suspense>
           {process.env.VERCEL_ENV === "production" && <WebVitals />}
+          <PlansSession />
           <Header />
           <main id="contenido">{children}</main>
           <Footer />

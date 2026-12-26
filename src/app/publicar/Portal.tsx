@@ -16,6 +16,7 @@ import {
 import type { OwnedEvent } from "@/lib/organizer/event";
 import { request, type Result } from "./client";
 import { Access } from "./Access";
+import { beforeLogout, signalAccountChange } from "../mis-planes/store";
 import { setOrganizerHint } from "./organizer-hint";
 import { sessionLabel } from "../events/sessions";
 
@@ -112,7 +113,9 @@ export function Portal({ hasSession }: { hasSession: boolean }) {
           "Evento despublicado. Lo conservas como borrador.",
         );
       } else {
+        await beforeLogout();
         await request("/acceso", undefined, "DELETE");
+        signalAccountChange();
         setOrganizerHint(false);
         window.location.replace("/login");
       }

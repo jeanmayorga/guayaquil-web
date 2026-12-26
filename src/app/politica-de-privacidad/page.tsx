@@ -83,6 +83,27 @@ export default function PoliticaDePrivacidadPage() {
             EcuadorAPI, también enviamos las etiquetas acordadas a Google
             Analytics. Evita incluir datos personales en ellas.
           </p>
+          <h2>Registro y actividad de tu cuenta</h2>
+          <p>
+            Contamos las visitas por pestaña y día sin guardar un identificador
+            de visitante. Durante la visita, la pestaña puede conservar por 30
+            minutos de inactividad la primera página pública, la fuente, el
+            medio y la campaña. Solo los vinculamos a una cuenta nueva si nos
+            autorizas al registrarte. No copiamos la dirección completa de la
+            página de origen ni los términos de búsqueda.
+          </p>
+          <p>
+            El equipo editorial puede consultar tu correo, la fecha de registro,
+            el estado de confirmación y el último acceso. Con tu permiso también
+            puede consultar tu origen de registro, tus favoritos actuales, las
+            últimas 30 acciones compartidas en páginas públicas y si regresaste
+            después de guardar un plan. Usamos estos datos para mejorar el
+            sitio. Puedes activar esta opción después del registro, sin
+            recuperar visitas anteriores. Al retirarla en{" "}
+            <Link href="/mis-planes">Mis planes</Link>, eliminamos el origen y
+            el historial de tu cuenta. Las señales de privacidad del navegador
+            detienen la medición de nuevas visitas y acciones.
+          </p>
           <h2>Cuentas de organizadores</h2>
           <p>
             Si decides <Link href="/publicar">publicar un evento</Link>, usamos
@@ -208,7 +229,12 @@ export default function PoliticaDePrivacidadPage() {
           </p>
           <h2>Mis planes, avisos y ubicación</h2>
           <p>
-            Los favoritos se guardan en este navegador. Si activas los avisos
+            Como invitado, guardas favoritos en este navegador. Al iniciar
+            sesión, los nuevos favoritos y seguimientos se sincronizan con tu
+            cuenta. Puedes importar los anteriores desde Mis planes, lo que
+            quita la copia de invitado de este navegador. Tus favoritos de
+            cuenta se conservan hasta que los quites o elimines tu cuenta,
+            incluso si decides no compartir tu historial. Si activas los avisos
             enviamos al servidor la suscripción de tu navegador, las claves de
             entrega y las referencias de tus favoritos y seguimientos para
             comparar cambios. Puedes desactivar los avisos en{" "}

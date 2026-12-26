@@ -34,6 +34,7 @@ export type CinemaStatus = ReturnType<typeof coverage>;
 const navItems: [string, string, LucideIcon][] = [
   ["resumen", "Resumen", LayoutDashboard],
   ["metricas", "Métricas", ChartNoAxesCombined],
+  ["usuarios", "Usuarios", Users],
   ["event", "Propuestas", Inbox],
   ["report", "Reportes", Flag],
   ["business", "Negocios", Store],

@@ -9,23 +9,20 @@ import {
   type Campaign,
 } from "@/lib/city/campaign";
 
-function allowsMetrics() {
-  return (
-    navigator.doNotTrack !== "1" &&
-    !(navigator as Navigator & { globalPrivacyControl?: boolean })
-      .globalPrivacyControl
-  );
-}
+import {
+  metricsAllowed as allowsMetrics,
+  rememberVisit,
+} from "@/lib/city/acquisition";
 
 let attribute: ReturnType<typeof campaignSession> | undefined;
-function record(action: string, incoming?: Campaign) {
+function record(action: string, incoming?: Campaign, visit = false) {
   if (
     !["www.guayaquil.app", "guayaquil.app"].includes(location.hostname) ||
     !allowsMetrics()
   )
     return;
   const section = sectionFor(location.pathname);
-  if (!section) return;
+  if (!section && !visit) return;
   attribute ??= campaignSession();
   const campaign = attribute(incoming);
   void fetch("/api/metricas", {
@@ -34,7 +31,9 @@ function record(action: string, incoming?: Campaign) {
     referrerPolicy: "strict-origin",
     credentials: "omit",
     keepalive: true,
-    body: JSON.stringify({ section, action, campaign }),
+    body: JSON.stringify(
+      section ? { section, action, campaign, visit } : { visit: true },
+    ),
   }).catch(() => {});
 }
 
@@ -68,7 +67,11 @@ export function Analytics() {
       )
         return;
       last.current = { path: pathname, tags };
-      record("view", incoming);
+      record(
+        "view",
+        incoming,
+        rememberVisit(pathname, query, document.referrer),
+      );
     }
     visible();
     document.addEventListener("visibilitychange", visible);

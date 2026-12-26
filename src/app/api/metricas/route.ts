@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 const label = z.string().regex(labelPattern);
 const input = z
   .strictObject({
+    visit: z.boolean().optional(),
     section: z.enum(Object.keys(sections)),
     action: z.enum(["view", ...Object.keys(actions)]),
     campaign: z
@@ -24,7 +25,10 @@ const input = z
       })
       .optional(),
   })
-  .refine((row) => !row.campaign?.entry || row.action === "view");
+  .refine(
+    (row) => (!row.campaign?.entry && !row.visit) || row.action === "view",
+  )
+  .or(z.strictObject({ visit: z.literal(true) }));
 const limits = new Map<string, number>();
 let windowMinute = -1;
 // Límite por instancia. Se descarta la clave al cambiar el minuto.
@@ -60,6 +64,11 @@ export async function POST(request: Request) {
     )
   )
     return new Response(null, { status: 204 });
+  if (record.visit) {
+    const { error } = await writer.rpc("count_plan_visit");
+    if (!("section" in record))
+      return new Response(null, { status: error ? 503 : 204 });
+  }
   const keys = {
     section_key: record.section,
     action_key: record.action,

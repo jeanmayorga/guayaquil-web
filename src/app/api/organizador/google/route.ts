@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { account, problem, reply } from "@/lib/organizer/session";
+import { recordSignup } from "@/lib/organizer/signup";
+import { arrivalInput, privateSignals } from "@/lib/organizer/plan-input";
 import { readInput } from "@/lib/tickets/http";
 import { returnPath, returnQuery } from "@/lib/weekly/return";
 
@@ -9,8 +11,13 @@ const pending = "gye-google";
 const source = z.strictObject({
   from: z.enum(["/login", "/publicar", "/tickets/revision"]),
   volver: z.string().max(100).nullable(),
+  shareActivity: z.literal(true).optional(),
+  arrival: arrivalInput.optional().catch(undefined),
 });
-const flow = source.extend({ flowId: z.string().min(1).max(64) });
+const flow = source.extend({
+  startedAt: z.number().optional(),
+  flowId: z.string().min(1).max(64),
+});
 
 export async function POST(request: Request) {
   const input = await readInput(request, source);
@@ -32,13 +39,28 @@ export async function POST(request: Request) {
 
   // El destino se queda en la web. Google y Supabase reciben una URL fija.
   const jar = await cookies();
-  jar.set(pending, JSON.stringify({ ...input, flowId: data.flowId }), {
-    path: callback,
-    httpOnly: true,
-    secure: origin.startsWith("https:"),
-    sameSite: "lax",
-    maxAge: 600,
-  });
+  const share =
+    input.from !== "/tickets/revision" &&
+    input.shareActivity &&
+    !privateSignals(request);
+  jar.set(
+    pending,
+    JSON.stringify({
+      from: input.from,
+      volver: input.volver,
+      flowId: data.flowId,
+      ...(share
+        ? { startedAt: Date.now(), shareActivity: true, arrival: input.arrival }
+        : {}),
+    }),
+    {
+      path: callback,
+      httpOnly: true,
+      secure: origin.startsWith("https:"),
+      sameSite: "lax",
+      maxAge: 600,
+    },
+  );
   return reply({ url: data.url });
 }
 
@@ -74,6 +96,17 @@ export async function GET(request: Request) {
       .catch(() => null);
     if (result?.data.session) {
       if (from === "/tickets/revision") return redirect(from);
+      const user = result.data.user;
+      // Google can also sign in a returning member. Never infer their original source.
+      if (
+        user &&
+        context.shareActivity &&
+        context.startedAt &&
+        !privateSignals(request) &&
+        Date.parse(user.created_at) >= context.startedAt
+      ) {
+        await recordSignup(user.id, context.arrival);
+      }
       return redirect(returnPath(volver) || "/publicar");
     }
   }

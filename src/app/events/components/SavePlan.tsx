@@ -1,37 +1,13 @@
 "use client";
 import { community } from "@/lib/city/social";
 import { Heart } from "lucide-react";
-import { useSyncExternalStore, useMemo, useState } from "react";
+import { useState } from "react";
 import { track } from "@/components/analytics";
 import { syncSaved } from "@/app/mis-planes/subscription";
 
-const key = "guayaquil:planes";
-function listen(fn: () => void) {
-  window.addEventListener("storage", fn);
-  window.addEventListener("planes", fn);
-  return () => {
-    window.removeEventListener("storage", fn);
-    window.removeEventListener("planes", fn);
-  };
-}
-function snapshot() {
-  try {
-    return localStorage.getItem(key) || "[]";
-  } catch {
-    return "[]";
-  }
-}
-function parse(text: string): string[] {
-  try {
-    const list = JSON.parse(text);
-    if (Array.isArray(list)) return list.filter((s) => typeof s === "string");
-  } catch {}
-  return [];
-}
-export function useSaved() {
-  const text = useSyncExternalStore(listen, snapshot, () => "[]");
-  return useMemo(() => parse(text), [text]);
-}
+import { usePlansState, togglePlan, useSaved } from "@/app/mis-planes/store";
+export { useSaved };
+
 export function SavePlan({
   slug,
   name,
@@ -47,13 +23,11 @@ export function SavePlan({
 }) {
   const saved = useSaved().includes(slug);
   const [error, setError] = useState("");
-  function toggle() {
-    const current = parse(snapshot());
-    const next = saved ? current.filter((x) => x !== slug) : [slug, ...current];
+  const { ready, busy, account } = usePlansState();
+  async function toggle() {
     try {
-      localStorage.setItem(key, JSON.stringify(next));
-      window.dispatchEvent(new Event("planes"));
       setError("");
+      const next = await togglePlan(slug, saved);
       track(saved ? "plan_remove" : "plan_save");
       if (
         !team &&
@@ -62,11 +36,11 @@ export function SavePlan({
         void community({ action: "save", item: slug, saved: !saved }).catch(
           () => {},
         );
-      void syncSaved(next).catch(() =>
+      void syncSaved(next, account?.scope).catch(() =>
         setError("Revisa tus avisos en Mis planes."),
       );
-    } catch {
-      setError("Permite almacenar datos para guardar planes.");
+    } catch (err) {
+      setError((err as Error).message);
     }
   }
   return (
@@ -83,6 +57,7 @@ export function SavePlan({
         }
         aria-pressed={saved}
         onClick={toggle}
+        disabled={busy || !ready}
         className={
           compact
             ? "absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-white text-[#0b303c] shadow-md hover:scale-105"
