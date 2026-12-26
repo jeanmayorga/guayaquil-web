@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { LogOut, MessageCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { Access } from "../../publicar/Access";
+import { beforeLogout, signalAccountChange } from "../../mis-planes/store";
 import { setOrganizerHint } from "../../publicar/organizer-hint";
 import { request } from "../../publicar/client";
 import { sessionLabel } from "../../events/sessions";
@@ -92,7 +93,9 @@ export function Inbox() {
   async function signOut() {
     setLoading(true);
     try {
+      await beforeLogout();
       await request("/acceso", undefined, "DELETE");
+      signalAccountChange();
       setOrganizerHint(false);
       window.location.replace("/tickets/revision");
     } catch (err) {

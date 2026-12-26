@@ -1,8 +1,12 @@
 import { z } from "zod";
+import { writer } from "@/scripts/writer";
+import { arrivalInput, privateSignals } from "@/lib/organizer/plan-input";
 import { account, problem, reply, sameSite } from "@/lib/organizer/session";
 
 const credentials = z.strictObject({
   action: z.enum(["register", "login"]),
+  shareActivity: z.literal(true).optional(),
+  arrival: arrivalInput.optional().catch(undefined),
   email: z.email().max(254),
   password: z.string().min(1).max(72),
 });
@@ -45,6 +49,26 @@ export async function POST(request: Request) {
           "No pudimos crear la cuenta. Revisa los datos o inicia sesión si ya tienes cuenta.",
         )
       : problem(401, "Correo o contraseña incorrectos.");
+  // Only the trusted signup response can name a newly created account.
+  // Reporting is optional and must never prevent login or confirmation.
+  if (
+    register &&
+    !error &&
+    data.user?.identities?.length &&
+    parsed.data.shareActivity &&
+    !privateSignals(request)
+  ) {
+    try {
+      const { error: reportError } = await writer.rpc("record_plan_signup", {
+        account_id: data.user.id,
+        arrival: parsed.data.arrival ?? null,
+      });
+      if (reportError)
+        console.warn("No se pudo registrar el origen de la cuenta.");
+    } catch {
+      console.warn("No se pudo registrar el origen de la cuenta.");
+    }
+  }
   if (register && !error && !data.session) return reply({ confirm: true });
   if (error || !data.session)
     return problem(

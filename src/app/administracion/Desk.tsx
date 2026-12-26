@@ -3,6 +3,7 @@ import { eventPath } from "@/lib/urls";
 import { useEffect, useState } from "react";
 import { destination } from "@/lib/local/sponsors";
 import { Board } from "@/components/Board";
+import { Accounts } from "./Accounts";
 import { Weekly } from "./Weekly";
 import { useSearchParams } from "next/navigation";
 import { RefreshCw, Search, LockKeyhole } from "lucide-react";
@@ -340,6 +341,7 @@ export function Desk() {
   const search = ![
     "resumen",
     "metricas",
+    "usuarios",
     "sources",
     "weekly",
     "comunidad",
@@ -411,6 +413,7 @@ export function Desk() {
           />
         )}
         {tab === "comunidad" && <Board key={updated} />}
+        {tab === "usuarios" && <Accounts key={updated} />}
         {tab === "weekly" && <Weekly key={updated} />}
         {tab === "metricas" && <MetricsView stats={stats} />}
         {search && (

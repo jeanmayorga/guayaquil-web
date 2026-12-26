@@ -1,6 +1,7 @@
 const key = "guayaquil:avisos";
 type Settings = {
   token: string;
+  scope?: string;
   news: boolean;
   weekly?: boolean;
   weeklyCinema?: boolean;
@@ -33,6 +34,7 @@ export async function subscribe(
   news: boolean,
   weekly = false,
   weeklyCinema = false,
+  scope?: string,
 ) {
   if (!supported())
     throw Error("Usa un navegador compatible con notificaciones.");
@@ -58,7 +60,7 @@ export async function subscribe(
     }));
   try {
     await request({ ...config, saved, subscription: sub.toJSON() });
-    localStorage.setItem(key, JSON.stringify(config));
+    localStorage.setItem(key, JSON.stringify({ ...config, scope }));
     localStorage.removeItem(key + "-pending");
     window.dispatchEvent(new Event("avisos"));
   } catch (err) {
@@ -77,13 +79,14 @@ export async function unsubscribe() {
   await sub?.unsubscribe();
 }
 let queue = Promise.resolve();
-export function syncSaved(saved: string[]) {
+export function syncSaved(saved: string[], scope?: string) {
   const config = settings();
-  if (!config) return Promise.resolve();
+  if (!config || config.scope !== scope) return Promise.resolve();
   queue = queue
     .catch(() => {})
     .then(async () => {
-      if (settings()?.token !== config.token) return;
+      if (settings()?.token !== config.token || settings()?.scope !== scope)
+        return;
       await request({ token: config.token, saved }, "PATCH");
     });
   return queue;

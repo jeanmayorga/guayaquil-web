@@ -45,7 +45,7 @@ export async function organizer() {
       headers: { "x-agenda-token": process.env.AGENDA_WRITE_TOKEN ?? "" },
     },
   });
-  return { db, token, email: user.email };
+  return { db, token, email: user.email, id: user.id };
 }
 
 export function sameSite(request: Request) {

@@ -15,6 +15,7 @@ export function returnQuery() {
       ...adSpaces.map((p) => "anuncio-" + p.id),
       ...adSpaces.filter((p) => p.id.startsWith("gye-")).map((p) => p.id),
       ...community,
+      "mis-planes",
       "huecas",
       "cartelera",
       "invitaciones",
@@ -39,6 +40,7 @@ export function weeklyReturn() {
   if (campaign) return sponsorLink(campaign.id);
   if (page && services.includes(page)) return "/servicios/" + page;
   if (page && community.includes(page)) return "/" + page + "#registrar";
+  if (page === "mis-planes") return "/mis-planes";
   if (page === "huecas") return "/huecas";
   if (page === "invitaciones" || page === "espacios") return "/" + page;
   if (page === "negocios") return "/negocios#editor";

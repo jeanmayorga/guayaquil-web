@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
   CalendarPlus,
@@ -11,10 +11,17 @@ import {
   Mail,
 } from "lucide-react";
 import { weeklyReturn, returnQuery } from "@/lib/weekly/return";
+import { metricsAllowed, signupArrival } from "@/lib/city/acquisition";
+import { signalAccountChange } from "../mis-planes/store";
 import { request } from "./client";
 
 export function Access({ team = false }: { team?: boolean }) {
+  const router = useRouter();
   const register = usePathname() !== "/login" && !team;
+  const [allowSharing, setAllowSharing] = useState(false);
+  useEffect(() => {
+    setAllowSharing(metricsAllowed());
+  }, []);
   const [visible, setVisible] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -28,9 +35,13 @@ export function Access({ team = false }: { team?: boolean }) {
     try {
       const result = await request<{ confirm?: boolean }>("/acceso", {
         action: register ? "register" : "login",
+        ...(register && metricsAllowed() && form.has("shareActivity")
+          ? { shareActivity: true, arrival: signupArrival() }
+          : {}),
         email: String(form.get("email")).trim(),
         password: form.get("password"),
       });
+      if (!result.confirm) signalAccountChange();
       const admin =
         window.location.pathname === "/login" &&
         new URLSearchParams(window.location.search).get("volver") ===
@@ -65,7 +76,7 @@ export function Access({ team = false }: { team?: boolean }) {
             <p className="mt-4 max-w-sm text-pretty leading-relaxed md:text-lg">
               {team
                 ? "Acceso privado para revisar anuncios y coordinar las consultas de compra."
-                : "Crea invitaciones, publica eventos o registra tu negocio. Gestiona tus compras y confirmaciones desde tu cuenta."}
+                : "Guarda tus favoritos y ábrelos en cualquier dispositivo. También puedes crear invitaciones, publicar eventos o registrar tu negocio."}
             </p>
           </div>
           <div className="relative mt-3 aspect-[3.2] w-full flex-1 max-md:max-h-36 md:aspect-[2.16]">
@@ -167,7 +178,30 @@ export function Access({ team = false }: { team?: boolean }) {
                 eventos o negocios a revisión.
               </p>
             )}
+            {register && allowSharing && (
+              <label className="mb-4 flex items-start gap-2 text-sm leading-relaxed">
+                <input
+                  type="checkbox"
+                  name="shareActivity"
+                  className="mt-1 size-4 shrink-0"
+                />
+                <span>
+                  Permito que el equipo vea en mi cuenta cómo llegué, las
+                  páginas públicas que abro y mis favoritos para mejorar la web.
+                  Es opcional y puedo retirarlo en Mis planes.
+                </span>
+              </label>
+            )}
             <Link
+              onNavigate={(event) => {
+                const back = returnQuery();
+                if (back) {
+                  event.preventDefault();
+                  router.push(
+                    "/cuenta" + back + (register ? "" : "&recuperar=1"),
+                  );
+                }
+              }}
               href={register ? "/cuenta" : "/cuenta?recuperar=1"}
               className="link-more mb-4 text-sm"
             >
