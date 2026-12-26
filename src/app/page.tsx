@@ -1,17 +1,13 @@
 import { NewYearLink } from "@/components/NewYearLink";
-import { MonigotesBanner } from "@/components/MonigotesBanner";
-import { showMonigotes } from "@/lib/city/monigotes";
+import { HomeHero } from "./HomeHero";
 import { LocalNav } from "@/components/Local";
 import { Moods } from "./descubrir/CityNav";
 import { cityData } from "@/lib/city/data";
 import { shortcuts } from "@/components/navigation";
 import { TicketBanner } from "./tickets/TicketBanner";
-import Image from "next/image";
 import {
   ArrowRight,
   Sparkles,
-  CalendarDays,
-  Search,
   Music2,
   Drama,
   Moon,
@@ -23,14 +19,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { IntentLink } from "@/components/IntentLink";
-import { format } from "date-fns";
-import { es } from "date-fns/locale/es";
 import { JsonLd } from "@/components/json-ld";
 import { GuideCards } from "@/components/GuideCards";
 import { upcomingCards } from "./events/listing";
 import { Cards } from "./events/components/EventItem";
 import { categories, heading } from "./events/discover";
-import { eventDate, localNow } from "./events/calendar";
+import { localNow } from "./events/calendar";
 
 export const revalidate = 300;
 export const metadata = { alternates: { canonical: "/" } };
@@ -79,53 +73,7 @@ export default async function Home() {
           url: "https://www.guayaquil.app/",
         }}
       />
-      <section className="river google-auto-adsense-exclude">
-        <div className="river-art">
-          <Image
-            src="/guayaquil-rio.png"
-            preload
-            fill
-            alt="Ilustración del cerro Santa Ana a orillas del río Guayas"
-            sizes="(max-width:640px) 91vw, (max-width:1340px) 67vw, 891px"
-          />
-        </div>
-        <div className="hero-copy">
-          <p className="eyebrow mb-5 !text-[#075851]">
-            <CalendarDays size={17} />
-            {format(eventDate(now), "EEEE d 'de' MMMM", { locale: es })}
-          </p>
-          <h1>
-            ¿Qué hacer en
-            <br />
-            <span className="relative">
-              Guayaquil?
-              <svg
-                viewBox="0 0 300 14"
-                className="absolute -bottom-2 left-[3%] w-4/5"
-                aria-hidden="true"
-              >
-                <path
-                  fill="#f75f30"
-                  d="M1 11Q113 -6 288 5Q304 9 292 10Q147 5 4 14Z"
-                />
-              </svg>
-            </span>
-          </h1>
-          <form className="hero-search mt-9" action="/descubrir" role="search">
-            <Search size={21} aria-hidden />
-            <input
-              aria-label="Buscar eventos o lugares"
-              name="q"
-              maxLength={120}
-              type="search"
-              placeholder="Evento, película o lugar"
-            />
-            <button aria-label="Buscar">
-              <ArrowRight size={23} />
-            </button>
-          </form>
-        </div>
-      </section>
+      <HomeHero now={now} />
       <nav
         className="home-shortcuts mt-5 gap-2 sm:gap-3"
         aria-label="Explorar la agenda"
@@ -137,7 +85,6 @@ export default async function Home() {
           </IntentLink>
         ))}
       </nav>
-      {showMonigotes(now) && <MonigotesBanner />}
       <NewYearLink now={now} />
       <section className="mt-10 md:mt-12">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
