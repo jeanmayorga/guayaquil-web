@@ -11,7 +11,7 @@ import {
   Map as MapIcon,
 } from "lucide-react";
 import { JsonLd } from "@/components/json-ld";
-import { PressPhoto } from "@/components/PressPhoto";
+import { PhotoCredit, PressPhoto } from "@/components/PressPhoto";
 import {
   monigotesStops,
   monigotesPath,
@@ -115,7 +115,7 @@ export default async function StopPage(props: Props) {
               <PressPhoto photo={photo} />
             </div>
             <figcaption className="mt-1 text-xs text-muted-foreground">
-              {photo.label} · Alcaldía de Guayaquil
+              {photo.label} · <PhotoCredit photo={photo} />
             </figcaption>
           </figure>
         )}
