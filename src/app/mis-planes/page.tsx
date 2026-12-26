@@ -1,3 +1,5 @@
+import { monigotesPath, monigotesStops, stopPath } from "@/lib/city/monigotes";
+import { newYearPath } from "@/lib/city/new-year";
 import { movieSave, cinemaSave } from "@/lib/city/movie-favorites";
 import { cinemaPages } from "@/lib/city/cinema-venues";
 import { premieres } from "@/lib/city/premiere-data";
@@ -24,6 +26,23 @@ export default async function Page() {
   const related: Record<string, string[]> = {};
   const extras: { id: string; name: string; href: string; follow?: string }[] =
     [];
+  extras.push(
+    {
+      id: "guia-monigotes-2026",
+      href: monigotesPath,
+      name: "Ruta de los Monigotes Gigantes 2026",
+    },
+    ...monigotesStops.map((stop) => ({
+      id: "guia-monigotes-2026-" + stop.id,
+      href: stopPath(stop),
+      name: "Monigotes · " + stop.name,
+    })),
+    {
+      id: "guia-fin-de-ano-2026",
+      href: newYearPath,
+      name: "Fin de año 2026 en Guayaquil",
+    },
+  );
   for (const [path, rows] of Map.groupBy(shows, (s) => s.publicPath)) {
     if (path)
       extras.push({ id: movieSave(path), href: path, name: movieLabel(rows) });

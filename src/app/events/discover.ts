@@ -158,9 +158,8 @@ export const priceOptions: Record<string, string> = {
 export function matches(e: EventCard, f: Filters) {
   const compact = (s: string) => slugify(s).replaceAll("-", "");
   const q = compact(f.q);
-  if (
-    q &&
-    !compact(
+  if (q) {
+    const text = slugify(
       [
         e.name,
         e.location_name,
@@ -173,9 +172,21 @@ export function matches(e: EventCard, f: Filters) {
           ? "Clásico del Astillero"
           : "",
       ].join(" "),
-    ).includes(q)
-  )
-    return false;
+    );
+    const terms = slugify(f.q)
+      .split("-")
+      .filter(
+        (t) => !["de", "en", "el", "la", "los", "las", "del", "y"].includes(t),
+      );
+    if (
+      !text.replaceAll("-", "").includes(q) &&
+      !(
+        terms.length >= 2 &&
+        terms.every((t) => text.split("-").some((word) => word.startsWith(t)))
+      )
+    )
+      return false;
+  }
   if (
     f.categoria &&
     !classify(e.name, e.slug, e.category).some((k) => k === f.categoria)

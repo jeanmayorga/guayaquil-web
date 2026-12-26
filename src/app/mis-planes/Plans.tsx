@@ -235,7 +235,7 @@ export function Plans({
       )}
       {!!places.length && (
         <section className="mb-7">
-          <h2 className="mb-3 text-2xl">Cines, películas y lugares</h2>
+          <h2 className="mb-3 text-2xl">Guías, lugares y cine</h2>
           {places.map((p) => (
             <div
               className="flex flex-wrap items-center justify-between gap-3 border-b py-3"

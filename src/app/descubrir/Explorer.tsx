@@ -1,4 +1,6 @@
 "use client";
+import { NewYearLink } from "@/components/NewYearLink";
+import { newYearQuery, newYearSeason } from "@/lib/city/new-year";
 import { MonigotesBanner } from "@/components/MonigotesBanner";
 import { showMonigotes, routeResult } from "@/lib/city/monigotes";
 import { activeDeal } from "@/lib/city/dining";
@@ -384,7 +386,16 @@ export function Explorer({
     setDeals(false);
     setSort("");
   }
-  const count = rows.length + (route ? 1 : 0);
+  const yearGuide =
+    !dining &&
+    !area &&
+    !theme &&
+    !kind &&
+    !seed &&
+    !sort &&
+    newYearSeason(now) &&
+    newYearQuery(q);
+  const count = rows.length + Number(Boolean(route)) + Number(yearGuide);
   const sponsors = ads.filter(
     (a) => a.product === "sponsor" && a.target === (dining ? "comer" : theme),
   );
@@ -562,6 +573,7 @@ export function Explorer({
         </button>
       </div>
       {route && <MonigotesBanner result={route} />}
+      {yearGuide && <NewYearLink now={now} />}
       {!count && (
         <div className="paper p-8">
           {sort === "popular"

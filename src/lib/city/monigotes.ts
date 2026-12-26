@@ -24,6 +24,7 @@ export function showMonigotes(now: string) {
 // Dillon, 16 = Balzar y 20 = Genaro Cucalón. En tramos, usamos el punto medio.
 export type Stop = {
   id: string;
+  slug: string;
   name: string;
   address: string;
   point: Point;
@@ -59,6 +60,7 @@ export const coverPhoto = openingPhoto(1, "Doctor Doom");
 export const monigotesStops: Stop[] = [
   {
     id: "encebollado",
+    slug: "encebollado-jurassic-world-decima",
     name: "Encebollado Guayaco y Jurassic World",
     address: "Calle Décima y Ayacucho",
     point: [-2.193915, -79.907433],
@@ -67,6 +69,7 @@ export const monigotesStops: Stop[] = [
   },
   {
     id: "avatar",
+    slug: "avatar-ghost-rider-wall-e-alcedo",
     name: "Avatar, Ghost Rider y WALL·E",
     address: "Alcedo y calle 15",
     point: [-2.19165, -79.911138],
@@ -75,6 +78,7 @@ export const monigotesStops: Stop[] = [
   },
   {
     id: "jorgito",
+    slug: "jorgito-el-guayaco-pedro-pablo-gomez",
     name: "Jorgito el Guayaco",
     address: "Pedro Pablo Gómez y calle 16",
     point: [-2.192147, -79.912265],
@@ -82,6 +86,7 @@ export const monigotesStops: Stop[] = [
   },
   {
     id: "toy-story",
+    slug: "yoshi-toy-story-cocardo-ayacucho",
     name: "Yoshi, Toy Story 5 y Cocardo",
     address: "Ayacucho y calle 16",
     point: [-2.192821, -79.912467],
@@ -96,6 +101,7 @@ export const monigotesStops: Stop[] = [
   },
   {
     id: "street-fighter",
+    slug: "street-fighter-tasmania-huancavilca",
     name: "Street Fighter y Tasmania",
     address: "Huancavilca y calle 16",
     point: [-2.193419, -79.912633],
@@ -103,6 +109,7 @@ export const monigotesStops: Stop[] = [
   },
   {
     id: "roblox",
+    slug: "roblox-calle-16",
     name: "Roblox",
     address: "Calle 16 entre Capitán Nájera y Medardo Ángel Silva",
     point: [-2.194081, -79.912821],
@@ -110,6 +117,7 @@ export const monigotesStops: Stop[] = [
   },
   {
     id: "coyote",
+    slug: "coyote-correcaminos-scary-movie-calle-16",
     name: "El Coyote y el Correcaminos, Scary Movie",
     address: "Capitán Nájera y calle 16",
     point: [-2.19445, -79.912924],
@@ -117,6 +125,7 @@ export const monigotesStops: Stop[] = [
   },
   {
     id: "rugrats",
+    slug: "carlitos-rugrats-febres-cordero",
     name: "Carlitos (Rugrats)",
     address: "Febres Cordero entre calles 15 y 16",
     point: [-2.195449, -79.91276],
@@ -134,6 +143,7 @@ export const monigotesStops: Stop[] = [
   },
   {
     id: "doom",
+    slug: "doctor-doom-avengers-calle-15",
     name: "Avengers: Doomsday (Doctor Doom)",
     address: "Capitán Nájera y calle 15",
     point: [-2.194683, -79.912043],
@@ -142,6 +152,7 @@ export const monigotesStops: Stop[] = [
   },
   {
     id: "gollum",
+    slug: "american-gothic-orko-gollum-medardo-angel-silva",
     name: "American Gothic, Orko y Gollum",
     address: "Medardo Ángel Silva entre calles 15 y 16",
     point: [-2.193835, -79.912267],
@@ -159,12 +170,17 @@ export const monigotesStops: Stop[] = [
   },
   {
     id: "koopa",
+    slug: "castillo-koopa-calle-20",
     name: "Castillo Koopa",
     address: "Capitán Nájera y calle 20",
     point: [-2.193653, -79.916025],
     aliases: "Genaro Cucalón Mario Bros Bowser",
   },
 ];
+
+export function stopPath(stop: Stop) {
+  return monigotesPath + "/" + stop.slug;
+}
 
 export const independent = {
   id: "futurama",
@@ -193,7 +209,7 @@ export function stopUrl(id: string) {
 }
 
 const ignore = new Set(
-  "el la en de del las los a al y un una donde ver queda esta hay quiero encontrar calle calles ruta monigote monigotes gigante gigantes guayaquil 2026 cerca mi por mapa fotos".split(
+  "el la en de del las los a al y un una donde ver queda esta estan hay quiero encontrar calle calles ruta monigote monigotes gigante gigantes guayaquil 2026 cerca mi por mapa fotos como llegar direccion ubicacion ano anos viejo viejos suburbio suroeste".split(
     " ",
   ),
 );

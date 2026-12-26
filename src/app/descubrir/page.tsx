@@ -1,3 +1,8 @@
+import {
+  newYearPath,
+  newYearSeason,
+  openNewYearGuide,
+} from "@/lib/city/new-year";
 import { redirect } from "next/navigation";
 import { isRouteQuery, routeResult, showMonigotes } from "@/lib/city/monigotes";
 import { localNow } from "../events/calendar";
@@ -21,6 +26,13 @@ export default async function Discover({
     const result = routeResult(query);
     if (result) redirect(result.href);
   }
+  if (
+    !p.tema &&
+    !p.orden &&
+    newYearSeason(localNow()) &&
+    openNewYearGuide(query)
+  )
+    redirect(newYearPath);
   const data = await catalog();
   return (
     <div className="wrap pt-6">

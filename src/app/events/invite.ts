@@ -34,10 +34,24 @@ export function eventUrl(e: EventCard, time: string) {
   return domain + eventPath(e, sessions(e).length ? time : undefined);
 }
 export function invitation(e: EventCard, time: string, now = new Date()) {
-  const url = eventUrl(e, time);
+  return calendarInvite(
+    e,
+    time,
+    sessions(e).length ? null : e.end_at,
+    eventUrl(e, time),
+    now,
+  );
+}
+
+export function calendarInvite(
+  e: Pick<EventCard, "name" | "slug" | "location_name">,
+  time: string,
+  endAt: string | null,
+  url: string,
+  now = new Date(),
+) {
   const start = utc(eventDate(time));
-  const end =
-    !sessions(e).length && e.end_at > time ? utc(eventDate(e.end_at)) : null;
+  const end = endAt && endAt > time ? utc(eventDate(endAt)) : null;
   const details = url + (end ? "" : "\nHora de cierre sin confirmar.");
   const google = new URL("https://calendar.google.com/calendar/render");
   google.search = new URLSearchParams({

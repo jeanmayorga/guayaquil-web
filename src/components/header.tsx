@@ -130,7 +130,14 @@ export function Header() {
                   key={id}
                   className="nav-item"
                   href={href}
-                  aria-current={path === href ? "page" : undefined}
+                  aria-current={
+                    path === href
+                      ? "page"
+                      : id === "monigotes" &&
+                          path.startsWith(monigotesPath + "/")
+                        ? "location"
+                        : undefined
+                  }
                   onClick={close}
                 >
                   <Icon
@@ -155,7 +162,11 @@ export function Header() {
                 (organizer && path === "/publicar")
               : (id === "eventos" &&
                   path.startsWith("/planes/") &&
-                  !(season && path === monigotesPath)) ||
+                  !(
+                    season &&
+                    (path === monigotesPath ||
+                      path.startsWith(monigotesPath + "/"))
+                  )) ||
                 links.some(
                   ({ href }) => path === href || path.startsWith(href + "/"),
                 );
