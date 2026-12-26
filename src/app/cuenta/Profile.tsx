@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   Store,
 } from "lucide-react";
+import { AccountIdentity } from "@/components/AccountIdentity";
 import { account as destinations } from "@/components/navigation";
 import { ModeToggle } from "@/components/mode-toggle";
 import { refreshPlans, usePlansState } from "../mis-planes/store";
@@ -123,15 +124,8 @@ export function Profile() {
     );
   return (
     <div className="wrap google-auto-adsense-exclude max-w-5xl py-5 md:py-10">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="page-title">Mi cuenta</h1>
-          {account && (
-            <p className="mt-2 break-all font-medium text-muted-foreground">
-              {account.email}
-            </p>
-          )}
-        </div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">Mi cuenta</h1>
         <button
           className="chip min-h-11 text-destructive dark:text-red-300"
           onClick={leave}
@@ -141,6 +135,11 @@ export function Profile() {
           {leaving ? "Cerrando sesión…" : "Cerrar sesión"}
         </button>
       </div>
+      {account && (
+        <div className="mb-6">
+          <AccountIdentity account={account} />
+        </div>
+      )}
       {logoutError && (
         <p role="alert" className="mb-4 text-destructive">
           {logoutError}

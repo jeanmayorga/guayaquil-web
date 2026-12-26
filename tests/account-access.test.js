@@ -48,14 +48,14 @@ test("Mi cuenta solo recibe los métodos de entrada y permisos del titular", asy
 test("El encabezado usa la foto de la identidad de Google vinculada", () => {
   const photo = "https://lh3.googleusercontent.com/a/imagen=s96-c";
   const email = { provider: "email", identity_data: { picture: photo } };
-  expect(session.googlePhoto([email])).toBeNull();
-  expect(session.googlePhoto()).toBeNull();
+  expect(session.googleProfile([email]).avatarUrl).toBeNull();
+  expect(session.googleProfile().avatarUrl).toBeNull();
   for (const key of ["picture", "avatar_url"]) {
     expect(
-      session.googlePhoto([
+      session.googleProfile([
         email,
         { provider: "google", identity_data: { [key]: photo } },
-      ]),
+      ]).avatarUrl,
     ).toBe(photo);
   }
 });
@@ -71,12 +71,39 @@ test("Sin una URL de foto de Google válida se conserva la inicial", () => {
     "https://example.org/foto",
   ]) {
     expect(
-      session.googlePhoto([{ provider: "google", identity_data: { picture } }]),
+      session.googleProfile([
+        { provider: "google", identity_data: { picture } },
+      ]).avatarUrl,
     ).toBeNull();
   }
 });
 
-test("La foto se conserva al actualizar los favoritos y queda fuera de la sesión de invitado", async () => {
+test("Mi cuenta solo muestra el nombre de la identidad de Google vinculada", () => {
+  const email = {
+    provider: "email",
+    identity_data: { full_name: "Otro nombre" },
+  };
+  const profile = (identity_data) =>
+    session.googleProfile([email, { provider: "google", identity_data }]);
+  expect(session.googleProfile([email])).toEqual({
+    displayName: null,
+    avatarUrl: null,
+  });
+  expect(
+    profile({ full_name: "  María   José Peña ", name: "María" }).displayName,
+  ).toBe("María José Peña");
+  expect(profile({ full_name: "  ", name: "Ana Pérez" }).displayName).toBe(
+    "Ana Pérez",
+  );
+  expect(
+    profile({ given_name: "Álex", family_name: "Muñoz" }).displayName,
+  ).toBe("Álex Muñoz");
+  expect(
+    profile({ full_name: {}, name: 5, given_name: " " }).displayName,
+  ).toBeNull();
+});
+
+test("El perfil se conserva al actualizar los favoritos y queda fuera de la sesión de invitado", async () => {
   const avatarUrl = "https://lh3.googleusercontent.com/a/foto=s96-c";
   const cookies = spyOn(headers, "cookies").mockResolvedValue({
     getAll: () => [{ name: "gye-organizador" }],
@@ -85,6 +112,7 @@ test("La foto se conserva al actualizar los favoritos y queda fuera de la sesió
     id: crypto.randomUUID(),
     email: "persona@example.invalid",
     avatarUrl,
+    displayName: "Ana Pérez",
     db: {
       rpc: async () => ({ data: { saved: [], sharing: false } }),
     },
@@ -94,6 +122,7 @@ test("La foto se conserva al actualizar los favoritos y queda fuera de la sesió
     const { account } = await read.json();
     expect(read.headers.get("cache-control")).toContain("no-store");
     expect(account.avatarUrl).toBe(avatarUrl);
+    expect(account.displayName).toBe("Ana Pérez");
     const body = JSON.stringify({
       action: "remove",
       scope: account.scope,
@@ -111,7 +140,10 @@ test("La foto se conserva al actualizar los favoritos y queda fuera de la sesió
         body,
       }),
     );
-    expect((await result.json()).account.avatarUrl).toBe(avatarUrl);
+    expect((await result.json()).account).toMatchObject({
+      avatarUrl,
+      displayName: "Ana Pérez",
+    });
     cookies.mockResolvedValue({ getAll: () => [] });
     expect(await (await plans.GET()).json()).toEqual({ account: null });
   } finally {
