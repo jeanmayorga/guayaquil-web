@@ -26,11 +26,8 @@ export async function account() {
   });
 }
 
-export function googlePhoto(identities: User["identities"]) {
-  const profile = identities?.find(
-    (identity) => identity.provider === "google",
-  )?.identity_data;
-  for (const value of [profile?.picture, profile?.avatar_url]) {
+function googlePhoto(...candidates: unknown[]) {
+  for (const value of candidates) {
     if (typeof value !== "string" || !URL.canParse(value)) continue;
     const url = new URL(value);
     if (
@@ -43,6 +40,24 @@ export function googlePhoto(identities: User["identities"]) {
       return url.href;
   }
   return null;
+}
+
+export function googleProfile(identities: User["identities"]) {
+  const profile = identities?.find(
+    (identity) => identity.provider === "google",
+  )?.identity_data;
+  const text = (value: unknown) =>
+    typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+  const displayName =
+    text(profile?.full_name) ||
+    text(profile?.name) ||
+    [text(profile?.given_name), text(profile?.family_name)]
+      .filter(Boolean)
+      .join(" ");
+  return {
+    displayName: displayName || null,
+    avatarUrl: googlePhoto(profile?.picture, profile?.avatar_url),
+  };
 }
 
 export async function organizer() {
@@ -71,7 +86,7 @@ export async function organizer() {
     email: user.email,
     id: user.id,
     providers,
-    avatarUrl: googlePhoto(user.identities),
+    ...googleProfile(user.identities),
   };
 }
 

@@ -12,10 +12,17 @@ const unavailable = () =>
   problem(503, "No se pudieron sincronizar tus planes. Inténtalo de nuevo.");
 
 function plansReply(
-  { id, email, avatarUrl }: NonNullable<Awaited<ReturnType<typeof organizer>>>,
+  {
+    id,
+    email,
+    displayName,
+    avatarUrl,
+  }: NonNullable<Awaited<ReturnType<typeof organizer>>>,
   data: object,
 ) {
-  return reply({ account: { ...data, scope: scope(id), email, avatarUrl } });
+  return reply({
+    account: { ...data, scope: scope(id), email, displayName, avatarUrl },
+  });
 }
 
 export async function GET() {

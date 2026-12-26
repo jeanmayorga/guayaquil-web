@@ -7,9 +7,10 @@ import { settings, syncSaved, unsubscribe } from "./subscription";
 export const localKey = "guayaquil:planes";
 const sessionKey = "guayaquil:cambio-cuenta";
 const changeKey = "guayaquil:cambio-planes";
-type Account = {
+export type Account = {
   scope: string;
   email: string;
+  displayName: string | null;
   avatarUrl: string | null;
   sharing: boolean;
   saved: string[];
