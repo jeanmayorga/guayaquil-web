@@ -107,8 +107,15 @@ export default function PoliticaDePrivacidadPage() {
           <h2>Cuentas de organizadores</h2>
           <p>
             Si decides <Link href="/publicar">publicar un evento</Link>, usamos
-            Supabase para gestionar el acceso con correo y contraseña y guardar
-            tus eventos e imágenes. Una cookie mantiene tu sesión en este
+            Supabase para gestionar tu cuenta y guardar tus eventos e imágenes.
+            Puedes entrar con correo y contraseña o con Google. Si eliges Google,
+            Supabase recibe tu identificador, correo y datos básicos de perfil,
+            como tu nombre y foto. Los usamos para identificar tu cuenta. Tu
+            contraseña de Google permanece en Google.
+          </p>
+          <p>
+            Una cookie temporal permite completar el acceso con Google y volver
+            a la sección que abriste. Otra cookie mantiene tu sesión en este
             navegador hasta que sales o la sesión vence. Tu correo de acceso y
             tus borradores son privados.
           </p>

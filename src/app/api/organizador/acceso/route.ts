@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { writer } from "@/scripts/writer";
+import { recordSignup } from "@/lib/organizer/signup";
 import { arrivalInput, privateSignals } from "@/lib/organizer/plan-input";
 import { account, problem, reply, sameSite } from "@/lib/organizer/session";
 
@@ -58,16 +58,7 @@ export async function POST(request: Request) {
     parsed.data.shareActivity &&
     !privateSignals(request)
   ) {
-    try {
-      const { error: reportError } = await writer.rpc("record_plan_signup", {
-        account_id: data.user.id,
-        arrival: parsed.data.arrival ?? null,
-      });
-      if (reportError)
-        console.warn("No se pudo registrar el origen de la cuenta.");
-    } catch {
-      console.warn("No se pudo registrar el origen de la cuenta.");
-    }
+    await recordSignup(data.user.id, parsed.data.arrival);
   }
   if (register && !error && !data.session) return reply({ confirm: true });
   if (error || !data.session)
