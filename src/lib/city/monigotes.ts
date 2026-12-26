@@ -30,15 +30,32 @@ export type Stop = {
   aliases?: string;
   photos?: Photo[];
 };
-export type Photo = { src: string; label: string; workshop?: boolean };
+export type Photo = {
+  src: string;
+  thumbnail?: string;
+  label: string;
+  credit: string;
+  source: string;
+  workshop?: boolean;
+};
 const press = "https://guayaquil.gob.ec/wp-content/uploads/2026/12/";
-function photo(number: number, label: string): Photo {
+function municipalPhoto(file: string, label: string, workshop = false): Photo {
   return {
-    src: press + "RUTA-MONIGOTES-GIGANTES-0" + number + "-768x512.jpg",
+    src: press + file,
+    thumbnail: press + file.replace(/768x51[12]/, "300x200"),
     label,
+    credit: "Alcaldía de Guayaquil",
+    source: workshop ? monigotesSources.taller : monigotesSources.municipio,
+    workshop,
   };
 }
-export const coverPhoto = photo(1, "Doctor Doom");
+function openingPhoto(number: number, label: string): Photo {
+  return municipalPhoto(
+    `RUTA-MONIGOTES-GIGANTES-0${number}-768x512.jpg`,
+    label,
+  );
+}
+export const coverPhoto = openingPhoto(1, "Doctor Doom");
 export const monigotesStops: Stop[] = [
   {
     id: "encebollado",
@@ -46,7 +63,7 @@ export const monigotesStops: Stop[] = [
     address: "Calle Décima y Ayacucho",
     point: [-2.193915, -79.907433],
     aliases: "10 Santa Elena dinosaurios Jurassic Park",
-    photos: [photo(2, "Encebollado Guayaco")],
+    photos: [openingPhoto(2, "Encebollado Guayaco")],
   },
   {
     id: "avatar",
@@ -54,7 +71,7 @@ export const monigotesStops: Stop[] = [
     address: "Alcedo y calle 15",
     point: [-2.19165, -79.911138],
     aliases: "Augusto Dillon Walle motorista fantasma",
-    photos: [photo(7, "Avatar"), photo(4, "Ghost Rider")],
+    photos: [openingPhoto(7, "Avatar"), openingPhoto(4, "Ghost Rider")],
   },
   {
     id: "jorgito",
@@ -70,11 +87,11 @@ export const monigotesStops: Stop[] = [
     point: [-2.192821, -79.912467],
     aliases: "Balzar Mario Bros Frutinovela Buzz Lightyear",
     photos: [
-      {
-        src: press + "ELABORACION-MONIGOTES-GIGANTES-02-768x511.jpg",
-        label: "Toy Story · en el taller",
-        workshop: true,
-      },
+      municipalPhoto(
+        "ELABORACION-MONIGOTES-GIGANTES-02-768x511.jpg",
+        "Toy Story · en el taller",
+        true,
+      ),
     ],
   },
   {
@@ -104,6 +121,16 @@ export const monigotesStops: Stop[] = [
     address: "Febres Cordero entre calles 15 y 16",
     point: [-2.195449, -79.91276],
     aliases: "Augusto Dillon Balzar",
+    photos: [
+      {
+        src: "https://www.eluniverso.com/resizer/v2/IG2PW4CPBNBAZAWWLA6KTMZE2Q.jpg?auth=5ae06384e4d045454c78dd87e6583e24ac3a0fc197b350beb377a7a2ef91d070&width=893&height=670&quality=75&smart=true",
+        label: "Carlitos (Rugrats) · en el taller",
+        credit: "Carlos Barros / El Universo",
+        source:
+          "https://www.eluniverso.com/comunidad/guayaquil/no-queremos-que-muera-la-tradicion-los-monigotes-gigantes-en-guayaquil-enfrentan-retrasos-por-lluvias-y-falta-de-recursos-nota/",
+        workshop: true,
+      },
+    ],
   },
   {
     id: "doom",
@@ -119,6 +146,16 @@ export const monigotesStops: Stop[] = [
     address: "Medardo Ángel Silva entre calles 15 y 16",
     point: [-2.193835, -79.912267],
     aliases: "Augusto Dillon Balzar señor anillos masters of the universe",
+    photos: [
+      {
+        src: "https://imagenes.primicias.ec/files/webp_original/uploads/2026/12/14/6b20933972142.jpeg",
+        label: "American Gothic · en el taller",
+        credit: "PRIMICIAS",
+        source:
+          "https://www.primicias.ec/sociedad/monigotes-artesanos-lluvias-elnino-ventas-anos-viejos-guayaquil-139454/",
+        workshop: true,
+      },
+    ],
   },
   {
     id: "koopa",
