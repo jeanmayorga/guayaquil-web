@@ -11,7 +11,7 @@ import {
 import { useLogout } from "@/app/cuenta/logout";
 import { usePlansState } from "@/app/mis-planes/store";
 import { IntentLink as Link } from "./IntentLink";
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { AccountAvatar, AccountIdentity } from "./AccountIdentity";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,23 +53,7 @@ export function AccountMenu() {
       <DropdownMenuTrigger
         className={control + " pl-1.5 pr-2 sm:pr-3 data-[state=open]:bg-accent"}
       >
-        <Avatar
-          key={account.avatarUrl ?? account.scope}
-          aria-hidden
-          className="h-7 w-7"
-        >
-          {account.avatarUrl && (
-            <AvatarImage
-              src={account.avatarUrl}
-              alt=""
-              referrerPolicy="no-referrer"
-              className="object-cover"
-            />
-          )}
-          <AvatarFallback className="bg-[var(--sea)] text-background">
-            {account.email[0].toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
+        <AccountAvatar account={account} className="h-7 w-7" />
         Mi cuenta
         <ChevronDown size={15} aria-hidden />
       </DropdownMenuTrigger>
@@ -80,10 +64,7 @@ export function AccountMenu() {
         className="w-[min(19rem,91vw)] rounded-2xl bg-card p-2 text-foreground shadow-lg"
       >
         <DropdownMenuLabel className="px-3 py-2">
-          <span className="block text-xs font-medium text-muted-foreground">
-            Sesión iniciada con
-          </span>
-          <span className="break-all">{account.email}</span>
+          <AccountIdentity account={account} compact />
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className={action}>
