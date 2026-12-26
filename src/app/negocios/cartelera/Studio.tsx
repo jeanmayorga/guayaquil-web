@@ -30,6 +30,7 @@ import {
   type Selection,
 } from "@/lib/weekly/model";
 import { requestApi } from "../../publicar/client";
+import { weeklyReturn } from "@/lib/weekly/return";
 import { sessionLabel } from "../../events/sessions";
 import { Purchases } from "./Purchases";
 import css from "./studio.module.css";
@@ -68,6 +69,9 @@ export function Studio({ catalog }: { catalog: Entry[] }) {
   const entries = poster?.entries || [];
   const rows = catalog.filter((e) => e.venue === place);
   useEffect(() => {
+    // Al volver de Google, el borrador sigue en esta pestaña.
+    if (new URLSearchParams(location.search).get("volver") === "cartelera")
+      history.replaceState(history.state, "", weeklyReturn() || studioPath);
     const params = new URLSearchParams(location.search);
     let active = true;
     const parsed = selection.safeParse({

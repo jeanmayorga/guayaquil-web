@@ -8,7 +8,7 @@ Usa Node de .nvmrc con Bun. Ejecuta `bun install --frozen-lockfile`, copia los n
 
 ## Publicar mi evento
 
-En `/publicar` el organizador crea su cuenta con correo y contraseña. Cada cuenta administra únicamente sus propios eventos. El nombre basta para guardar un borrador. Al enviar a revisión se requieren también organizador, categoría, descripción, inicio y lugar. El precio se indica en USD. Cero significa entrada libre y un campo vacío deja el valor por confirmar. Los enlaces siguen la lista de fuentes HTTPS admitidas en `src/app/events/sanitize.ts`.
+En `/publicar` el organizador crea su cuenta con Google o con correo y contraseña. Cada cuenta administra únicamente sus propios eventos. El nombre basta para guardar un borrador. Al enviar a revisión se requieren también organizador, categoría, descripción, inicio y lugar. El precio se indica en USD. Cero significa entrada libre y un campo vacío deja el valor por confirmar. Los enlaces siguen la lista de fuentes HTTPS admitidas en `src/app/events/sanitize.ts`.
 
 1. Aplica `supabase/migrations/20261212033000_organizers.sql` después de las migraciones de agenda. La migración crea el bucket privado `agenda-afiches` y los permisos. Comprueba que el token del servidor coincide con el hash de `agenda_private.writer` que se describe abajo.
 2. Activa el proveedor de correo y el registro en Supabase Auth. Fija el mínimo de contraseña en 10 caracteres y configura el envío de códigos con el [hook de correo](docs/descubrir.md). La sesión se guarda en cookies HttpOnly.
@@ -20,6 +20,15 @@ Las funciones de escritura requieren tanto el token privado como la sesión. La 
 El borrador vive en `agenda_private.organizer_events`. Enviar a revisión crea una propuesta privada. La aprobación de un editor distinto inserta o actualiza la ficha con prefijo `org-` en `public.events` dentro de la misma transacción. Despublicar la marca inactiva y conserva el borrador, la URL y sus fotos. Quitar una imagen y guardar revoca su acceso público y solicita el borrado en S3. Al abrir el panel o guardar se reintentan los borrados fallidos y se recogen subidas sin asociar de esa cuenta con más de 24 horas de antigüedad.
 
 Para probar el aislamiento usa `tests/organizers.sql` exclusivamente sobre una copia de prueba con el esquema instalado. El ensayo crea identidades de prueba y revierte la transacción al terminar. Comprueba en dos navegadores que al publicar, editar y retirar cambian la lista, la ficha, el sitemap y las fotos, y que el segundo usuario solo ve su propio panel.
+
+### Acceso con Google
+
+El formulario de `/login`, `/publicar` y `/tickets/revision` usa [Google con Supabase Auth](https://supabase.com/docs/guides/auth/social-sign-in/auth-google). El servidor intercambia el código con PKCE y conserva la misma sesión HttpOnly que el acceso con contraseña. Se mantienen los permisos del equipo y la confirmación adicional en `/cuenta` para enviar propuestas a revisión.
+
+1. En Google Auth Platform configura un cliente web con el origen `https://www.guayaquil.app` y la redirección `https://<proyecto>.supabase.co/auth/v1/callback`. Usa solo los permisos básicos de identidad, correo y perfil.
+2. Guarda el ID y el secreto en el proveedor Google de Supabase Auth. No hacen falta credenciales de Google en Next.js ni en Vercel.
+3. En Supabase Auth configura `https://www.guayaquil.app` como URL del sitio y permite las rutas exactas `https://www.guayaquil.app/api/organizador/google` y `http://localhost:3000/api/organizador/google`. El servidor solo inicia el flujo desde esos orígenes.
+4. Ejecuta `bun test tests/google-auth.test.js`. Para probar en el navegador, entra en `/login?volver=negocios`, cancela una vez y vuelve a intentarlo. Tras iniciar sesión se abre el editor de negocios. Comprueba en `/publicar` que puedes cerrar la sesión.
 
 ## Tickets de particulares
 
