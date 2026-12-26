@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type User } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -26,6 +26,25 @@ export async function account() {
   });
 }
 
+export function googlePhoto(identities: User["identities"]) {
+  const profile = identities?.find(
+    (identity) => identity.provider === "google",
+  )?.identity_data;
+  for (const value of [profile?.picture, profile?.avatar_url]) {
+    if (typeof value !== "string" || !URL.canParse(value)) continue;
+    const url = new URL(value);
+    if (
+      url.protocol === "https:" &&
+      /^lh\d+\.googleusercontent\.com$/.test(url.hostname) &&
+      !url.port &&
+      !url.username &&
+      !url.password
+    )
+      return url.href;
+  }
+  return null;
+}
+
 export async function organizer() {
   const { auth } = await account();
   const {
@@ -46,7 +65,14 @@ export async function organizer() {
     },
   });
   const providers = user.identities?.map(({ provider }) => provider) ?? [];
-  return { db, token, email: user.email, id: user.id, providers };
+  return {
+    db,
+    token,
+    email: user.email,
+    id: user.id,
+    providers,
+    avatarUrl: googlePhoto(user.identities),
+  };
 }
 
 export function sameSite(request: Request) {

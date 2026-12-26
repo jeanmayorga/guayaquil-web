@@ -1,5 +1,7 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
+import * as headers from "next/headers";
 import { GET } from "../src/app/api/cuenta/route";
+import * as plans from "../src/app/api/mis-planes/route";
 import * as session from "../src/lib/organizer/session";
 
 let current;
@@ -40,5 +42,79 @@ test("Mi cuenta solo recibe los métodos de entrada y permisos del titular", asy
       google: providers.includes("google"),
       emailLogin: providers.includes("email"),
     });
+  }
+});
+
+test("El encabezado usa la foto de la identidad de Google vinculada", () => {
+  const photo = "https://lh3.googleusercontent.com/a/imagen=s96-c";
+  const email = { provider: "email", identity_data: { picture: photo } };
+  expect(session.googlePhoto([email])).toBeNull();
+  expect(session.googlePhoto()).toBeNull();
+  for (const key of ["picture", "avatar_url"]) {
+    expect(
+      session.googlePhoto([
+        email,
+        { provider: "google", identity_data: { [key]: photo } },
+      ]),
+    ).toBe(photo);
+  }
+});
+
+test("Sin una URL de foto de Google válida se conserva la inicial", () => {
+  for (const picture of [
+    undefined,
+    {},
+    "sin foto",
+    "http://lh3.googleusercontent.com/a/imagen",
+    "https://lh3.googleusercontent.com.example.org/foto",
+    "https://example.org@lh3.googleusercontent.com/a/imagen",
+    "https://example.org/foto",
+  ]) {
+    expect(
+      session.googlePhoto([{ provider: "google", identity_data: { picture } }]),
+    ).toBeNull();
+  }
+});
+
+test("La foto se conserva al actualizar los favoritos y queda fuera de la sesión de invitado", async () => {
+  const avatarUrl = "https://lh3.googleusercontent.com/a/foto=s96-c";
+  const cookies = spyOn(headers, "cookies").mockResolvedValue({
+    getAll: () => [{ name: "gye-organizador" }],
+  });
+  current = spyOn(session, "organizer").mockResolvedValue({
+    id: crypto.randomUUID(),
+    email: "persona@example.invalid",
+    avatarUrl,
+    db: {
+      rpc: async () => ({ data: { saved: [], sharing: false } }),
+    },
+  });
+  try {
+    const read = await plans.GET();
+    const { account } = await read.json();
+    expect(read.headers.get("cache-control")).toContain("no-store");
+    expect(account.avatarUrl).toBe(avatarUrl);
+    const body = JSON.stringify({
+      action: "remove",
+      scope: account.scope,
+      item: "festival",
+    });
+    const result = await plans.POST(
+      new Request("https://www.guayaquil.app/api/mis-planes", {
+        method: "POST",
+        headers: {
+          host: "www.guayaquil.app",
+          origin: "https://www.guayaquil.app",
+          "content-type": "application/json",
+          "content-length": String(Buffer.byteLength(body)),
+        },
+        body,
+      }),
+    );
+    expect((await result.json()).account.avatarUrl).toBe(avatarUrl);
+    cookies.mockResolvedValue({ getAll: () => [] });
+    expect(await (await plans.GET()).json()).toEqual({ account: null });
+  } finally {
+    cookies.mockRestore();
   }
 });

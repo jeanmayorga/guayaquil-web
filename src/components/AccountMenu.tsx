@@ -11,6 +11,7 @@ import {
 import { useLogout } from "@/app/cuenta/logout";
 import { usePlansState } from "@/app/mis-planes/store";
 import { IntentLink as Link } from "./IntentLink";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,12 +53,23 @@ export function AccountMenu() {
       <DropdownMenuTrigger
         className={control + " pl-1.5 pr-2 sm:pr-3 data-[state=open]:bg-accent"}
       >
-        <span
+        <Avatar
+          key={account.avatarUrl ?? account.scope}
           aria-hidden
-          className="grid size-7 place-items-center rounded-full bg-[var(--sea)] text-background"
+          className="h-7 w-7"
         >
-          {account.email[0].toUpperCase()}
-        </span>
+          {account.avatarUrl && (
+            <AvatarImage
+              src={account.avatarUrl}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="object-cover"
+            />
+          )}
+          <AvatarFallback className="bg-[var(--sea)] text-background">
+            {account.email[0].toUpperCase()}
+          </AvatarFallback>
+        </Avatar>
         Mi cuenta
         <ChevronDown size={15} aria-hidden />
       </DropdownMenuTrigger>
