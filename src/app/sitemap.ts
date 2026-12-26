@@ -1,3 +1,4 @@
+import { newYearPath, newYearEnd } from "@/lib/city/new-year";
 import { premieres } from "@/lib/city/premiere-data";
 import { cinemaPages } from "@/lib/city/cinema-venues";
 import { eventPath } from "@/lib/urls";
@@ -14,7 +15,7 @@ import { listingTag } from "./events/listing";
 import { clubs } from "./futbol/clubs";
 import { pages } from "./planes/pages";
 import { places } from "./sobre-guayaquil/places";
-import { monigotesPath } from "@/lib/city/monigotes";
+import { monigotesPath, monigotesStops, stopPath } from "@/lib/city/monigotes";
 
 // La cartelera se obtiene en ejecución. Una caída durante la compilación
 // no debe dejar fuera del sitemap a toda una cadena o a los estrenos.
@@ -33,7 +34,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     cinema(),
     premieres(),
   ]);
-  const day = localNow().slice(0, 10);
+  const now = localNow();
+  const day = now.slice(0, 10);
 
   // last_updated indica una consulta a la fuente. No es la fecha de edición.
   // Omitir lastmod hasta disponer de una fecha de cambio real del contenido.
@@ -41,6 +43,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/",
     "/eventos",
     monigotesPath,
+    ...(now < newYearEnd ? [newYearPath] : []),
+    ...monigotesStops.map(stopPath),
     "/descubrir",
     "/huecas",
     "/hecho-en-guayaquil",

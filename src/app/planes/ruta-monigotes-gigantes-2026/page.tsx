@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { NewYearLink } from "@/components/NewYearLink";
+import { GuideSave } from "@/components/GuideSave";
+import { Nearby } from "./Nearby";
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import { localNow } from "../../events/calendar";
 import {
@@ -10,13 +14,15 @@ import {
   monigotesStatus,
   monigotesMapUrl,
 } from "@/lib/city/monigotes";
+import { JsonLd } from "@/components/json-ld";
+import { guideGraph, guideName } from "./guide";
 import { StopMap } from "./StopMap";
 
 export const revalidate = 300;
 
-const title = "Ruta de los Monigotes Gigantes 2026 en Guayaquil";
+const title = guideName;
 const description =
-  "Mapa de las 11 paradas de monigotes gigantes de Guayaquil. Busca por personaje o calle, mira fotos y sigue el recorrido completo o corto a pie.";
+  "Mapa de los monigotes gigantes de Guayaquil 2026. Encuentra a Doctor Doom, Roblox y más personajes por calle. Fotos, fechas y ruta a pie de 6 u 11 paradas.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -48,10 +54,12 @@ export default async function MonigotesPage({
   const compact =
     ruta === "corta" &&
     (!initial || monigotesStops.slice(3, 9).some((s) => s.id === initial));
-  const status = monigotesStatus(localNow().slice(0, 10));
+  const now = localNow();
+  const status = monigotesStatus(now.slice(0, 10));
 
   return (
     <article className="wrap pb-10 pt-2 sm:pt-5">
+      <JsonLd data={guideGraph()} />
       <header className="mb-3">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
           <p className="eyebrow max-sm:!text-[10px]">
@@ -86,6 +94,13 @@ export default async function MonigotesPage({
         initial={initial}
         query={query}
       />
+      {status !== "archive" && (
+        <GuideSave id="guia-monigotes-2026" name={title} />
+      )}
+      <NewYearLink now={now} />
+      <Suspense fallback={null}>
+        <Nearby now={now} />
+      </Suspense>
       <div
         id="informacion"
         className="paper my-6 grid scroll-mt-4 gap-5 p-5 sm:grid-cols-2"
@@ -171,9 +186,6 @@ export default async function MonigotesPage({
           </li>
         </ul>
       </section>
-      <Link href="/eventos" className="link-more mt-5">
-        Ver agenda de Guayaquil <ArrowRight size={16} aria-hidden />
-      </Link>
     </article>
   );
 }

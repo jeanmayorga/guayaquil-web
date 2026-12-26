@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -27,6 +28,7 @@ import {
   monigotesSources,
   monigotesStops,
   stopUrl,
+  stopPath,
   type Stop,
   type Photo,
 } from "@/lib/city/monigotes";
@@ -49,7 +51,7 @@ function Actions({ stop }: { stop: Stop }) {
     " · " +
     stop.address +
     ", Guayaquil\nhttps://www.guayaquil.app" +
-    stopUrl(stop.id);
+    stopPath(stop);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <a
@@ -458,6 +460,14 @@ export function StopMap({
                   </div>
                 )}
               </div>
+              <Link
+                href={stopPath(current)}
+                prefetch={false}
+                className="link-more min-h-11 text-sm"
+              >
+                Ver ubicación y paradas cercanas{" "}
+                <ChevronRight size={16} aria-hidden />
+              </Link>
             </article>
           </div>
           <div>
@@ -469,9 +479,9 @@ export function StopMap({
               aria-label="Paradas de la ruta"
             >
               {stops.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} className="relative">
                   <button
-                    className="paper flex w-full items-center gap-3 p-3 text-left hover:border-[var(--sea)] aria-[current=step]:border-[var(--sea)] aria-[current=step]:bg-accent"
+                    className="paper flex w-full items-center gap-3 p-3 pr-14 text-left hover:border-[var(--sea)] aria-[current=step]:border-[var(--sea)] aria-[current=step]:bg-accent"
                     aria-current={s === current ? "step" : undefined}
                     onClick={() => choose(s)}
                   >
@@ -485,18 +495,21 @@ export function StopMap({
                         {origin && " · " + formatKm(distance(origin, s.point))}
                       </span>
                     </span>
-                    {s.photos ? (
+                    {s.photos && (
                       <span className="relative size-14 shrink-0 overflow-hidden rounded-xl">
                         <PressPhoto photo={s.photos[0]} small />
                       </span>
-                    ) : (
-                      <ChevronRight
-                        size={19}
-                        className="sea shrink-0"
-                        aria-hidden
-                      />
                     )}
                   </button>
+                  <Link
+                    aria-label={"Ver ficha de " + s.name}
+                    title="Ver ficha"
+                    prefetch={false}
+                    href={stopPath(s)}
+                    className="sea absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full hover:bg-secondary"
+                  >
+                    <ChevronRight size={21} aria-hidden />
+                  </Link>
                 </li>
               ))}
             </ol>

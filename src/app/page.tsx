@@ -1,3 +1,4 @@
+import { NewYearLink } from "@/components/NewYearLink";
 import { MonigotesBanner } from "@/components/MonigotesBanner";
 import { showMonigotes } from "@/lib/city/monigotes";
 import { LocalNav } from "@/components/Local";
@@ -137,6 +138,7 @@ export default async function Home() {
         ))}
       </nav>
       {showMonigotes(now) && <MonigotesBanner />}
+      <NewYearLink now={now} />
       <section className="mt-10 md:mt-12">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <h2 className="section-title">Planes destacados</h2>

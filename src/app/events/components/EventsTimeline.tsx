@@ -4,6 +4,8 @@ import { uniqueEvents } from "@/lib/urls";
 import { useEffect, useState, type ComponentPropsWithoutRef } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { EmptyAgenda } from "./EmptyAgenda";
+import { selectedDates } from "../alternatives";
 import { DayPicker } from "./DayPicker";
 import { forPeriod, slots } from "../sessions";
 import {
@@ -20,7 +22,7 @@ import { useTimelineNav } from "@/hooks/useTimelineNav";
 import { Button } from "@/components/ui/button";
 import { track } from "@/components/analytics";
 import type { EventCard } from "../types";
-import { eventMonths, monthLabel, period } from "../calendar";
+import { eventMonths, monthLabel } from "../calendar";
 import {
   categories,
   defaults,
@@ -78,12 +80,7 @@ export function EventsTimeline({
     months.push(tab);
     months.sort();
   }
-  const { start, until } = dia
-    ? {
-        start: dia === now.slice(0, 10) ? now : dia + "T00:00:00",
-        until: dia + "T23:59:59",
-      }
-    : period(tab, now);
+  const { start, until } = selectedDates(filters, now);
   const groups = new Map<string, EventCard[]>();
   let total = 0;
   for (const event of live) {
@@ -338,7 +335,14 @@ export function EventsTimeline({
           {vista === "mapa" && !!count && (
             <VenueMap rows={[...[...groups.values()].flat(), ...pending]} />
           )}
-          {!count && <Empty reset={() => update(defaults)} />}
+          {!count && (
+            <EmptyAgenda
+              live={live}
+              filters={filters}
+              now={now}
+              update={update}
+            />
+          )}
           {[...groups].map(([month, rows], index) => (
             <section key={month}>
               <h2 className="section-title mb-5 flex items-center gap-3">
@@ -369,16 +373,14 @@ export function EventsTimeline({
   );
 }
 
-function Empty({ reset }: { reset?: () => void }) {
+function Empty() {
   return (
     <div className="my-14 flex flex-col items-center gap-4 text-center">
       <CalendarX2 className="size-8 text-muted-foreground" />
       <p>No encontramos eventos con estos filtros.</p>
-      {reset && (
-        <Button variant="outline" onClick={reset}>
-          Ver todos los próximos
-        </Button>
-      )}
+      <Link className="link-more" href="/eventos">
+        Ver eventos próximos
+      </Link>
     </div>
   );
 }
