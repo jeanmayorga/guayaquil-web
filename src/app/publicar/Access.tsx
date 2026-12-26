@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CalendarPlus,
@@ -10,20 +10,46 @@ import {
   LockKeyhole,
   Mail,
 } from "lucide-react";
-import { weeklyReturn, returnQuery } from "@/lib/weekly/return";
+import { weeklyReturn, returnPath, returnQuery } from "@/lib/weekly/return";
 import { request } from "./client";
 
 export function Access({ team = false }: { team?: boolean }) {
-  const register = usePathname() !== "/login" && !team;
+  const path = usePathname();
+  const search = useSearchParams();
+  const register = path !== "/login" && !team;
   const [visible, setVisible] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const [method, setMethod] = useState<"email" | "google" | null>(null);
+  const pending = method !== null;
+  const [error, setError] = useState(() => {
+    if (search.get("google") === "cancelado")
+      return "Cancelaste el acceso con Google. Puedes volver a intentarlo.";
+    if (search.get("google") === "error")
+      return "No pudimos completar el acceso con Google. Vuelve a intentarlo o usa tu correo.";
+    return "";
+  });
+
+  async function google() {
+    if (pending) return;
+    setMethod("google");
+    setError("");
+    try {
+      const page = search.get("volver");
+      const { url } = await request<{ url: string }>("/google", {
+        from: path,
+        volver: returnPath(page) ? page : null,
+      });
+      window.location.replace(url);
+    } catch (err) {
+      setError((err as Error).message);
+      setMethod(null);
+    }
+  }
 
   async function enter(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (pending) return;
     const form = new FormData(e.currentTarget);
-    setPending(true);
+    setMethod("email");
     setError("");
     try {
       const result = await request<{ confirm?: boolean }>("/acceso", {
@@ -31,22 +57,16 @@ export function Access({ team = false }: { team?: boolean }) {
         email: String(form.get("email")).trim(),
         password: form.get("password"),
       });
-      const admin =
-        window.location.pathname === "/login" &&
-        new URLSearchParams(window.location.search).get("volver") ===
-          "administracion";
       window.location.replace(
         result.confirm
           ? "/cuenta" + returnQuery()
           : team
             ? "/tickets/revision"
-            : admin
-              ? "/administracion"
-              : weeklyReturn() || "/publicar",
+            : weeklyReturn() || "/publicar",
       );
     } catch (err) {
       setError((err as Error).message);
-      setPending(false);
+      setMethod(null);
     }
   }
 
@@ -106,6 +126,30 @@ export function Access({ team = false }: { team?: boolean }) {
                 </Link>
               </p>
             )}
+            <button
+              type="button"
+              disabled={pending}
+              onClick={google}
+              className="mt-2 flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-[#747775] bg-white px-4 text-sm font-medium text-[#1f1f1f] transition-colors hover:bg-[#f2f2f2] disabled:opacity-70"
+            >
+              <Image src="/google.svg" width={20} height={20} alt="" />
+              {method === "google"
+                ? "Abriendo Google…"
+                : "Continuar con Google"}
+            </button>
+            {error && (
+              <p
+                role="alert"
+                className="mt-3 text-sm font-bold text-destructive"
+              >
+                {error}
+              </p>
+            )}
+            <div className="my-5 flex items-center gap-3 text-sm text-muted-foreground">
+              <span className="flex-1 border-t" />
+              o usa tu correo
+              <span className="flex-1 border-t" />
+            </div>
             <label className="block text-sm font-bold" htmlFor="email">
               Correo electrónico
             </label>
@@ -173,19 +217,11 @@ export function Access({ team = false }: { team?: boolean }) {
             >
               {register ? "Confirmar mi correo" : "Olvidé mi contraseña"}
             </Link>
-            {error && (
-              <p
-                role="alert"
-                className="mb-3 text-sm font-bold text-destructive"
-              >
-                {error}
-              </p>
-            )}
             <button
               disabled={pending}
               className="pill min-h-12 w-full text-base disabled:opacity-70"
             >
-              {pending
+              {method === "email"
                 ? "Entrando…"
                 : register
                   ? "Crear cuenta"
