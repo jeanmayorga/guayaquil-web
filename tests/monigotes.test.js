@@ -91,12 +91,38 @@ test("recorridos cortos y completos mantienen el orden del trazado al cambiar de
     }
   }
 });
-test("la galería atribuye las fotos a la fuente municipal", () => {
+test("cada foto de la ruta enlaza con su fuente y conserva el crédito", () => {
   const photos = monigotesStops.flatMap((s) => s.photos ?? []);
-  expect(photos.length).toBeGreaterThanOrEqual(5);
+  expect(
+    monigotesStops.filter((s) => s.photos?.length).length,
+  ).toBeGreaterThanOrEqual(6);
+  expect(photos.length).toBeGreaterThanOrEqual(7);
+  expect(new Set(photos.map((p) => p.src)).size).toBe(photos.length);
+  const sources = {
+    "guayaquil.gob.ec": ["guayaquil.gob.ec", "Alcaldía de Guayaquil"],
+    "www.eluniverso.com": ["www.eluniverso.com", "Carlos Barros / El Universo"],
+    "imagenes.primicias.ec": ["www.primicias.ec", "PRIMICIAS"],
+  };
   for (const photo of photos) {
-    expect(new URL(photo.src).hostname).toBe("guayaquil.gob.ec");
+    expect(sources[new URL(photo.src).hostname]).toEqual([
+      new URL(photo.source).hostname,
+      photo.credit,
+    ]);
+    expect(photo.src).toStartWith("https://");
+    expect(photo.source).toStartWith("https://");
     expect(photo.label).toBeTruthy();
+  }
+});
+
+test("se distinguen las fotos de taller de las figuras ya instaladas", () => {
+  for (const [id, name] of [
+    ["toy-story", "Toy Story"],
+    ["rugrats", "Carlitos"],
+    ["gollum", "American Gothic"],
+  ]) {
+    const stop = monigotesStops.find((s) => s.id === id);
+    const photo = stop.photos.find((p) => p.label.includes(name) && p.workshop);
+    expect(photo.label).toContain("en el taller");
   }
 });
 

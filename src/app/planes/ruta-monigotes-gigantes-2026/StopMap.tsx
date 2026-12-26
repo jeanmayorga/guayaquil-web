@@ -16,7 +16,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { PressPhoto } from "@/components/PressPhoto";
+import { PhotoCredit, PressPhoto } from "@/components/PressPhoto";
 import { track } from "@/components/analytics";
 import { distance, type Point } from "../../events/venues";
 import { closest, formatKm, walk } from "@/lib/city/monigotes-walk";
@@ -24,7 +24,6 @@ import {
   directions,
   findStops,
   monigotesPath,
-  monigotesSources,
   monigotesStops,
   stopUrl,
   type Stop,
@@ -86,6 +85,7 @@ function Gallery({
   const photos = stops.flatMap((stop) =>
     (stop.photos ?? []).map((photo) => ({ stop, photo })),
   );
+  const withPhotos = stops.filter((stop) => stop.photos?.length).length;
   if (!photos.length)
     return (
       <div className="paper p-5">
@@ -98,8 +98,8 @@ function Gallery({
   return (
     <div>
       <p className="mb-3 text-sm text-muted-foreground">
-        {photos.length === 1 ? "1 foto" : photos.length + " fotos"} · Alcaldía
-        de Guayaquil. Solo se muestran las paradas con fotos disponibles.
+        {photos.length === 1 ? "1 foto" : photos.length + " fotos"} de{" "}
+        {withPhotos === 1 ? "1 parada" : withPhotos + " paradas"}
       </p>
       <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {photos.map(({ stop, photo }) => (
@@ -123,7 +123,10 @@ function Gallery({
                 </p>
               </div>
             </button>
-            <div className="p-4">
+            <div className="px-4 pb-4">
+              <p className="mb-2 text-sm text-muted-foreground">
+                Foto de <PhotoCredit photo={photo} />
+              </p>
               <Actions stop={stop} />
             </div>
           </article>
@@ -418,6 +421,11 @@ export function StopMap({
                   <p className="mt-1 text-sm text-muted-foreground">
                     {current.address}
                   </p>
+                  {current.photos?.[0] && (
+                    <p className="text-sm text-muted-foreground">
+                      Foto de <PhotoCredit photo={current.photos[0]} />
+                    </p>
+                  )}
                   {origin && (
                     <p className="sea text-sm font-bold">
                       {formatKm(distance(origin, current.point))} en línea recta
@@ -504,16 +512,8 @@ export function StopMap({
         </div>
       )}
       <p className="mt-4 text-sm text-muted-foreground">
-        Los puntos indican cruces o tramos aproximados. Fotos de la Alcaldía de
-        Guayaquil ·{" "}
-        <a className="link-more" href={monigotesSources.municipio}>
-          Inauguración
-        </a>{" "}
-        y{" "}
-        <a className="link-more" href={monigotesSources.taller}>
-          talleres
-        </a>
-        .
+        Los puntos indican cruces o tramos aproximados. Las fotos de taller
+        muestran las figuras en construcción.
       </p>
     </section>
   );
