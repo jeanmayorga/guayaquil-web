@@ -556,7 +556,7 @@ export function StopMap({
       )}
       {notice && <p role="status">{notice}</p>}
       {view === "mapa" && (
-        <div className="grid items-start lg:grid-cols-[1.5fr_1fr] lg:gap-4">
+        <div className="grid items-start lg:grid-cols-[1.5fr_1fr] lg:gap-x-4">
           <div className="relative">
             <RouteMap
               stops={stops}
@@ -571,6 +571,8 @@ export function StopMap({
               Toca un número para ver la parada · {formatKm(route.km)} ·{" "}
               {route.minutes} min a pie
             </p>
+          </div>
+          <div className="col-span-full w-full min-w-0 empty:hidden lg:order-last">
             <Slot />
           </div>
           <article
