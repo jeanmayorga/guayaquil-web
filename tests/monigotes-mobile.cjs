@@ -111,7 +111,9 @@ const { chromium } = require("playwright");
     if (dl.suggestedFilename() !== "mi-recorrido.png" || (await dl.failure()))
       throw Error("Descarga fallida");
     await p.reload({ waitUntil: "domcontentloaded" });
-    await root.getByText("6 visitadas", { exact: false }).waitFor();
+    await root
+      .getByRole("button", { name: /6 visitadas · Pasaporte/ })
+      .waitFor();
     await checkOverview(6);
     await click("Fotos");
     await root
