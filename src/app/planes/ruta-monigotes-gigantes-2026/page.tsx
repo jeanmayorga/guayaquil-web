@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { NewYearLink } from "@/components/NewYearLink";
 import { GuideSave } from "@/components/GuideSave";
-import { Nearby } from "./Nearby";
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import { localNow } from "../../events/calendar";
 import {
@@ -98,9 +96,6 @@ export default async function MonigotesPage({
         <GuideSave id="guia-monigotes-2026" name={title} />
       )}
       <NewYearLink now={now} />
-      <Suspense fallback={null}>
-        <Nearby now={now} />
-      </Suspense>
       <div
         id="informacion"
         className="paper my-6 grid scroll-mt-4 gap-5 p-5 sm:grid-cols-2"
