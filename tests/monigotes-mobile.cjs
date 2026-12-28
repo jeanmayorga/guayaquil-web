@@ -38,6 +38,14 @@ const { chromium } = require("playwright");
     if (!box || box.y + box.height > 844)
       throw Error("Mapa fuera de la primera pantalla");
     await map.locator(".venue-pin").nth(10).waitFor();
+    const cards = root
+      .getByRole("list", { name: "Paradas de la ruta" })
+      .getByRole("listitem");
+    if (
+      (await cards.count()) !== 11 ||
+      (await cards.getByRole("img").count()) !== 11
+    )
+      throw Error("Faltan miniaturas de las paradas");
     async function checkOverview(count) {
       await map.scrollIntoViewIfNeeded();
       await p.waitForFunction((expected) => {

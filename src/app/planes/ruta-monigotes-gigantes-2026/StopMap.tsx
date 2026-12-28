@@ -5,6 +5,7 @@ import { TripTools, Visit, Report, useVisits } from "./Trip";
 import { Community } from "./Community";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -143,6 +144,69 @@ function Gallery({
   );
 }
 
+const artwork: Record<string, string> = {
+  jorgito: "0% 0%",
+  "street-fighter": "50% 0%",
+  roblox: "100% 0%",
+  coyote: "0% 100%",
+  koopa: "50% 100%",
+};
+function Thumbnail({
+  stop,
+  number,
+  visited,
+}: {
+  stop: Stop;
+  number: number;
+  visited: boolean;
+}) {
+  const photo = stop.photos?.[0];
+  const [failed, fail] = useState(false);
+  const illustrated = !photo || failed;
+  const label = illustrated ? "Ilustración" : photo.workshop ? "Taller" : "";
+  return (
+    <span className="relative size-[76px] shrink-0 sm:size-20">
+      <span className="absolute inset-0 overflow-hidden rounded-xl bg-accent">
+        {illustrated ? (
+          <span
+            className="block size-full"
+            role="img"
+            aria-label={"Ilustración de referencia · " + stop.name}
+            style={{
+              backgroundImage: "url(/monigotes-ilustraciones.webp)",
+              backgroundSize: "300% 200%",
+              backgroundPosition: artwork[stop.id] ?? "100% 100%",
+            }}
+          />
+        ) : (
+          <Image
+            unoptimized
+            fill
+            className="object-cover"
+            src={photo.thumbnail || photo.src}
+            alt={photo.label + " · " + photo.credit}
+            onError={() => fail(true)}
+          />
+        )}
+        {label && (
+          <span className="absolute inset-x-0 bottom-0 bg-black/75 py-0.5 text-center text-[10px] font-bold text-white">
+            {label}
+          </span>
+        )}
+      </span>
+      <span className="absolute -left-1.5 -top-1.5 grid size-7 place-items-center rounded-full border-2 border-card bg-[#005d57] text-xs font-bold text-white">
+        {visited ? (
+          <>
+            <Check size={15} />
+            <span className="sr-only">Visitada</span>
+          </>
+        ) : (
+          number
+        )}
+      </span>
+    </span>
+  );
+}
 function StopImage({ photo }: { photo: Photo }) {
   return (
     <a
@@ -386,14 +450,14 @@ export function StopMap({
       {list.map((s) => (
         <li key={s.id} className="paper flex items-center">
           <button
-            className="flex flex-1 items-center gap-3 p-3 text-left"
+            className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-3 text-left"
             onClick={() => choose(s)}
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#005d57] font-bold text-white">
-              {progress.ids.includes(s.id)
-                ? "✓"
-                : (q.trim() ? monigotesStops : stops).indexOf(s) + 1}
-            </span>
+            <Thumbnail
+              stop={s}
+              visited={progress.ids.includes(s.id)}
+              number={(q.trim() ? monigotesStops : stops).indexOf(s) + 1}
+            />
             <span>
               <strong className="block leading-tight">{s.name}</strong>
               <span className="text-sm text-muted-foreground">

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { ArrowUpRight, Megaphone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { adLink, end, salesEnd, type RouteAd } from "@/lib/local/monigotes-ad";
@@ -41,16 +42,16 @@ export function Creative({
   if (!link || !image || !adLink(link)) return null;
   return (
     <a
-      className="paper flex items-center gap-3 p-3 text-sm"
+      className="paper my-3 flex min-h-28 items-center gap-4 p-4 text-base sm:min-h-36 sm:gap-6 sm:p-5 sm:text-xl"
       href={adLink(link)}
       target="_blank"
       rel="noopener noreferrer sponsored"
     >
       <Image
-        width={60}
-        height={60}
+        width={104}
+        height={104}
         unoptimized
-        className="size-14 rounded-xl object-contain"
+        className="size-20 sm:size-26 rounded-xl object-contain"
         src={"data:image/webp;base64," + image}
         alt=""
       />
@@ -70,10 +71,20 @@ export function Slot() {
     <Link
       prefetch={false}
       href="/publicidad/monigotes"
-      className="sea my-2 flex min-h-12 flex-wrap items-center justify-center gap-x-3 rounded-xl border border-dashed border-current bg-accent px-2 py-1 text-sm"
+      className="group my-3 flex min-h-28 items-center justify-center gap-3 rounded-2xl bg-[#063e43] px-3 py-4 text-white transition-colors hover:bg-[#065756] sm:min-h-36 sm:gap-6"
     >
-      <strong>Tu publicidad aquí ↗</strong>
-      <span className="text-xs">Ver estadísticas y precio</span>
+      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#ffdb7e] text-[#063e43] sm:size-16">
+        <Megaphone className="size-6 sm:size-8" aria-hidden />
+      </span>
+      <span>
+        <strong className="block text-lg leading-tight min-[370px]:text-xl sm:text-3xl">
+          Tu publicidad aquí
+        </strong>
+        <span className="mt-1 block text-sm text-teal-100 sm:text-base">
+          Ver estadísticas y precio
+        </span>
+      </span>
+      <ArrowUpRight aria-hidden className="size-6 shrink-0 sm:size-8" />
     </Link>
   );
 }
