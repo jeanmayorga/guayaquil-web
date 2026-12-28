@@ -34,8 +34,8 @@ begin
  assert public.shop_gateway(pay)->>'status'='paid';
  assert public.shop_gateway(pay)->>'status'='paid';
  assert public.monigotes_ad()->>'state'='paid';
- assert (select expires_at from agenda_private.shop_orders where id=(o->>'id')::uuid)='2027-01-02 00:00-05'::timestamptz;
- assert (select expires_at from agenda_private.inbox where id=y)='2027-01-02 00:00-05'::timestamptz;
+ assert (select expires_at from agenda_private.shop_orders where id=(o->>'id')::uuid)='2027-01-01 00:00-05'::timestamptz;
+ assert (select expires_at from agenda_private.inbox where id=y)='2027-01-01 00:00-05'::timestamptz;
  perform set_config('request.jwt.claim.sub',a::text,true);
  begin perform public.sponsor_order(jsonb_build_object('campaign',x,'target',slot));raise exception 'Duplicate sale';exception when sqlstate 'PT409' then null;end;
 end $$;

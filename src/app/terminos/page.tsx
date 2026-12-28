@@ -86,10 +86,10 @@ export default function TerminosPage() {
           <h2>Publicidad en Monigotes 2026</h2>
           <p>
             Este espacio exclusivo cuesta USD 100 con IVA. El envío y la
-            aprobación no reservan el espacio. La venta termina el 1 de enero de
-            2027 a las 23:45 de Guayaquil. El anuncio se muestra desde la
-            confirmación de PayPhone hasta las 23:59 de ese día, sin renovación
-            ni garantía de resultados.
+            aprobación no reservan el espacio. La venta termina el 31 de
+            diciembre de 2026 a las 23:45 de Guayaquil. El anuncio se muestra
+            desde la confirmación de PayPhone hasta las 23:59 de ese día, sin
+            renovación ni garantía de resultados.
           </p>
           <h2>Anuncios por 30 días</h2>
           <p>

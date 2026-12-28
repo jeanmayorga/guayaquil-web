@@ -51,16 +51,17 @@ export function Offer() {
     <section className="paper space-y-4 p-5">
       <h2 className="text-2xl font-bold">$100 USD · IVA incluido</h2>
       <p>
-        Pago único con PayPhone. Desde la confirmación {routeUntil}. Sin
-        renovación.
+        Tu anuncio se mostrará desde la confirmación del pago{" "}
+        <strong>{routeUntil}</strong>. Pago único con PayPhone, sin renovación.
       </p>
       <p className="sea font-bold">
         Quedan {Math.floor(remaining / 60)} h y {remaining % 60} min para
         iniciar el pago.
       </p>
       <p>
-        Ventas hasta las 23:45 del 1 de enero. La solicitud requiere revisión y
-        no reserva el espacio. Solo una marca puede iniciar el pago a la vez.
+        Ventas hasta las 23:45 del 31 de diciembre. La solicitud requiere
+        revisión y no reserva el espacio. Solo una marca puede iniciar el pago a
+        la vez.
       </p>
       <details>
         <summary className="pill w-full justify-center">

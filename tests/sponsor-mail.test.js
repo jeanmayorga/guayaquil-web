@@ -121,7 +121,7 @@ test("El anuncio de monigotes tiene cierre fijo y vuelve al formulario especial"
   expect(adLink("javascript:alert(1)")).toBe("");
   expect(adLink("https://x:y@example.org")).toBe("");
   expect(end - salesEnd).toBe(900000);
-  expect(new Date(end).toISOString()).toBe("2027-01-02T05:00:00.000Z");
+  expect(new Date(end).toISOString()).toBe("2027-01-01T05:00:00.000Z");
   let mail;
   await sendApproval(
     { ...job, target: routeSpace.id },

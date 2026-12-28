@@ -33,7 +33,7 @@ export async function sendApproval(
     target === routeSpace.id
       ? "Pago único de $100 con IVA. Publicación desde la confirmación " +
         routeUntil +
-        ". Inicia el pago antes de las 23:45 del 1 de enero, sujeto a disponibilidad."
+        ". Inicia el pago antes de las 23:45 del 31 de diciembre, sujeto a disponibilidad."
       : "El pago único de " +
         price +
         " incluye IVA. Tu anuncio se publicará durante 30 días desde la confirmación de PayPhone, sin renovación automática.";

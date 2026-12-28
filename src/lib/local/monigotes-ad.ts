@@ -3,8 +3,9 @@ export const routeSpace = {
   name: "Ruta de los Monigotes Gigantes 2026",
   path: "/planes/ruta-monigotes-gigantes-2026",
 };
-export const routeUntil = "hasta el 1 de enero de 2027 a las 23:59 (Guayaquil)";
-export const end = Date.parse("2027-01-02T00:00:00-05:00");
+export const routeUntil =
+  "hasta el 31 de diciembre de 2026 a las 23:59 (Guayaquil)";
+export const end = Date.parse("2027-01-01T00:00:00-05:00");
 export const salesEnd = end - 15 * 60000;
 export const routeOrder = "sponsor:" + routeSpace.id;
 export type RouteAd = {
