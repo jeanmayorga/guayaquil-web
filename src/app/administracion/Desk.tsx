@@ -1,5 +1,6 @@
 "use client";
 import { eventPath } from "@/lib/urls";
+import { Moderate } from "../planes/ruta-monigotes-gigantes-2026/Community";
 import { useEffect, useState } from "react";
 import { destination } from "@/lib/local/sponsors";
 import { Board } from "@/components/Board";
@@ -415,7 +416,12 @@ export function Desk() {
         {tab === "comunidad" && <Board key={updated} />}
         {tab === "usuarios" && <Accounts key={updated} />}
         {tab === "weekly" && <Weekly key={updated} />}
-        {tab === "metricas" && <MetricsView stats={stats} />}
+        {tab === "metricas" && (
+          <>
+            <MetricsView stats={stats} />
+            <Moderate />
+          </>
+        )}
         {search && (
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <label className="relative min-w-0 flex-[1_1_200px]">

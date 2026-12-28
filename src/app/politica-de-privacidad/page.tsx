@@ -83,6 +83,15 @@ export default function PoliticaDePrivacidadPage() {
             EcuadorAPI, también enviamos las etiquetas acordadas a Google
             Analytics. Evita incluir datos personales en ellas.
           </p>
+          <h2>Ruta de los monigotes</h2>
+          <p>
+            Las paradas que marcas como visitadas se guardan en tu navegador.
+            Si votas o envías una foto, vinculamos el aporte a tu cuenta de
+            Supabase. Se muestran los totales de votos y las fotos aprobadas
+            por el equipo editorial, sin mostrar tu correo ni tu nombre.
+            Quitamos los metadatos de la foto antes de guardarla. Puedes
+            solicitar su retiro desde la página de contacto.
+          </p>
           <h2>Registro y actividad de tu cuenta</h2>
           <p>
             Contamos las visitas por pestaña y día sin guardar un identificador

@@ -1,5 +1,7 @@
 "use client";
 
+import { TripTools, Visit, Report, useVisits } from "./Trip";
+import { Community } from "./Community";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -167,6 +169,7 @@ export function StopMap({
   photos: boolean;
   compact: boolean;
 }) {
+  const progress = useVisits();
   const [selected, select] = useState(initial);
   const [q, setQuery] = useState(query);
   const [gallery, showGallery] = useState(photos);
@@ -373,6 +376,7 @@ export function StopMap({
           </div>
         )
       )}
+      {!searching && <TripTools trip={route} ids={progress.ids} />}
       {results.extra && (
         <a className="paper mb-3 block p-4 hover:underline" href="#futurama">
           Futurama · Exhibición independiente en la 18 y Francisco Segura →
@@ -435,6 +439,9 @@ export function StopMap({
                   )}
                 </div>
               </div>
+              {!searching && (
+                <Visit trip={route} stop={current} progress={progress} />
+              )}
               <div className="flex flex-wrap items-center justify-between gap-x-2">
                 <div className="grow">
                   <Actions stop={current} />
@@ -476,6 +483,8 @@ export function StopMap({
                 Ver ubicación y paradas cercanas{" "}
                 <ChevronRight size={16} aria-hidden />
               </Link>
+              <Community key={current.id} stop={current} />
+              <Report stop={current} />
             </article>
           </div>
           <div>
@@ -494,7 +503,9 @@ export function StopMap({
                     onClick={() => choose(s)}
                   >
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#005d57] text-sm font-bold text-white">
-                      {ordered.indexOf(s) + 1}
+                      {progress.ids.includes(s.id)
+                        ? "✓"
+                        : ordered.indexOf(s) + 1}
                     </span>
                     <span className="min-w-0 flex-1">
                       <strong className="block leading-tight">{s.name}</strong>

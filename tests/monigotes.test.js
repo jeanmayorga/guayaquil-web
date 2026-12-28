@@ -135,3 +135,29 @@ test("el acceso general mantiene el trazado y el resultado por calle filtra las 
   );
   expect(routeResult("monigote de doctor doom").href).toEndWith("?parada=doom");
 });
+
+import { legs, segments, visits } from "../src/lib/city/monigotes-trip";
+import { figures } from "../src/lib/city/monigotes-vote";
+import { walk as tripFor } from "../src/lib/city/monigotes-walk";
+test("la distancia incluye el regreso desde un extremo y los tramos enlazan", () => {
+  for (const short of [true, false])
+    for (const start of tripFor(short).stops) {
+      const trip = tripFor(short, start.id);
+      expect(legs(trip).reduce((a, b) => a + b, 0)).toBeCloseTo(trip.km, 7);
+      const path = [trip.stops[0].point.join(",")];
+      for (const l of segments(trip.stops)) {
+        const p = new URL(l.href).searchParams;
+        expect(p.get("origin")).toBe(path.at(-1));
+        const via = p.get("waypoints")?.split("|") ?? [];
+        expect(via.length).toBeLessThanOrEqual(3);
+        path.push(...via, p.get("destination"));
+      }
+      expect(path).toEqual(trip.stops.map((s) => s.point.join(",")));
+    }
+});
+test("cada parada admite votos y las visitas son únicas", () => {
+  expect(Object.keys(figures).sort()).toEqual(
+    monigotesStops.map((s) => s.id).sort(),
+  );
+  expect(visits('["doom","doom","fake"]')).toEqual(["doom"]);
+});

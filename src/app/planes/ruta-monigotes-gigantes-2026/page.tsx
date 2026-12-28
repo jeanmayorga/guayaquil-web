@@ -116,7 +116,7 @@ export default async function MonigotesPage({
                 ? "Las fuentes publicaron cierres distintos. Confirma que cada exhibición siga disponible."
                 : status === "upcoming"
                   ? "La inauguración anunciada corresponde al 21 de diciembre de 2026."
-                  : "Inaugurada el 21 de diciembre. No hay un horario diario único confirmado."}{" "}
+                  : "Inaugurada el 21 de diciembre. No hay un horario diario único ni horas de encendido confirmadas por parada."}{" "}
             La Alcaldía anunció el 16 de enero de 2027 como cierre. Teleamazonas
             informó el 10 de enero. Consulta las novedades antes de salir.
           </p>
@@ -161,7 +161,7 @@ export default async function MonigotesPage({
       <section className="mt-8 border-t pt-5 text-sm text-muted-foreground">
         <h2 className="font-bold text-foreground">Fuentes y actualización</h2>
         <p className="mt-2">
-          Información revisada el 25 de diciembre de 2026. Los puntos son
+          Información revisada el 27 de diciembre de 2026. Los puntos son
           aproximados. Usamos los cruces y el centro de las cuadras publicadas.
           Los recorridos sugeridos siguen calles de{" "}
           <a
@@ -174,6 +174,11 @@ export default async function MonigotesPage({
           primera parada, sin esperas ni desvíos.
         </p>
         <ul className="mt-2 space-y-2">
+          <li>
+            <a className="link-more" href={monigotesSources.visita}>
+              Fotos de la visita municipal a la ruta
+            </a>
+          </li>
           <li>
             <a className="link-more" href={monigotesSources.municipio}>
               Inauguración y tres ubicaciones según la Alcaldía de Guayaquil

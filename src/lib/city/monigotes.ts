@@ -1,6 +1,7 @@
 import type { Point } from "@/app/events/venues";
 export const monigotesPath = "/planes/ruta-monigotes-gigantes-2026";
 export const monigotesSources = {
+  visita: "https://guayaquil.gob.ec/ruta-monigotes-gigantes-turismo-guayaquil/",
   taller:
     "https://guayaquil.gob.ec/ruta-monigotes-gigantes-tradicion-turismo-suroeste-guayaquil/",
   municipio:
@@ -50,6 +51,12 @@ function municipalPhoto(file: string, label: string, workshop = false): Photo {
     workshop,
   };
 }
+function visitPhoto(file: string, label: string): Photo {
+  return {
+    ...municipalPhoto(file + "-768x512.jpg", label),
+    source: monigotesSources.visita,
+  };
+}
 function openingPhoto(number: number, label: string): Photo {
   return municipalPhoto(
     `RUTA-MONIGOTES-GIGANTES-0${number}-768x512.jpg`,
@@ -65,7 +72,10 @@ export const monigotesStops: Stop[] = [
     address: "Calle Décima y Ayacucho",
     point: [-2.193915, -79.907433],
     aliases: "10 Santa Elena dinosaurios Jurassic Park",
-    photos: [openingPhoto(2, "Encebollado Guayaco")],
+    photos: [
+      openingPhoto(2, "Encebollado Guayaco"),
+      visitPhoto("3-11", "Encebollado Guayaco · visitantes"),
+    ],
   },
   {
     id: "avatar",
@@ -74,7 +84,11 @@ export const monigotesStops: Stop[] = [
     address: "Alcedo y calle 15",
     point: [-2.19165, -79.911138],
     aliases: "Augusto Dillon Walle motorista fantasma",
-    photos: [openingPhoto(7, "Avatar"), openingPhoto(4, "Ghost Rider")],
+    photos: [
+      openingPhoto(7, "Avatar"),
+      visitPhoto("1-12", "Avatar · exhibición"),
+      openingPhoto(4, "Ghost Rider"),
+    ],
   },
   {
     id: "jorgito",
@@ -148,7 +162,7 @@ export const monigotesStops: Stop[] = [
     address: "Capitán Nájera y calle 15",
     point: [-2.194683, -79.912043],
     aliases: "Augusto Dillon Vengadores Dr Doom Marvel",
-    photos: [coverPhoto],
+    photos: [coverPhoto, visitPhoto("5-7", "Doctor Doom · exhibición")],
   },
   {
     id: "gollum",

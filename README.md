@@ -206,3 +206,9 @@ El formulario de `/publicidad` permite elegir el destino y preparar el texto ant
 El enlace abre `/publicidad/pagar?solicitud=…`. La cuenta debe ser titular del anuncio. Abrir un correo o seguir su enlace no crea un pedido. El anunciante confirma la compra en la página y la tienda genera o reanuda su pago. El aviso deja de ser elegible al retirar o pagar el anuncio.
 
 Ejecuta `bun test tests/sponsor-mail.test.js` para simular el proveedor y `psql -X -v ON_ERROR_STOP=1 -f tests/sponsor-mail.sql` en PostgreSQL de prueba para comprobar permisos, exclusiones y reintentos.
+
+### Monigotes 2026
+
+Aplica `supabase/migrations/20261228010000_monigotes.sql` después de las migraciones de cuentas. Las visitas se guardan en el navegador. El voto es reemplazable y la foto se limita a una por cuenta confirmada y parada. El servidor acepta JPEG de hasta 3,5 MB, elimina metadatos y guarda una versión reducida. En Administración → Métricas → Fotos de monigotes, revisa la parada y descarta imágenes con personas identificables. Se muestran hasta cuatro fotos aprobadas recientes por parada. Eliminar una foto permite enviar otra.
+
+Verifica el mapa y los tramos con `bun test tests/monigotes.test.js tests/seasonal-plans.test.js`. En una base aislada, ejecuta `tests/monigotes.sql` para comprobar los permisos y el ciclo de publicación.
