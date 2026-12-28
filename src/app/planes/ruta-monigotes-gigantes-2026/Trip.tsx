@@ -32,10 +32,12 @@ export function TripTools({
   trip,
   ids,
   finish = false,
+  toolsOnly = false,
 }: {
   trip: Trip;
   ids: string[];
   finish?: boolean;
+  toolsOnly?: boolean;
 }) {
   const [name, rename] = useState("");
   const { stops, minutes } = trip;
@@ -129,7 +131,7 @@ export function TripTools({
           </details>
         </>
       )}
-      {count === stops.length && (
+      {!toolsOnly && count === stops.length && (
         <div className="paper space-y-3 p-4">
           <h2 className="text-xl font-bold">
             ¡Completaste las {count} paradas!

@@ -32,7 +32,32 @@ const { chromium } = require("playwright");
     }
     await root.waitFor();
     await checkLayout();
-    await click("Empezar recorrido");
+    const map = root.getByRole("region", { name: "Mapa de los monigotes" });
+    await map.waitFor();
+    const box = await map.boundingBox();
+    if (!box || box.y + box.height > 844)
+      throw Error("Mapa fuera de la primera pantalla");
+    await map.locator(".venue-pin").nth(10).waitFor();
+    for (const width of [320, 390]) {
+      await p.setViewportSize({ width, height: 844 });
+      await checkLayout();
+      await p.waitForFunction(() => {
+        const pins = Array.from(document.querySelectorAll(".venue-pin"));
+        return (
+          pins.length === 11 &&
+          pins.every((pin) => {
+            const r = pin.getBoundingClientRect();
+            return pin.contains(
+              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+            );
+          })
+        );
+      });
+    }
+    await root.getByRole("searchbox").fill("Roblox");
+    await root.getByRole("searchbox").press("Enter");
+    await root.getByRole("heading", { name: "Roblox", exact: true }).waitFor();
+    await click("Mapa");
     await root.getByText("Ya visité esta parada", { exact: false }).waitFor();
     await checkLayout();
     await click("✓ Ya visité esta parada");
@@ -42,17 +67,17 @@ const { chromium } = require("playwright");
       .first()
       .waitFor();
     await click("Cerca de mí");
-    await root.getByText("Apagar ubicación").waitFor();
+    await root.getByText("Apagar GPS").waitFor();
     await checkLayout();
-    await click("Apagar ubicación");
+    await click("Apagar GPS");
     await click("Paradas");
     await root.getByRole("searchbox").fill("koopa");
     await root.getByText("Castillo Koopa", { exact: true }).first().click();
     await click("Más");
     await checkLayout();
-    await click("Cambiar ruta");
+    await click("Mapa");
     await root.getByRole("button", { name: /Corta · 6/ }).click();
-    await click("Empezar recorrido");
+
     for (let i = 0; i < 6; i++) {
       await click("✓ Ya visité esta parada");
       if (i < 5) await click("Siguiente");

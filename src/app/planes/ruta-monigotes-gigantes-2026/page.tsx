@@ -74,8 +74,8 @@ export default async function MonigotesPage({
             Fechas y acceso
           </a>
         </div>
-        <h1 className="text-balance text-[1.85rem] font-extrabold leading-[1.04] sm:text-4xl lg:text-5xl">
-          Ruta de los Monigotes Gigantes
+        <h1 className="text-balance text-[1.36rem] font-extrabold leading-[1.04] sm:text-4xl lg:text-5xl">
+          <span className="max-sm:sr-only">Ruta de los </span>Monigotes Gigantes
         </h1>
       </header>
       {status !== "season" && (
