@@ -1,4 +1,5 @@
 "use client";
+import { routeSpace, routeUntil } from "@/lib/local/monigotes-ad";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -103,13 +104,17 @@ function Review({ id }: { id: string }) {
     );
   return (
     <form className="paper p-6" onSubmit={(e) => e.preventDefault()}>
-      <p className="eyebrow">Anuncio aprobado · 30 días</p>
+      <p className="eyebrow">
+        Anuncio aprobado · {space.id === routeSpace.id ? routeUntil : "30 días"}
+      </p>
       <h2 className="my-3 text-2xl">{space.name}</h2>
       <p className="break-words rounded-xl bg-secondary p-4">
         <strong>Publicidad</strong> · {ad.details.title}
       </p>
       <p className="mt-4">
-        Los 30 días empiezan cuando PayPhone confirma tu pago.
+        {space.id === routeSpace.id
+          ? "La publicación empieza cuando PayPhone confirma tu pago, sujeto a disponibilidad."
+          : "Los 30 días empiezan cuando PayPhone confirma tu pago."}
       </p>
       <Pay
         account={account}

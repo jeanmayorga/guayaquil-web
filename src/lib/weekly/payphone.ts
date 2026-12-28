@@ -46,7 +46,12 @@ async function call(c: Config, path: string, body?: object) {
   if (!res.ok) throw Error("PayPhone no disponible");
   return res.json();
 }
-export async function prepare(c: Config, reference: string, product?: Product) {
+export async function prepare(
+  c: Config,
+  reference: string,
+  product?: Product,
+  seasonal = false,
+) {
   if (!(product ? shopPattern : referencePattern).test(reference))
     throw Error("Referencia inválida");
   const amount = product ? products[product].cents : priceCents;
@@ -62,7 +67,8 @@ export async function prepare(c: Config, reference: string, product?: Product) {
     storeId: c.storeId,
     clientTransactionId: reference,
     reference: product
-      ? products[product].name + " Guayaquil.app"
+      ? (seasonal ? "Publicidad Monigotes" : products[product].name) +
+        " Guayaquil.app"
       : "Cartelera semanal Guayaquil.app",
     responseUrl:
       c.origin + (product ? "/api/tienda/retorno" : "/api/carteleras/retorno"),

@@ -106,3 +106,31 @@ test("Retorno tras autenticación al pago o al borrador sin redirecciones abiert
     else delete globalThis.window;
   }
 });
+
+import {
+  routeSpace,
+  routeUntil,
+  adLink,
+  salesEnd,
+  end,
+} from "../src/lib/local/monigotes-ad";
+import { returnPath } from "../src/lib/weekly/return";
+test("El anuncio de monigotes tiene cierre fijo y vuelve al formulario especial", async () => {
+  expect(returnPath("anuncio-" + routeSpace.id)).toBe("/publicidad/monigotes");
+  expect(adLink("0991234567")).toBe("https://wa.me/593991234567");
+  expect(adLink("javascript:alert(1)")).toBe("");
+  expect(adLink("https://x:y@example.org")).toBe("");
+  expect(end - salesEnd).toBe(900000);
+  expect(new Date(end).toISOString()).toBe("2027-01-02T05:00:00.000Z");
+  let mail;
+  await sendApproval(
+    { ...job, target: routeSpace.id },
+    "test",
+    async (_, o) => {
+      mail = JSON.parse(o.body);
+      return Response.json({ id });
+    },
+  );
+  expect(mail.text).toContain(routeUntil);
+  expect(mail.html).not.toContain("30 días");
+});

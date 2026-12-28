@@ -1,3 +1,4 @@
+import { routeSpace, routeUntil } from "@/lib/local/monigotes-ad";
 import { z } from "zod";
 import { paymentPath, campaignId } from "./payment-link";
 import { adSpace } from "./advertising";
@@ -29,9 +30,13 @@ export async function sendApproval(
   const heading = "¡Tu anuncio fue aprobado!";
   const intro = "Ya puedes publicar tu anuncio en «" + space.name + "».";
   const terms =
-    "El pago único de " +
-    price +
-    " incluye IVA. Tu anuncio se publicará durante 30 días desde la confirmación de PayPhone, sin renovación automática.";
+    target === routeSpace.id
+      ? "Pago único de $100 con IVA. Publicación desde la confirmación " +
+        routeUntil +
+        ". Inicia el pago antes de las 23:45 del 1 de enero, sujeto a disponibilidad."
+      : "El pago único de " +
+        price +
+        " incluye IVA. Tu anuncio se publicará durante 30 días desde la confirmación de PayPhone, sin renovación automática.";
   const access =
     "Ingresa a Guayaquil.app con la cuenta que envió el anuncio. Revisa el mensaje y paga con tarjeta en PayPhone.";
   const note =

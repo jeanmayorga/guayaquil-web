@@ -1,4 +1,5 @@
 "use client";
+import { routeOrder, routeUntil, salesEnd } from "@/lib/local/monigotes-ad";
 import Link from "next/link";
 import { forOrder } from "@/lib/local/advertising";
 import { useEffect, useState } from "react";
@@ -108,7 +109,11 @@ export function Purchase({
     <article className="paper min-w-0 p-5 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="eyebrow">{products[order.product].name}</p>
+          <p className="eyebrow">
+            {order.target === routeOrder
+              ? "Publicidad en Monigotes"
+              : products[order.product].name}
+          </p>
           <h3 className="my-2 break-words text-2xl">{order.title}</h3>
         </div>
         <b>
@@ -123,15 +128,22 @@ export function Purchase({
       <p className="break-words text-xs text-muted-foreground">
         {formatDate(order.created_at)} · {order.reference}
       </p>
-      {space && <p className="my-2 font-semibold">{space.name} · 30 días</p>}
+      {space && (
+        <p className="my-2 font-semibold">
+          {space.name} · {order.target === routeOrder ? routeUntil : "30 días"}
+        </p>
+      )}
       {order.status === "paid" &&
         (invite ? (
           <Attendance order={order} refresh={refresh} />
         ) : order.product === "sponsor" ? (
           <div className="mt-4 grid justify-items-start gap-3">
             <p>
-              Anuncio pagado hasta el {formatDate(order.expires_at!)}. Sin
-              renovación automática.
+              Anuncio pagado{" "}
+              {order.target === routeOrder
+                ? routeUntil
+                : "hasta el " + formatDate(order.expires_at!)}
+              . Sin renovación automática.
             </p>
             {space && (
               <Link className="pill" href={space.path}>
@@ -189,15 +201,16 @@ export function Purchase({
           <button className="pill" disabled={busy} onClick={() => act("check")}>
             Verificar pago
           </button>
-          {Date.now() - Date.parse(order.created_at) < 600000 && (
-            <button
-              className="chip"
-              disabled={busy}
-              onClick={() => act("resume")}
-            >
-              Continuar en PayPhone
-            </button>
-          )}
+          {(order.target !== routeOrder || Date.now() < salesEnd) &&
+            Date.now() - Date.parse(order.created_at) < 600000 && (
+              <button
+                className="chip"
+                disabled={busy}
+                onClick={() => act("resume")}
+              >
+                Continuar en PayPhone
+              </button>
+            )}
         </div>
       )}
       {order.status === "failed" && (

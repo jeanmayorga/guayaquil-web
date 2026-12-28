@@ -1,4 +1,5 @@
 "use client";
+import { routeSpace, routeUntil, salesEnd } from "@/lib/local/monigotes-ad";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CreditCard } from "lucide-react";
@@ -71,6 +72,10 @@ export function Pay({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const price = products[product].cents;
+  const seasonal =
+    product === "sponsor" &&
+    "target" in order &&
+    order.target === routeSpace.id;
   useEffect(() => {
     function reset() {
       setBusy(false);
@@ -78,6 +83,7 @@ export function Pay({
     window.addEventListener("pageshow", reset);
     return () => window.removeEventListener("pageshow", reset);
   }, []);
+  if (seasonal && Date.now() >= salesEnd) return <p>Venta finalizada.</p>;
   return (
     <div className="mt-4 grid gap-3">
       <p className="text-sm">
@@ -109,7 +115,11 @@ export function Pay({
             />
             <span>
               {product === "sponsor"
-                ? "Revisé mi anuncio. Autorizo el pago único por 30 días de publicación, sin renovación automática."
+                ? seasonal
+                  ? "Autorizo un único pago por la publicación " +
+                    routeUntil +
+                    "."
+                  : "Revisé mi anuncio. Autorizo el pago único por 30 días de publicación, sin renovación automática."
                 : isService(product)
                   ? product === "poster"
                     ? "Tengo permiso para crear este afiche y revisé la muestra."

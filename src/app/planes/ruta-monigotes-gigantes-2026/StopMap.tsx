@@ -1,5 +1,6 @@
 "use client";
 
+import { Slot } from "@/app/publicidad/monigotes/Slot";
 import { TripTools, Visit, Report, useVisits } from "./Trip";
 import { Community } from "./Community";
 import dynamic from "next/dynamic";
@@ -506,6 +507,7 @@ export function StopMap({
               Toca un número para ver la parada · {formatKm(route.km)} ·{" "}
               {route.minutes} min a pie
             </p>
+            <Slot />
           </div>
           <article
             className="paper relative mt-2 touch-pan-y space-y-2 p-3 lg:mt-0"

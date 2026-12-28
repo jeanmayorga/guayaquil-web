@@ -1,5 +1,7 @@
 "use client";
+import { routeSpace, routeUntil } from "@/lib/local/monigotes-ad";
 import { eventPath } from "@/lib/urls";
+import { Creative } from "@/app/publicidad/monigotes/Slot";
 import { Moderate } from "../planes/ruta-monigotes-gigantes-2026/Community";
 import { useEffect, useState } from "react";
 import { destination } from "@/lib/local/sponsors";
@@ -45,6 +47,8 @@ type Row = {
     address?: string;
     fields?: { name: string };
     images?: string[];
+    link?: string;
+    image?: string;
   };
 };
 export type Report = {
@@ -469,12 +473,23 @@ export function Desk() {
                 .filter(Boolean)
                 .join(" · ")}
             </p>
+            {i.target === routeSpace.id && (
+              <>
+                <p>
+                  {routeSpace.name} · {routeUntil}
+                </p>
+                <Creative {...i.details} />
+                <p>{i.details.link}</p>
+              </>
+            )}
             {i.kind === "campaign" && i.details.product === "sponsor" && (
               <p className="mt-2 font-semibold">
                 {i.status === "pending"
                   ? "Al aprobar, enviaremos al anunciante un correo para pagar $100. El anuncio se publicará cuando PayPhone confirme el pago."
                   : i.details.order
-                    ? "Anuncio pagado · 30 días"
+                    ? i.target === routeSpace.id
+                      ? "Anuncio pagado"
+                      : "Anuncio pagado · 30 días"
                     : i.notification === "sent"
                       ? "Aprobado · Correo enviado · Pago pendiente"
                       : i.notification === "queued"

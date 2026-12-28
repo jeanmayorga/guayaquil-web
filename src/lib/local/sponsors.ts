@@ -1,3 +1,4 @@
+import { routeSpace } from "@/lib/local/monigotes-ad";
 import { barrios } from "./barrios";
 import type { Ad } from "@/lib/city/input";
 export const sections = [
@@ -37,7 +38,9 @@ export const placements = [
 export const destination = (key: string | null) =>
   placements.find((p) => p.id === key);
 export const sponsorLink = (id: string) =>
-  "/publicidad?espacio=" + encodeURIComponent(id);
+  id === routeSpace.id
+    ? "/publicidad/monigotes"
+    : "/publicidad?espacio=" + encodeURIComponent(id);
 export const sponsors = (ads: Ad[], id: string) =>
   ads
     .filter((a) => a.product === "sponsor" && a.target === id)

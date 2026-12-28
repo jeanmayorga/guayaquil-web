@@ -1,4 +1,5 @@
 "use client";
+import { routeSpace, routeUntil } from "@/lib/local/monigotes-ad";
 import Link from "next/link";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
@@ -466,7 +467,8 @@ function Portal({
         <h3 className="my-2 text-xl">{i.details.name || i.details.title}</h3>
         {sponsor && (
           <p className="mb-2 text-sm font-semibold">
-            {space?.name || i.target} · $100 por 30 días
+            {space?.name || i.target} · $100{" "}
+            {i.target === routeSpace.id ? routeUntil : "por 30 días"}
           </p>
         )}
         {i.publicPath && (
@@ -510,7 +512,11 @@ function Portal({
           i.expires_at &&
           Date.parse(i.expires_at) > Date.now() && (
             <p>
-              Activo hasta el {formatDate(i.expires_at)}.{" "}
+              Activo{" "}
+              {i.target === routeSpace.id
+                ? routeUntil
+                : "hasta el " + formatDate(i.expires_at)}
+              .{" "}
               {space && (
                 <Link className="link-more" href={space.path}>
                   Ver anuncio
