@@ -4,31 +4,34 @@ import { TripTools, Visit, Report, useVisits } from "./Trip";
 import { Community } from "./Community";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   Camera,
   ChevronRight,
-  Footprints,
+  Award,
+  Check,
+  Ellipsis,
+  List,
+  Trophy,
   LocateFixed,
   Map,
   MapPin,
   MessageCircle,
   Navigation,
   Search,
-  X,
 } from "lucide-react";
 import { PhotoCredit, PressPhoto } from "@/components/PressPhoto";
 import { track } from "@/components/analytics";
 import { distance, type Point } from "../../events/venues";
 import { closest, formatKm, walk } from "@/lib/city/monigotes-walk";
 import {
+  coverPhoto,
   directions,
   findStops,
   monigotesPath,
   monigotesStops,
-  stopUrl,
   stopPath,
   type Stop,
   type Photo,
@@ -170,375 +173,563 @@ export function StopMap({
   compact: boolean;
 }) {
   const progress = useVisits();
-  const [selected, select] = useState(initial);
-  const [q, setQuery] = useState(query);
-  const [gallery, showGallery] = useState(photos);
+  type View = "inicio" | "mapa" | "paradas" | "fotos" | "mas";
+  const [view, display] = useState<View>(
+    photos ? "fotos" : query ? "paradas" : initial ? "mapa" : "inicio",
+  );
   const [short, setShort] = useState(compact);
+  const [selected, select] = useState(initial);
+  const [q, search] = useState(query);
   const [origin, locate] = useState<Point>();
-  const [nearby, setNearby] = useState(false);
-  const [locating, setLocating] = useState(false);
-  const [notice, setNotice] = useState("");
-  const panel = useRef<HTMLDivElement>(null);
-  const request = useRef(0);
-  const start =
-    nearby && origin
-      ? closest(short ? walk(true).stops : monigotesStops, origin).id
-      : undefined;
+  const [start, setStart] = useState<string>();
+  const [tracking, follow] = useState(false);
+  const [notice, tell] = useState("");
+  const [reward, celebrate] = useState("");
+  const panel = useRef<HTMLElement>(null);
+  const touch = useRef<number[]>([]);
   const route = useMemo(() => walk(short, start), [short, start]);
-  const searching = q.trim().length > 0;
-  const results = useMemo(() => findStops(q), [q]);
-  const stops = searching ? results.stops : route.stops;
-  const ordered = searching ? monigotesStops : route.stops;
+  const stops = route.stops;
   const current = stops.find((s) => s.id === selected) ?? stops[0];
   const index = stops.indexOf(current);
-  const position = current && ordered.indexOf(current) + 1;
-  function setView(photos: boolean) {
-    showGallery(photos);
-    const params = new URLSearchParams();
-    if (photos) params.set("vista", "fotos");
-    if (short) params.set("ruta", "corta");
-    if (selected) params.set("parada", selected);
-    history.replaceState(
-      history.state,
-      "",
-      monigotesPath + (params.size ? "?" + params : ""),
-    );
-  }
-  const choose = useCallback(
-    (stop: Stop) => {
-      select(stop.id);
-      showGallery(false);
+  const results = findStops(q);
+  const list = q.trim() ? results.stops : stops;
+  const visited = stops.filter((s) => progress.ids.includes(s.id)).length;
+  const complete = visited === stops.length;
+  const open = useCallback(
+    (tab: View, id?: string, compact = short) => {
+      const params = new URLSearchParams();
+      if (compact) params.set("ruta", "corta");
+      if (tab === "fotos") params.set("vista", "fotos");
+      if (id && tab !== "inicio") params.set("parada", id);
       history.replaceState(
         history.state,
         "",
-        stopUrl(stop.id) + (short && !searching ? "&ruta=corta" : ""),
+        monigotesPath + (params.size ? "?" + params : ""),
       );
-      track("monigote_stop", { parada: stop.id });
+      display(tab);
+      select(id);
+      celebrate("");
+      if (tab === "fotos") track("monigote_photos");
+      if (tab !== "mapa") {
+        follow(false);
+        locate(undefined);
+        tell("");
+      }
+      if (tab === "inicio") {
+        search("");
+        setStart(undefined);
+      }
       requestAnimationFrame(() =>
         panel.current?.scrollIntoView({ block: "start" }),
       );
     },
-    [short, searching],
+    [short],
   );
-  function clearSelection() {
-    request.current++;
-    setLocating(false);
-    setNotice("");
-    select(undefined);
-    history.replaceState(history.state, "", monigotesPath);
-  }
-  function changeRoute(isShort: boolean) {
-    clearSelection();
-    setNearby(false);
-    showGallery(false);
-    setQuery("");
-    setShort(isShort);
-    if (isShort)
-      history.replaceState(history.state, "", monigotesPath + "?ruta=corta");
-    track("monigote_route", { tipo: isShort ? "corta" : "completa" });
-  }
-  function near() {
-    const id = ++request.current;
+  const choose = useCallback(
+    (stop: Stop) => {
+      const expand = short && !stops.includes(stop);
+      if (expand) {
+        follow(false);
+        locate(undefined);
+        setShort(false);
+        setStart(undefined);
+      }
+      search("");
+      open("mapa", stop.id, short && !expand);
+      track("monigote_stop", { parada: stop.id });
+    },
+    [short, stops, open],
+  );
+  useEffect(() => {
+    if (!tracking) return;
+    let active = true,
+      first = true;
     function error() {
-      if (id !== request.current) return;
-      setLocating(false);
-      setNotice(
-        "No pudimos obtener tu ubicación. Puedes activar el permiso del navegador o elegir una parada en el mapa.",
-      );
+      if (!active) return;
+      follow(false);
+      locate(undefined);
+      tell("No pudimos localizarte. Puedes elegir una parada en el mapa.");
     }
     if (!navigator.geolocation) {
       error();
       return;
     }
-    setLocating(true);
-    setNotice("");
-    navigator.geolocation.getCurrentPosition(
+    const watch = navigator.geolocation.watchPosition(
       ({ coords }) => {
-        if (id !== request.current) return;
+        if (!active) return;
         const point: Point = [coords.latitude, coords.longitude];
         locate(point);
-        setNearby(true);
-        setLocating(false);
-        setQuery("");
-        choose(closest(route.stops, point));
-        track("monigote_nearby");
+        if (first) {
+          first = false;
+          const stop = closest(walk(short).stops, point);
+          setStart(stop.id);
+          open("mapa", stop.id);
+          track("monigote_nearby");
+        }
       },
       error,
-      { timeout: 10000, maximumAge: 60000, enableHighAccuracy: true },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 },
     );
+    return () => {
+      active = false;
+      navigator.geolocation.clearWatch(watch);
+    };
+    // Keep the starting stop fixed while the position moves.
+  }, [tracking, short, open]);
+  function gps() {
+    tell("");
+    locate(undefined);
+    follow(!tracking);
   }
-  function search(value: string) {
-    clearSelection();
-    setQuery(value);
-    setNearby(false);
+  function mark(id: string) {
+    const total = progress.ids.length + 1;
+    celebrate(
+      progress.ids.includes(id)
+        ? ""
+        : [3, 6, 11].includes(total)
+          ? "¡Medalla de " + total + " paradas!"
+          : "¡Sumaste un sello al pasaporte!",
+    );
+    progress.toggle(id);
   }
-  const linkClass =
-    "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-bold hover:underline aria-pressed:bg-primary aria-pressed:text-primary-foreground";
-  return (
-    <section
-      aria-label="Explora la ruta"
-      className="google-auto-adsense-exclude"
-    >
-      <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <label className="relative block flex-1 md:max-w-xl">
-          <Search
-            size={19}
-            className="sea absolute left-3.5 top-3.5"
-            aria-hidden
-          />
-          <input
-            type="search"
-            aria-label="Buscar monigote o calle"
-            className="field-input !pl-11 !text-base"
-            placeholder="Busca un personaje o calle…"
-            value={q}
-            onChange={(e) => search(e.target.value)}
-            maxLength={100}
-          />
-        </label>
-        <div className="flex items-center gap-1 rounded-full bg-secondary p-1 md:min-w-[380px]">
+  const options = (
+    <div className="grid grid-cols-2 gap-2">
+      {[false, true].map((value) => {
+        const trip = walk(value);
+        return (
           <button
-            type="button"
-            className={linkClass}
-            aria-pressed={!gallery}
-            onClick={() => setView(false)}
-          >
-            <Map size={17} aria-hidden />
-            Mapa
-          </button>
-          <button
-            type="button"
-            className={linkClass}
-            aria-pressed={gallery}
+            key={String(value)}
+            className="rounded-2xl border-2 border-transparent bg-secondary p-3 text-left aria-pressed:border-[var(--sea)] aria-pressed:bg-accent"
+            aria-pressed={short === value}
             onClick={() => {
-              setView(true);
-              track("monigote_photos");
+              setShort(value);
+              setStart(undefined);
+              select(undefined);
+              track("monigote_route", { tipo: value ? "corta" : "completa" });
+              history.replaceState(
+                history.state,
+                "",
+                monigotesPath + (value ? "?ruta=corta" : ""),
+              );
             }}
           >
-            <Camera size={17} aria-hidden />
-            Fotos
+            <strong className="block">
+              {value ? "Corta" : "Completa"} · {trip.stops.length}
+            </strong>
+            <span className="text-sm">
+              {formatKm(trip.km)} · {trip.minutes} min
+            </span>
           </button>
+        );
+      })}
+    </div>
+  );
+  function showPassport() {
+    search("");
+    open("paradas", current.id);
+    requestAnimationFrame(() =>
+      document.getElementById("pasaporte")?.scrollIntoView({ block: "center" }),
+    );
+  }
+  const passport = (
+    <div id="pasaporte" className="paper space-y-3 p-4">
+      <h2 className="flex items-center gap-2 text-lg font-bold">
+        <Trophy size={20} /> Mi pasaporte · {progress.ids.length}/11
+      </h2>
+      <div className="grid grid-cols-6 gap-2 max-w-md">
+        {monigotesStops.map((s, i) => (
           <button
-            type="button"
-            className={linkClass + " !flex-auto whitespace-nowrap"}
-            aria-pressed={nearby && !gallery}
-            onClick={near}
-            disabled={locating}
+            key={s.id}
+            onClick={() => choose(s)}
+            title={s.name}
+            aria-label={
+              s.name +
+              (progress.ids.includes(s.id) ? ", visitada" : ", pendiente")
+            }
+            className={
+              "grid aspect-square min-h-10 place-items-center rounded-full border-2 font-bold " +
+              (progress.ids.includes(s.id)
+                ? "border-teal-700 bg-teal-700 text-white"
+                : "border-dashed text-muted-foreground")
+            }
           >
-            <LocateFixed size={17} aria-hidden />
-            {locating ? "Buscando…" : "Cerca de mí"}
+            {progress.ids.includes(s.id) ? <Check size={18} /> : i + 1}
           </button>
-        </div>
+        ))}
       </div>
-      {notice && (
-        <p role="status" className="mb-3 rounded-xl bg-muted p-3 text-sm">
-          {notice}
-        </p>
-      )}
-      {searching ? (
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <b role="status">
-            {stops.length === 1 ? "1 parada" : stops.length + " paradas"}{" "}
-            {results.extra ? "en la ruta" : ""}
-          </b>
-          <button className="link-more min-h-11" onClick={() => search("")}>
-            <X size={16} aria-hidden />
-            Quitar búsqueda
+      <div className="flex gap-2">
+        {[3, 6, 11].map((n) => (
+          <span
+            key={n}
+            className={
+              "flex flex-1 items-center justify-center gap-1 rounded-xl py-2 text-sm font-bold " +
+              (progress.ids.length >= n
+                ? "bg-amber-100 text-amber-950"
+                : "bg-secondary text-muted-foreground")
+            }
+          >
+            <Award size={19} />
+            {n}
+            <span className="sr-only">
+              {progress.ids.length >= n ? " conseguida" : " pendiente"}
+            </span>
+          </span>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Un sello por parada. Tus medallas se guardan en este navegador.
+      </p>
+    </div>
+  );
+  const stopList = (
+    <ol
+      className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
+      aria-label="Paradas de la ruta"
+    >
+      {list.map((s) => (
+        <li key={s.id} className="paper flex items-center">
+          <button
+            className="flex flex-1 items-center gap-3 p-3 text-left"
+            onClick={() => choose(s)}
+          >
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#005d57] font-bold text-white">
+              {progress.ids.includes(s.id)
+                ? "✓"
+                : (q.trim() ? monigotesStops : stops).indexOf(s) + 1}
+            </span>
+            <span>
+              <strong className="block leading-tight">{s.name}</strong>
+              <span className="text-sm text-muted-foreground">
+                {s.address}
+                {origin && " · " + formatKm(distance(origin, s.point))}
+              </span>
+            </span>
           </button>
-        </div>
-      ) : (
-        !gallery && (
-          <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-            <div className="flex gap-2">
-              <button
-                className="chip min-h-11"
-                aria-pressed={!short && !nearby}
-                onClick={() => changeRoute(false)}
-              >
-                Completa · 11
-              </button>
-              <button
-                className="chip min-h-11"
-                aria-pressed={short && !nearby}
-                onClick={() => changeRoute(true)}
-              >
-                Corta · 6
-              </button>
-            </div>
-            <p
-              className="flex items-center gap-1.5 text-sm text-muted-foreground"
-              role="status"
-            >
-              <Footprints size={17} aria-hidden />
-              {nearby ? stops.length + " paradas · " : ""}
-              {formatKm(route.km)} · unos {route.minutes} min a pie sin pausas
-            </p>
-          </div>
-        )
-      )}
-      {!searching && <TripTools trip={route} ids={progress.ids} />}
-      {results.extra && (
-        <a className="paper mb-3 block p-4 hover:underline" href="#futurama">
-          Futurama · Exhibición independiente en la 18 y Francisco Segura →
-        </a>
-      )}
-      {!stops.length ? (
-        !results.extra && (
-          <div className="paper p-5">
-            <h2 className="text-xl">No encontramos ese monigote</h2>
-            <p className="mt-1">Prueba con «Doom», «Roblox» o «calle 16».</p>
-            <button
-              className="link-more mt-2 min-h-11"
-              onClick={() => changeRoute(false)}
-            >
-              Ver las 11 paradas
-            </button>
-          </div>
-        )
-      ) : gallery ? (
-        <Gallery stops={stops} choose={choose} />
-      ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(345px,1fr)]">
-          <div className="min-w-0 scroll-mt-3" ref={panel}>
-            <RouteMap
-              key={short ? "short" : "all"}
-              stops={stops}
-              ordered={ordered}
-              path={searching ? [] : route.path}
-              selected={selected ? current : undefined}
-              choose={choose}
-              origin={origin}
-            />
-            <article className="paper mt-3 p-3 sm:p-4" aria-live="polite">
-              <div className="mb-3 flex items-center gap-3">
-                {current.photos && <StopImage photo={current.photos[0]} />}
-                <div className="min-w-0">
-                  <p className="sea mb-1 text-xs font-extrabold uppercase tracking-wider">
-                    {nearby && !index
-                      ? "Más cercana · "
-                      : !searching && !index
-                        ? "Empieza aquí · "
-                        : ""}
-                    Parada {position} de {ordered.length}
-                  </p>
-                  <h2 className="text-lg font-extrabold leading-tight sm:text-2xl">
-                    {current.name}
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {current.address}
-                  </p>
-                  {current.photos?.[0] && (
-                    <p className="text-sm text-muted-foreground">
-                      Foto de <PhotoCredit photo={current.photos[0]} />
-                    </p>
-                  )}
-                  {origin && (
-                    <p className="sea text-sm font-bold">
-                      {formatKm(distance(origin, current.point))} en línea recta
-                    </p>
-                  )}
-                </div>
+          <Link
+            href={stopPath(s)}
+            prefetch={false}
+            className="sea grid size-11 shrink-0 place-items-center"
+            aria-label={"Ver ficha de " + s.name}
+          >
+            <ChevronRight />
+          </Link>
+        </li>
+      ))}
+    </ol>
+  );
+  const tabs = [
+    ["mapa", "Mapa", Map],
+    ["paradas", "Paradas", List],
+    ["fotos", "Fotos", Camera],
+    ["mas", "Más", Ellipsis],
+  ] as const;
+  return (
+    <section
+      ref={panel}
+      aria-label="Explora la ruta"
+      className={
+        "google-auto-adsense-exclude scroll-mt-2 " +
+        (view === "inicio" ? "" : "flex min-h-[calc(100svh-0.5rem)] flex-col")
+      }
+    >
+      {view === "inicio" ? (
+        <>
+          <div className="paper grid overflow-hidden md:grid-cols-2">
+            <div className="relative min-h-48 max-md:h-[26svh]">
+              <PressPhoto photo={coverPhoto} />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent px-4 pb-3 pt-10 text-sm text-white">
+                Doctor Doom ·{" "}
+                <a className="underline" href={coverPhoto.source}>
+                  {coverPhoto.credit}
+                </a>
               </div>
-              {!searching && (
-                <Visit trip={route} stop={current} progress={progress} />
-              )}
-              <div className="flex flex-wrap items-center justify-between gap-x-2">
-                <div className="grow">
-                  <Actions stop={current} />
+            </div>
+            <div className="space-y-4 p-4 sm:p-6">
+              <div>
+                <h2 className="text-xl font-extrabold">
+                  Elige tu recorrido a pie
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Desde el 21 de diciembre · Sin tarifa general anunciada.{" "}
+                  <a className="sea underline" href="#informacion">
+                    Consultar cierre y acceso
+                  </a>
+                </p>
+              </div>
+              {options}
+              <p className="text-sm text-muted-foreground">
+                Con 3 min para fotos por parada, calcula unos{" "}
+                {route.minutes + 3 * stops.length} min en total.
+              </p>
+              <button
+                className="pill min-h-13 w-full justify-center"
+                onClick={() =>
+                  visited && !complete
+                    ? choose(
+                        stops.find((s) => !progress.ids.includes(s.id)) ??
+                          stops[0],
+                      )
+                    : open("mapa")
+                }
+              >
+                {visited && !complete
+                  ? "Continuar recorrido"
+                  : "Empezar recorrido"}{" "}
+                <ArrowRight size={18} />
+              </button>
+              <div className="flex justify-around">
+                <button
+                  className="link-more min-h-11"
+                  onClick={() => {
+                    open("mapa");
+                    gps();
+                  }}
+                >
+                  <LocateFixed size={18} /> Cerca de mí
+                </button>
+                <button
+                  className="link-more min-h-11"
+                  onClick={() => open("fotos")}
+                >
+                  <Camera size={18} /> Ver fotos
+                </button>
+              </div>
+            </div>
+          </div>
+          <h2 className="mb-3 mt-6 text-xl font-bold">Paradas del recorrido</h2>
+          {stopList}
+          <div className="mt-5">
+            <TripTools trip={route} ids={progress.ids} />
+          </div>
+        </>
+      ) : (
+        <>
+          <header className="flex min-h-12 items-center justify-between gap-2">
+            <button
+              className="link-more min-h-11 text-sm"
+              onClick={() => open("inicio")}
+            >
+              <ArrowLeft size={17} /> Cambiar ruta
+            </button>
+            <span className="text-sm font-bold">
+              {formatKm(route.km)} · {route.minutes} min a pie
+            </span>
+          </header>
+          {notice && <p role="status">{notice}</p>}
+          {view === "mapa" && (
+            <div className="grid items-start lg:grid-cols-[1.5fr_1fr] lg:gap-4">
+              <div className="relative">
+                <RouteMap
+                  stops={stops}
+                  ordered={stops}
+                  path={route.path}
+                  selected={selected ? current : undefined}
+                  origin={origin}
+                  choose={choose}
+                  visited={progress.ids}
+                />
+                <button
+                  className="absolute bottom-6 left-3 flex min-h-11 items-center gap-2 rounded-full bg-card px-4 text-sm font-bold shadow-lg aria-pressed:bg-teal-800 aria-pressed:text-white"
+                  aria-pressed={tracking}
+                  onClick={gps}
+                >
+                  <LocateFixed size={17} />
+                  {tracking
+                    ? origin
+                      ? "Apagar ubicación"
+                      : "Buscando… Cancelar"
+                    : "Cerca de mí"}
+                </button>
+              </div>
+              <article
+                className="paper relative mt-1 touch-pan-y space-y-3 p-4 lg:mt-0"
+                onTouchStart={(e) => {
+                  touch.current =
+                    e.touches.length === 1
+                      ? [e.touches[0].clientX, e.touches[0].clientY]
+                      : [];
+                }}
+                onTouchEnd={(e) => {
+                  const [x, y] = touch.current,
+                    t = e.changedTouches[0];
+                  const dx = t.clientX - x,
+                    dy = t.clientY - y;
+                  const dest = stops[index + (dx < 0 ? 1 : -1)];
+                  if (
+                    dest &&
+                    Math.abs(dx) > 60 &&
+                    Math.abs(dx) > Math.abs(dy) * 1.5
+                  )
+                    choose(dest);
+                }}
+              >
+                <div className="flex justify-between text-xs font-bold">
+                  <span className="sea uppercase tracking-wider">
+                    Parada {index + 1} de {stops.length}
+                  </span>
+                  <button onClick={showPassport}>
+                    {visited} {visited === 1 ? "visitada" : "visitadas"} ·
+                    Pasaporte →
+                  </button>
                 </div>
-                {stops.length > 1 && (
-                  <div className="flex w-full items-center justify-between gap-2 pt-2 sm:w-auto sm:pt-0">
-                    <button
-                      className="link-more min-h-11 text-sm disabled:opacity-40"
-                      disabled={index === 0}
-                      onClick={() => choose(stops[index - 1])}
-                    >
-                      <ArrowLeft size={16} aria-hidden />
-                      Anterior
-                    </button>
-                    {index === stops.length - 1 ? (
-                      <button
-                        className="link-more min-h-11 text-sm"
-                        onClick={() => choose(stops[0])}
-                      >
-                        Volver al inicio
-                      </button>
-                    ) : (
-                      <button
-                        className="link-more min-h-11 text-sm"
-                        onClick={() => choose(stops[index + 1])}
-                      >
-                        Siguiente
-                        <ArrowRight size={16} aria-hidden />
-                      </button>
+                <div className="flex gap-1">
+                  {stops.map((s) => (
+                    <span
+                      key={s.id}
+                      className={
+                        "h-1.5 flex-1 rounded-full " +
+                        (progress.ids.includes(s.id)
+                          ? "bg-[var(--sea)]"
+                          : "bg-secondary")
+                      }
+                    />
+                  ))}
+                </div>
+                <div className="flex items-center gap-3" aria-live="polite">
+                  {current.photos && <StopImage photo={current.photos[0]} />}
+                  <div>
+                    <h2 className="text-xl font-extrabold leading-tight">
+                      {current.name}
+                    </h2>
+                    <p className="mt-1 text-sm">{current.address}</p>
+                    {origin && (
+                      <p className="sea text-sm">
+                        {formatKm(distance(origin, current.point))} en línea
+                        recta
+                      </p>
+                    )}
+                    {current.photos && (
+                      <PhotoCredit photo={current.photos[0]} />
                     )}
                   </div>
+                </div>
+                <Visit
+                  trip={route}
+                  stop={current}
+                  progress={{ ...progress, toggle: mark }}
+                />
+                {reward && (
+                  <p
+                    key={reward + visited}
+                    role="status"
+                    className="flex items-center gap-2 rounded-xl bg-amber-100 p-2 text-sm font-bold text-amber-950"
+                  >
+                    <Award
+                      className="motion-safe:animate-bounce [animation-iteration-count:2]"
+                      size={20}
+                    />
+                    {reward}
+                  </p>
                 )}
-              </div>
-              <Link
-                href={stopPath(current)}
-                prefetch={false}
-                className="link-more min-h-11 text-sm"
-              >
-                Ver ubicación y paradas cercanas{" "}
-                <ChevronRight size={16} aria-hidden />
-              </Link>
-              <Community key={current.id} stop={current} />
-              <Report stop={current} />
-            </article>
-          </div>
-          <div>
-            <h2 className="mb-2 text-xl font-extrabold">
-              {searching ? "Resultados" : "Paradas del recorrido"}
-            </h2>
-            <ol
-              className="grid gap-2 lg:max-h-[615px] lg:overflow-y-auto lg:pr-2"
-              aria-label="Paradas de la ruta"
-            >
-              {stops.map((s) => (
-                <li key={s.id} className="relative">
+                <div className="flex items-center justify-between border-t pt-1">
                   <button
-                    className="paper flex w-full items-center gap-3 p-3 pr-14 text-left hover:border-[var(--sea)] aria-[current=step]:border-[var(--sea)] aria-[current=step]:bg-accent"
-                    aria-current={s === current ? "step" : undefined}
-                    onClick={() => choose(s)}
+                    className="link-more min-h-11 disabled:opacity-40"
+                    disabled={!index}
+                    onClick={() => choose(stops[index - 1])}
                   >
-                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#005d57] text-sm font-bold text-white">
-                      {progress.ids.includes(s.id)
-                        ? "✓"
-                        : ordered.indexOf(s) + 1}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <strong className="block leading-tight">{s.name}</strong>
-                      <span className="mt-1 block text-sm text-muted-foreground">
-                        {s.address}
-                        {origin && " · " + formatKm(distance(origin, s.point))}
-                      </span>
-                    </span>
-                    {s.photos && (
-                      <span className="relative size-14 shrink-0 overflow-hidden rounded-xl">
-                        <PressPhoto photo={s.photos[0]} small />
-                      </span>
-                    )}
+                    <ArrowLeft size={16} /> Anterior
                   </button>
-                  <Link
-                    aria-label={"Ver ficha de " + s.name}
-                    title="Ver ficha"
-                    prefetch={false}
-                    href={stopPath(s)}
-                    className="sea absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full hover:bg-secondary"
+                  <a
+                    className="sea grid size-11 place-items-center"
+                    href={directions(current)}
+                    aria-label="Cómo llegar en Google Maps"
+                    onClick={() =>
+                      track("monigote_maps", { parada: current.id })
+                    }
                   >
-                    <ChevronRight size={21} aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
+                    <Navigation size={19} />
+                  </a>
+                  <button
+                    className="link-more min-h-11"
+                    onClick={() =>
+                      index + 1 < stops.length
+                        ? choose(stops[index + 1])
+                        : showPassport()
+                    }
+                  >
+                    {index + 1 < stops.length ? "Siguiente" : "Pasaporte"}{" "}
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
+                {complete && (
+                  <TripTools trip={route} ids={progress.ids} finish />
+                )}
+              </article>
+            </div>
+          )}
+          {(view === "paradas" || view === "fotos") && (
+            <div className="space-y-4">
+              <label className="relative block">
+                <Search className="sea absolute left-3 top-3.5" size={19} />
+                <input
+                  type="search"
+                  className="field-input !pl-11"
+                  placeholder="Busca un personaje o calle…"
+                  aria-label="Buscar monigote o calle"
+                  value={q}
+                  onChange={(e) => search(e.target.value)}
+                />
+              </label>
+              {results.extra && (
+                <a className="link-more" href="#futurama">
+                  Futurama · Ver ubicación →
+                </a>
+              )}
+              {!list.length ? (
+                <p>
+                  No encontramos esa parada.{" "}
+                  <button className="underline" onClick={() => search("")}>
+                    Quitar búsqueda
+                  </button>
+                </p>
+              ) : view === "fotos" ? (
+                <Gallery stops={list} choose={choose} />
+              ) : (
+                stopList
+              )}
+              {view === "paradas" && passport}
+            </div>
+          )}
+          {view === "mas" && (
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <h2 className="mb-3 text-xl font-bold">Tu recorrido</h2>
+                <TripTools trip={route} ids={progress.ids} />
+                {passport}
+              </div>
+              <div className="paper space-y-4 p-4">
+                <h2 className="text-xl font-bold">{current.name}</h2>
+                <Actions stop={current} />
+                <Community key={current.id} stop={current} />
+                <Report stop={current} />
+                <Link className="link-more block" href={stopPath(current)}>
+                  Ver ubicación y paradas cercanas →
+                </Link>
+              </div>
+            </div>
+          )}
+          <p className="my-3 text-xs text-muted-foreground">
+            Ubicaciones aproximadas. Las fotos de taller muestran figuras en
+            construcción.
+          </p>
+          <nav
+            className="sticky bottom-0 z-20 mx-auto mt-auto grid w-full max-w-xl grid-cols-4 rounded-t-2xl border bg-card p-1 pb-[max(4px,env(safe-area-inset-bottom))] shadow-lg"
+            aria-label="Navegación del recorrido"
+          >
+            {tabs.map(([key, label, Icon]) => (
+              <button
+                key={key}
+                className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold aria-pressed:bg-accent aria-pressed:text-[var(--sea)]"
+                aria-pressed={view === key}
+                onClick={() => open(key, current.id)}
+              >
+                <Icon size={20} />
+                {label}
+              </button>
+            ))}
+          </nav>
+        </>
       )}
-      <p className="mt-4 text-sm text-muted-foreground">
-        Los puntos indican cruces o tramos aproximados. Las fotos de taller
-        muestran las figuras en construcción.
-      </p>
     </section>
   );
 }

@@ -28,7 +28,16 @@ export function useVisits() {
   }
   return { ids, toggle, temporary };
 }
-export function TripTools({ trip, ids }: { trip: Trip; ids: string[] }) {
+export function TripTools({
+  trip,
+  ids,
+  finish = false,
+}: {
+  trip: Trip;
+  ids: string[];
+  finish?: boolean;
+}) {
+  const [name, rename] = useState("");
   const { stops, minutes } = trip;
   const count = stops.filter((s) => ids.includes(s.id)).length;
   const first = stops[0].point.join(",");
@@ -36,90 +45,109 @@ export function TripTools({ trip, ids }: { trip: Trip; ids: string[] }) {
     domain + monigotesPath + (stops.length === 6 ? "?ruta=corta" : "");
   return (
     <section className="mb-3 space-y-2 text-sm">
-      <div className="flex items-center gap-3">
-        <strong aria-live="polite">
-          {count} de {stops.length} visitadas
-        </strong>
-        <progress
-          className="h-2 min-w-12 flex-1 accent-[#007469]"
-          aria-label="Paradas visitadas"
-          value={count}
-          max={stops.length}
-        />
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <a
-          className="chip"
-          href={
-            "https://wa.me/?text=" +
-            encodeURIComponent(
-              "¿Hacemos la ruta de los monigotes gigantes? Mapa de " +
-                stops.length +
-                " paradas en Guayaquil " +
-                share,
-            )
-          }
-        >
-          Compartir ruta por WhatsApp
-        </a>
-        <button className="chip" onClick={() => download(trip, false)}>
-          Descargar mapa
-        </button>
-      </div>
-      <details className="paper p-3">
-        <summary className="cursor-pointer font-bold">
-          Google Maps · Cómo llegar y recorrer por tramos
-        </summary>
-        <p className="my-3">Para llegar a {stops[0].address}</p>
-        <div className="flex flex-wrap gap-2">
-          <a
-            className="chip"
-            href={
-              "https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=" +
-              first
-            }
-          >
-            Transporte público
-          </a>
-          {["Parqueaderos", "Restaurantes", "Huecas"].map((q) => (
+      {!finish && (
+        <>
+          {" "}
+          <div className="flex items-center gap-3">
+            <strong aria-live="polite">
+              {count} de {stops.length} visitadas
+            </strong>
+            <progress
+              className="h-2 min-w-12 flex-1 accent-[#007469]"
+              aria-label="Paradas visitadas"
+              value={count}
+              max={stops.length}
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
             <a
               className="chip"
-              key={q}
               href={
-                "https://www.google.com/maps/search/" +
-                q +
-                "/@" +
-                first +
-                ",16z"
+                "https://wa.me/?text=" +
+                encodeURIComponent(
+                  "¿Hacemos la ruta de los monigotes gigantes? Mapa de " +
+                    stops.length +
+                    " paradas en Guayaquil " +
+                    share,
+                )
               }
             >
-              {q} cerca
+              Compartir ruta por WhatsApp
             </a>
-          ))}
-        </div>
-        <p className="my-3">
-          Confirma disponibilidad y tarifas antes de salir. Para caminar, abre
-          cada tramo al terminar el anterior. Google puede ajustar las calles.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {segments(stops).map((l) => (
-            <a className="chip" key={l.label} href={l.href}>
-              Paradas {l.label} ↗
-            </a>
-          ))}
-        </div>
-        <p className="mt-3">
-          Calcula unos {minutes + 3 * stops.length} min si dedicas 3 min por
-          parada a las fotos. Guarda el mapa en tu celular para consultarlo sin
-          conexión.
-        </p>
-      </details>
+            <button className="chip" onClick={() => download(trip, false)}>
+              Descargar mapa
+            </button>
+          </div>
+          <details className="paper p-3">
+            <summary className="cursor-pointer font-bold">
+              Google Maps · Cómo llegar y recorrer por tramos
+            </summary>
+            <p className="my-3">Para llegar a {stops[0].address}</p>
+            <div className="flex flex-wrap gap-2">
+              <a
+                className="chip"
+                href={
+                  "https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=" +
+                  first
+                }
+              >
+                Transporte público
+              </a>
+              {["Parqueaderos", "Restaurantes", "Huecas"].map((q) => (
+                <a
+                  className="chip"
+                  key={q}
+                  href={
+                    "https://www.google.com/maps/search/" +
+                    q +
+                    "/@" +
+                    first +
+                    ",16z"
+                  }
+                >
+                  {q} cerca
+                </a>
+              ))}
+            </div>
+            <p className="my-3">
+              Confirma disponibilidad y tarifas antes de salir. Para caminar,
+              abre cada tramo al terminar el anterior. Google puede ajustar las
+              calles.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {segments(stops).map((l) => (
+                <a className="chip" key={l.label} href={l.href}>
+                  Paradas {l.label} ↗
+                </a>
+              ))}
+            </div>
+            <p className="mt-3">
+              Calcula unos {minutes + 3 * stops.length} min si dedicas 3 min por
+              parada a las fotos. Guarda el mapa en tu celular para consultarlo
+              sin conexión.
+            </p>
+          </details>
+        </>
+      )}
       {count === stops.length && (
         <div className="paper space-y-3 p-4">
           <h2 className="text-xl font-bold">
             ¡Completaste las {count} paradas!
           </h2>
-          <button className="chip" onClick={() => download(trip, true)}>
+          <label className="block">
+            Nombre para la historia (opcional)
+            <input
+              className="field-input mt-1"
+              value={name}
+              maxLength={28}
+              onChange={(e) => rename(e.target.value)}
+              placeholder="Tu nombre"
+            />
+          </label>
+          <button
+            className="chip"
+            onClick={() => download(trip, true, name.trim())}
+          >
             Descargar historia para Instagram
           </button>{" "}
           <Link className="link-more" href="/planes/fin-de-ano-2026">
@@ -144,15 +172,15 @@ export function Visit({
     km = legs(trip)[i];
   return (
     <div className="my-2 space-y-2 border-t pt-2 text-sm">
-      <label className="flex min-h-11 cursor-pointer items-center gap-2 font-bold">
-        <input
-          type="checkbox"
-          className="size-5 accent-[#007469]"
-          checked={progress.ids.includes(stop.id)}
-          onChange={() => progress.toggle(stop.id)}
-        />
-        Ya visité esta parada
-      </label>
+      <button
+        className="pill min-h-12 w-full justify-center aria-pressed:!bg-accent aria-pressed:!text-[var(--sea)]"
+        aria-pressed={progress.ids.includes(stop.id)}
+        onClick={() => progress.toggle(stop.id)}
+      >
+        {progress.ids.includes(stop.id)
+          ? "✓ Visitada · Desmarcar"
+          : "✓ Ya visité esta parada"}
+      </button>
       {progress.temporary && (
         <p>El progreso solo se conserva en esta pestaña.</p>
       )}
@@ -178,7 +206,7 @@ export function Report({ stop }: { stop: Stop }) {
     </a>
   );
 }
-function download({ path, stops, minutes }: Trip, story: boolean) {
+function download({ path, stops, minutes }: Trip, story: boolean, name = "") {
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = 1920;
@@ -192,7 +220,11 @@ function download({ path, stops, minutes }: Trip, story: boolean) {
   }
   line("GUAYAQUIL.APP   /   DICIEMBRE 2026", story ? 255 : 85, 34, "#85e4bd");
   line(
-    story ? "¡Lo logré!" : "Monigotes gigantes",
+    story
+      ? name
+        ? "¡Lo logré, soy " + name + "!"
+        : "¡Lo logré!"
+      : "Monigotes gigantes",
     story ? 420 : 175,
     story ? 140 : 82,
   );

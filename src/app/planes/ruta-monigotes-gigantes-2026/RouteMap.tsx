@@ -32,6 +32,7 @@ type Props = {
   selected?: Stop;
   choose: (stop: Stop) => void;
   origin?: Point;
+  visited: string[];
 };
 export default function RouteMap({
   stops,
@@ -40,6 +41,7 @@ export default function RouteMap({
   selected,
   choose,
   origin,
+  visited,
 }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -97,11 +99,11 @@ export default function RouteMap({
   }, [stops, reset]);
   useEffect(() => {
     const view = map.current!;
-    if (selected)
-      view.setView(selected.point, Math.max(view.getZoom(), 17.5), {
-        animate: false,
-      });
-  }, [selected]);
+    if (!selected) return;
+    view.setView(selected.point, Math.max(view.getZoom(), 17.5), {
+      animate: false,
+    });
+  }, [selected, stops]);
   useEffect(() => {
     const view = map.current!;
     const layer = L.layerGroup().addTo(view);
@@ -115,7 +117,7 @@ export default function RouteMap({
         interactive: false,
       }).addTo(layer);
     }
-    if (origin && view.getBounds().pad(1).contains(origin)) {
+    if (origin) {
       L.circleMarker(origin, {
         radius: 7,
         color: "white",
@@ -156,7 +158,9 @@ export default function RouteMap({
           icon: L.divIcon({
             className:
               "venue-pin" + (stop === (selected ?? stops[0]) ? " chosen" : ""),
-            html: String(ordered.indexOf(stop) + 1),
+            html: visited.includes(stop.id)
+              ? "✓"
+              : String(ordered.indexOf(stop) + 1),
             iconSize: [32, 32],
           }),
         }).addTo(pins);
@@ -171,7 +175,7 @@ export default function RouteMap({
       view.off("zoomend", draw);
       pins.remove();
     };
-  }, [stops, ordered, selected, choose]);
+  }, [stops, ordered, selected, choose, visited]);
   return (
     <div className="relative isolate overflow-hidden rounded-2xl border">
       <div
