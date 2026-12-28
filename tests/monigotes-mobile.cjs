@@ -78,6 +78,17 @@ const { chromium } = require("playwright");
       await p.setViewportSize({ width, height: 844 });
       await checkLayout();
       await checkOverview(11);
+      if (width >= 1024) {
+        const frame = await map.locator("..").boundingBox();
+        const card = await root.locator("article").first().boundingBox();
+        if (
+          !frame ||
+          !card ||
+          Math.abs(frame.y - card.y) > 1 ||
+          Math.abs(frame.height - card.height) > 1
+        )
+          throw Error("La ficha y el mapa no están alineados");
+      }
     }
     await root.getByRole("searchbox").fill("Roblox");
     await root.getByRole("searchbox").press("Enter");

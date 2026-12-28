@@ -42,7 +42,7 @@ const RouteMap = dynamic(() => import("./RouteMap"), {
   ssr: false,
   loading: () => (
     <div
-      className="grid h-[clamp(245px,32svh,365px)] place-items-center rounded-2xl bg-accent lg:h-[410px]"
+      className="grid h-[clamp(245px,32svh,365px)] place-items-center rounded-2xl bg-accent lg:h-auto lg:min-h-[410px]"
       role="status"
     >
       Cargando mapa…
@@ -556,8 +556,8 @@ export function StopMap({
       )}
       {notice && <p role="status">{notice}</p>}
       {view === "mapa" && (
-        <div className="grid items-start lg:grid-cols-[1.5fr_1fr] lg:gap-x-4">
-          <div className="relative">
+        <div className="grid lg:grid-cols-[1.5fr_1fr] lg:gap-x-4">
+          <div className="relative lg:contents">
             <RouteMap
               stops={stops}
               ordered={stops}
@@ -567,7 +567,7 @@ export function StopMap({
               choose={choose}
               visited={progress.ids}
             />
-            <p className="my-1 text-center text-xs text-muted-foreground">
+            <p className="my-1 text-center text-xs text-muted-foreground lg:col-start-1 lg:row-start-2">
               Toca un número para ver la parada · {formatKm(route.km)} ·{" "}
               {route.minutes} min a pie
             </p>
@@ -576,7 +576,7 @@ export function StopMap({
             <Slot />
           </div>
           <article
-            className="paper relative mt-2 touch-pan-y space-y-2 p-3 lg:mt-0"
+            className="paper relative mt-2 flex touch-pan-y flex-col gap-2 p-3 lg:mt-0 lg:p-4"
             onTouchStart={(e) => {
               touch.current =
                 e.touches.length === 1
@@ -619,7 +619,7 @@ export function StopMap({
                 />
               ))}
             </div>
-            <div className="flex items-center gap-3" aria-live="polite">
+            <div className="flex flex-1 items-center gap-3" aria-live="polite">
               {current.photos && <StopImage photo={current.photos[0]} />}
               <div>
                 <h2 className="text-lg font-extrabold leading-tight">
@@ -653,16 +653,16 @@ export function StopMap({
                 {reward}
               </p>
             )}
-            <div className="flex items-center justify-between border-t pt-1">
+            <div className="grid grid-cols-2 gap-3 border-t pt-3">
               <button
-                className="link-more min-h-11 disabled:opacity-40"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-[var(--sea)] text-sm font-extrabold text-[var(--sea)] transition-colors enabled:hover:bg-accent disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground sm:text-base"
                 disabled={!index}
                 onClick={() => choose(stops[index - 1])}
               >
-                <ArrowLeft size={16} /> Anterior
+                <ArrowLeft size={20} strokeWidth={2.5} aria-hidden /> Anterior
               </button>
               <button
-                className="link-more min-h-11"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#006d66] text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-[#00544f] sm:text-base"
                 onClick={() =>
                   index + 1 < stops.length
                     ? choose(stops[index + 1])
@@ -670,7 +670,7 @@ export function StopMap({
                 }
               >
                 {index + 1 < stops.length ? "Siguiente" : "Pasaporte"}{" "}
-                <ArrowRight size={16} />
+                <ArrowRight size={20} strokeWidth={2.5} aria-hidden />
               </button>
             </div>
             {complete && <TripTools trip={route} ids={progress.ids} finish />}

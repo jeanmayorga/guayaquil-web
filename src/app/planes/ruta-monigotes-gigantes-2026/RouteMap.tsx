@@ -184,12 +184,12 @@ export default function RouteMap({
     };
   }, [stops, ordered, selected, choose, visited, reset]);
   return (
-    <div className="relative isolate overflow-hidden rounded-2xl border">
+    <div className="relative isolate overflow-hidden rounded-2xl border lg:flex lg:min-h-[410px] lg:flex-col">
       <div
         ref={panel}
         role="region"
         aria-label="Mapa de los monigotes"
-        className="z-0 h-[clamp(245px,32svh,365px)] lg:h-[410px]"
+        className="z-0 h-[clamp(245px,32svh,365px)] lg:h-auto lg:flex-1"
       />
       <button
         type="button"
