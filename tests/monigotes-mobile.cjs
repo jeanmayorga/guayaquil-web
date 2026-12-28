@@ -38,25 +38,43 @@ const { chromium } = require("playwright");
     if (!box || box.y + box.height > 844)
       throw Error("Mapa fuera de la primera pantalla");
     await map.locator(".venue-pin").nth(10).waitFor();
-    for (const width of [320, 390]) {
-      await p.setViewportSize({ width, height: 844 });
-      await checkLayout();
-      await p.waitForFunction(() => {
+    async function checkOverview(count) {
+      await map.scrollIntoViewIfNeeded();
+      await p.waitForFunction((expected) => {
         const pins = Array.from(document.querySelectorAll(".venue-pin"));
+        const area = document
+          .querySelector(".leaflet-container")
+          ?.getBoundingClientRect();
         return (
-          pins.length === 11 &&
+          area &&
+          pins.length === expected &&
           pins.every((pin) => {
             const r = pin.getBoundingClientRect();
-            return pin.contains(
-              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+            return (
+              r.left >= area.left &&
+              r.right <= area.right &&
+              r.top >= area.top &&
+              r.bottom <= area.bottom &&
+              pin.contains(
+                document.elementFromPoint(
+                  r.x + r.width / 2,
+                  r.y + r.height / 2,
+                ),
+              )
             );
           })
         );
-      });
+      }, count);
+    }
+    for (const width of [320, 390, 1280, 390]) {
+      await p.setViewportSize({ width, height: 844 });
+      await checkLayout();
+      await checkOverview(11);
     }
     await root.getByRole("searchbox").fill("Roblox");
     await root.getByRole("searchbox").press("Enter");
     await root.getByRole("heading", { name: "Roblox", exact: true }).waitFor();
+    await checkOverview(11);
     await click("Mapa");
     await root.getByText("Ya visité esta parada", { exact: false }).waitFor();
     await checkLayout();
@@ -66,9 +84,11 @@ const { chromium } = require("playwright");
       .getByText("Avatar, Ghost Rider y WALL·E", { exact: true })
       .first()
       .waitFor();
+    await checkOverview(11);
     await click("Cerca de mí");
     await root.getByText("Apagar GPS").waitFor();
     await checkLayout();
+    await checkOverview(11);
     await click("Apagar GPS");
     await click("Paradas");
     await root.getByRole("searchbox").fill("koopa");
@@ -79,6 +99,7 @@ const { chromium } = require("playwright");
     await root.getByRole("button", { name: /Corta · 6/ }).click();
 
     for (let i = 0; i < 6; i++) {
+      await checkOverview(6);
       await click("✓ Ya visité esta parada");
       if (i < 5) await click("Siguiente");
     }
@@ -91,11 +112,14 @@ const { chromium } = require("playwright");
       throw Error("Descarga fallida");
     await p.reload({ waitUntil: "domcontentloaded" });
     await root.getByText("6 visitadas", { exact: false }).waitFor();
+    await checkOverview(6);
     await click("Fotos");
     await root
       .getByText("Toy Story · en el taller", { exact: true })
       .first()
       .waitFor();
+    await p.goto(base + "?parada=koopa", { waitUntil: "domcontentloaded" });
+    await checkOverview(11);
     if (errors.length) throw Error(errors.join(" "));
     await checkLayout();
   } finally {

@@ -9,12 +9,27 @@ import type { Stop } from "@/lib/city/monigotes";
 // etiqueta desplazada con el punto real de la cuadra.
 function pinPosition(view: L.Map, point: Point, used: L.Point[]) {
   const center = view.project(point);
+  const pixel = view.latLngToContainerPoint(point);
+  const size = view.getSize();
+  if (pixel.x < 0 || pixel.y < 0 || pixel.x > size.x || pixel.y > size.y)
+    return L.latLng(point);
   for (let radius = 0; radius <= 112; radius += 8) {
     for (let angle = 0; angle < 2 * Math.PI; angle += Math.PI / 8) {
       const candidate = center.add([
         Math.cos(angle) * radius,
         Math.sin(angle) * radius,
       ]);
+      // Los números desplazados deben quedar dentro del mapa, lejos de los controles.
+      const pos = pixel.add(candidate.subtract(center));
+      if (
+        pos.x < 20 ||
+        pos.x > size.x - 20 ||
+        pos.y < 20 ||
+        pos.y > size.y - 36 ||
+        (pos.x < 65 && pos.y < 96) ||
+        (pos.x > size.x - 72 && pos.y < 72)
+      )
+        continue;
       if (used.every((p) => candidate.distanceTo(p) >= 34)) {
         used.push(candidate);
         return view.unproject(candidate);
@@ -52,7 +67,7 @@ export default function RouteMap({
     const view = L.map(panel.current, {
       scrollWheelZoom: false,
       zoomSnap: 0.25,
-      minZoom: 14,
+      minZoom: 12,
       maxZoom: 19,
       attributionControl: false,
     });
@@ -75,9 +90,8 @@ export default function RouteMap({
       ),
     );
     const resize = new ResizeObserver(() => {
-      const width = view.getSize().x;
-      view.invalidateSize();
-      if (width !== view.getSize().x) redraw((n) => n + 1);
+      view.invalidateSize({ pan: false });
+      redraw((n) => n + 1);
     });
     resize.observe(panel.current);
     map.current = view;
@@ -89,21 +103,14 @@ export default function RouteMap({
   }, []);
   useEffect(() => {
     const view = map.current!;
-    const bounds = L.latLngBounds(stops.map((s) => s.point));
+    const bounds = L.latLngBounds([...path, ...stops.map((s) => s.point)]);
     view.fitBounds(bounds, {
-      paddingTopLeft: [64, 44],
-      paddingBottomRight: [42, 46],
+      paddingTopLeft: [36, 64],
+      paddingBottomRight: [36, 50],
       maxZoom: 17.5,
       animate: false,
     });
-  }, [stops, reset]);
-  useEffect(() => {
-    const view = map.current!;
-    if (!selected) return;
-    view.setView(selected.point, Math.max(view.getZoom(), 17.5), {
-      animate: false,
-    });
-  }, [selected, stops]);
+  }, [stops, path, selected, reset]);
   useEffect(() => {
     const view = map.current!;
     const layer = L.layerGroup().addTo(view);
@@ -170,12 +177,12 @@ export default function RouteMap({
       }
     }
     draw();
-    view.on("zoomend", draw);
+    view.on("moveend", draw);
     return () => {
-      view.off("zoomend", draw);
+      view.off("moveend", draw);
       pins.remove();
     };
-  }, [stops, ordered, selected, choose, visited]);
+  }, [stops, ordered, selected, choose, visited, reset]);
   return (
     <div className="relative isolate overflow-hidden rounded-2xl border">
       <div
