@@ -5,7 +5,6 @@ import { GuideSave } from "@/components/GuideSave";
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import { localNow } from "../../events/calendar";
 import {
-  coverPhoto,
   monigotesStops,
   monigotesPath,
   monigotesSources,
@@ -22,16 +21,29 @@ const title = guideName;
 const description =
   "Mapa de los monigotes gigantes de Guayaquil 2026. Encuentra a Doctor Doom, Roblox y más personajes por calle. Fotos, fechas y ruta a pie de 6 u 11 paradas.";
 
+const socialImage = {
+  url: "/og-monigotes-2026.jpg",
+  width: 1200,
+  height: 600,
+  alt: "Ruta de los Monigotes Gigantes 2026 en Guayaquil · Mapa de 11 paradas",
+};
+
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
   alternates: { canonical: monigotesPath },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: [socialImage],
+  },
   openGraph: {
     title,
     description,
     url: monigotesPath,
     type: "article",
-    images: [{ url: coverPhoto.src, alt: coverPhoto.label }],
+    images: [socialImage],
     locale: "es_EC",
   },
 };
