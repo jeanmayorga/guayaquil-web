@@ -9,6 +9,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
+  ChevronDown,
   ArrowRight,
   Camera,
   ChevronRight,
@@ -42,7 +43,7 @@ const RouteMap = dynamic(() => import("./RouteMap"), {
   ssr: false,
   loading: () => (
     <div
-      className="grid h-[clamp(245px,32svh,365px)] place-items-center rounded-2xl bg-accent lg:h-auto lg:min-h-[410px]"
+      className="grid h-[clamp(245px,30svh,420px)] place-items-center rounded-2xl bg-accent lg:h-auto lg:min-h-[510px]"
       role="status"
     >
       Cargando mapa…
@@ -51,6 +52,28 @@ const RouteMap = dynamic(() => import("./RouteMap"), {
 });
 
 function Actions({ stop }: { stop: Stop }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Directions stop={stop} />
+      <Share stop={stop} />
+    </div>
+  );
+}
+function Directions({ stop }: { stop: Stop }) {
+  return (
+    <a
+      className="pill justify-center min-h-11 flex-1 !px-2 !text-sm whitespace-nowrap"
+      href={directions(stop)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={"Cómo llegar a " + stop.name + " en Google Maps"}
+      onClick={() => track("monigote_maps", { parada: stop.id })}
+    >
+      <Navigation size={16} aria-hidden /> Cómo llegar
+    </a>
+  );
+}
+function Share({ stop }: { stop: Stop }) {
   const message =
     stop.name +
     " · " +
@@ -58,28 +81,16 @@ function Actions({ stop }: { stop: Stop }) {
     ", Guayaquil\nhttps://www.guayaquil.app" +
     stopPath(stop);
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <a
-        className="pill min-h-11 flex-1 !px-3 whitespace-nowrap"
-        href={directions(stop)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={"Cómo llegar a " + stop.name + " en Google Maps"}
-        onClick={() => track("monigote_maps", { parada: stop.id })}
-      >
-        <Navigation size={16} aria-hidden /> Cómo llegar
-      </a>
-      <a
-        className="chip min-h-11 justify-center max-[360px]:!px-2"
-        href={"https://wa.me/?text=" + encodeURIComponent(message)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={"Compartir " + stop.name + " por WhatsApp"}
-        onClick={() => track("monigote_share", { parada: stop.id })}
-      >
-        <MessageCircle size={17} aria-hidden /> WhatsApp
-      </a>
-    </div>
+    <a
+      className="sea flex items-center gap-1 min-h-11 font-semibold hover:underline"
+      href={"https://wa.me/?text=" + encodeURIComponent(message)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={"Compartir " + stop.name + " por WhatsApp"}
+      onClick={() => track("monigote_share", { parada: stop.id })}
+    >
+      <MessageCircle size={17} aria-hidden /> WhatsApp
+    </a>
   );
 }
 
@@ -210,13 +221,13 @@ function Thumbnail({
 function StopImage({ photo }: { photo: Photo }) {
   return (
     <a
-      className="relative block h-[86px] w-[96px] shrink-0 overflow-hidden rounded-xl sm:h-28 sm:w-40"
+      className="relative block size-24 shrink-0 overflow-hidden rounded-xl sm:size-32 lg:h-[clamp(180px,23svh,265px)] lg:w-full"
       href={photo.src}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={"Ampliar foto de " + photo.label}
     >
-      <PressPhoto photo={photo} small />
+      <PressPhoto photo={photo} />
       <span className="absolute bottom-1 right-1 flex items-center gap-1 rounded-lg bg-black/70 px-1.5 py-1 text-xs font-semibold text-white">
         <Camera size={14} aria-hidden />
         {photo.workshop ? "Taller" : ""}
@@ -239,6 +250,7 @@ export function StopMap({
   const progress = useVisits();
   type View = "mapa" | "paradas" | "fotos" | "mas";
   const [view, display] = useState<View>(photos ? "fotos" : "mapa");
+  const [collapsed, collapse] = useState(false);
   const [short, setShort] = useState(compact);
   const [selected, select] = useState(initial);
   const [q, search] = useState(query);
@@ -268,6 +280,7 @@ export function StopMap({
         "",
         monigotesPath + (params.size ? "?" + params : ""),
       );
+      collapse(false);
       display(tab);
       select(id);
       celebrate("");
@@ -366,6 +379,7 @@ export function StopMap({
               tell("");
               search("");
               celebrate("");
+              collapse(false);
               setShort(value);
               setStart(undefined);
               select(undefined);
@@ -484,15 +498,40 @@ export function StopMap({
     ["fotos", "Fotos", Camera],
     ["mas", "Más", Ellipsis],
   ] as const;
+  const navigation = (mobile: boolean) => (
+    <nav
+      className={
+        mobile
+          ? "lg:hidden sticky bottom-0 z-20 mx-auto mt-auto grid w-full max-w-xl grid-cols-4 rounded-t-2xl border bg-card p-1 pb-[max(4px,env(safe-area-inset-bottom))] shadow-lg"
+          : "hidden lg:flex items-center gap-1 text-sm"
+      }
+      aria-label="Navegación del recorrido"
+    >
+      {tabs.map(([key, label, Icon]) => (
+        <button
+          key={key}
+          className="flex min-h-12 flex-col lg:flex-row lg:px-2 lg:min-h-11 items-center justify-center gap-1 rounded-xl text-xs font-bold aria-pressed:bg-accent aria-pressed:text-[var(--sea)]"
+          aria-pressed={view === key}
+          onClick={() => open(key, key === "mapa" ? undefined : current.id)}
+        >
+          <Icon size={20} />
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
   return (
     <section
       ref={panel}
       aria-label="Explora la ruta"
       className="google-auto-adsense-exclude scroll-mt-1 flex min-h-[calc(100svh-0.5rem)] flex-col"
     >
+      {view !== "mapa" && (
+        <div className="hidden lg:block lg:mb-4">{navigation(false)}</div>
+      )}
       {view === "mapa" && (
-        <div className="mb-2 space-y-2">
-          <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-center">
+        <div className="mb-2 space-y-2 lg:mb-4">
+          <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-center lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-4">
             <label className="relative block">
               <Search className="sea absolute left-3 top-3.5" size={19} />
               <input
@@ -527,6 +566,7 @@ export function StopMap({
                   : "Cerca de mí"}
               </button>
             </div>
+            {navigation(false)}
           </div>
           {q.trim() && (
             <div className="max-h-52 overflow-y-auto rounded-xl bg-card p-1">
@@ -556,9 +596,10 @@ export function StopMap({
       )}
       {notice && <p role="status">{notice}</p>}
       {view === "mapa" && (
-        <div className="grid lg:grid-cols-[1.5fr_1fr] lg:gap-x-4">
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_clamp(360px,32vw,420px)] lg:gap-x-5">
           <div className="relative lg:contents">
             <RouteMap
+              expanded={collapsed}
               stops={stops}
               ordered={stops}
               path={route.path}
@@ -567,16 +608,13 @@ export function StopMap({
               choose={choose}
               visited={progress.ids}
             />
-            <p className="my-1 text-center text-xs text-muted-foreground lg:col-start-1 lg:row-start-2">
+            <p className="text-center text-xs text-muted-foreground lg:my-1 lg:col-start-1 lg:row-start-2">
               Toca un número para ver la parada · {formatKm(route.km)} ·{" "}
               {route.minutes} min a pie
             </p>
           </div>
-          <div className="col-span-full w-full min-w-0 empty:hidden lg:order-last">
-            <Slot />
-          </div>
           <article
-            className="paper relative mt-2 flex touch-pan-y flex-col gap-2 p-3 lg:mt-0 lg:p-4"
+            className="paper relative flex touch-pan-y flex-col gap-2 p-3 pt-0 shadow-sm lg:gap-3 lg:p-4"
             onTouchStart={(e) => {
               touch.current =
                 e.touches.length === 1
@@ -597,84 +635,128 @@ export function StopMap({
                 choose(dest);
             }}
           >
-            <div className="flex justify-between text-xs font-bold">
-              <span className="sea uppercase tracking-wider">
+            <button
+              className="flex -mb-2 min-h-7 touch-none items-center justify-center lg:hidden"
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? "Mostrar parada" : "Ampliar mapa"}
+              onClick={() => collapse(!collapsed)}
+              onTouchEnd={(e) => {
+                const dy = e.changedTouches[0].clientY - touch.current[1];
+                if (Math.abs(dy) > 24) {
+                  e.stopPropagation();
+                  collapse(dy > 0);
+                }
+              }}
+            >
+              <span className="h-1 w-12 rounded-full bg-muted-foreground/40" />
+              <ChevronDown
+                size={18}
+                className={
+                  collapsed ? "absolute right-4 rotate-180" : "absolute right-4"
+                }
+              />
+            </button>
+            <div className="flex items-center justify-between gap-2 text-sm font-bold">
+              <button
+                aria-label="Anterior"
+                title="Anterior"
+                disabled={!index}
+                onClick={() => choose(stops[index - 1])}
+                className="grid size-10 place-items-center rounded-full border hover:bg-accent disabled:opacity-35"
+              >
+                <ArrowLeft size={18} />
+              </button>
+              <span className="sea mr-auto">
                 Parada {index + 1} de {stops.length}
               </span>
-              <button onClick={showPassport}>
+              <button
+                className="min-h-10 text-xs text-muted-foreground hover:underline"
+                onClick={showPassport}
+              >
                 {visited} {visited === 1 ? "visitada" : "visitadas"} · Pasaporte
                 →
               </button>
             </div>
-            <div className="flex gap-1">
-              {stops.map((s) => (
-                <span
-                  key={s.id}
-                  className={
-                    "h-1.5 flex-1 rounded-full " +
-                    (progress.ids.includes(s.id)
-                      ? "bg-[var(--sea)]"
-                      : "bg-secondary")
-                  }
-                />
-              ))}
-            </div>
-            <div className="flex flex-1 items-center gap-3" aria-live="polite">
-              {current.photos && <StopImage photo={current.photos[0]} />}
-              <div>
-                <h2 className="text-lg font-extrabold leading-tight">
-                  {current.name}
-                </h2>
-                <p className="mt-1 text-sm">{current.address}</p>
-                {origin && (
-                  <p className="sea text-sm">
-                    {formatKm(distance(origin, current.point))} en línea recta
-                  </p>
+            <div className={collapsed ? "hidden lg:contents" : "contents"}>
+              <div
+                className="flex flex-1 items-center gap-3 lg:flex-col lg:items-stretch"
+                aria-live="polite"
+              >
+                {current.photos ? (
+                  <StopImage photo={current.photos[0]} />
+                ) : (
+                  <div className="flex shrink-0 items-center justify-center lg:h-[clamp(180px,23svh,265px)] lg:rounded-xl lg:bg-accent">
+                    <span
+                      className="relative block size-24 overflow-hidden rounded-xl lg:size-40"
+                      role="img"
+                      aria-label={"Ilustración de referencia · " + current.name}
+                      style={{
+                        backgroundImage: "url(/monigotes-ilustraciones.webp)",
+                        backgroundSize: "300% 200%",
+                        backgroundPosition: artwork[current.id] ?? "100% 100%",
+                      }}
+                    >
+                      <span className="absolute inset-x-0 bottom-0 bg-black/75 py-1 text-center text-xs text-white">
+                        Ilustración
+                      </span>
+                    </span>
+                  </div>
                 )}
-                {current.photos && <PhotoCredit photo={current.photos[0]} />}
+                <div className="my-auto">
+                  <h2 className="text-lg font-extrabold leading-tight lg:text-2xl">
+                    {current.name}
+                  </h2>
+                  <p className="mt-1 text-base text-muted-foreground">
+                    {current.address}
+                  </p>
+                  {origin && (
+                    <p className="sea text-sm">
+                      {formatKm(distance(origin, current.point))} en línea recta
+                    </p>
+                  )}
+                  {current.photos && <PhotoCredit photo={current.photos[0]} />}
+                </div>
               </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Directions stop={current} />
+                <button
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#006d66] text-sm font-bold text-white hover:bg-[#00544f] sm:text-base"
+                  onClick={() =>
+                    index + 1 < stops.length
+                      ? choose(stops[index + 1])
+                      : showPassport()
+                  }
+                >
+                  {index + 1 < stops.length ? "Siguiente" : "Pasaporte"}{" "}
+                  <ArrowRight size={18} aria-hidden />
+                </button>
+              </div>
+              <Visit
+                trip={route}
+                stop={current}
+                progress={{ ...progress, toggle: mark }}
+              >
+                <Share stop={current} />
+              </Visit>
+              {reward && (
+                <p
+                  key={reward + visited}
+                  role="status"
+                  className="flex items-center gap-2 rounded-xl bg-amber-100 p-2 text-sm font-bold text-amber-950"
+                >
+                  <Award
+                    className="motion-safe:animate-bounce [animation-iteration-count:2]"
+                    size={20}
+                  />
+                  {reward}
+                </p>
+              )}
+              {complete && <TripTools trip={route} ids={progress.ids} finish />}
             </div>
-            <Actions stop={current} />
-            <Visit
-              trip={route}
-              stop={current}
-              progress={{ ...progress, toggle: mark }}
-            />
-            {reward && (
-              <p
-                key={reward + visited}
-                role="status"
-                className="flex items-center gap-2 rounded-xl bg-amber-100 p-2 text-sm font-bold text-amber-950"
-              >
-                <Award
-                  className="motion-safe:animate-bounce [animation-iteration-count:2]"
-                  size={20}
-                />
-                {reward}
-              </p>
-            )}
-            <div className="grid grid-cols-2 gap-3 border-t pt-3">
-              <button
-                className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-[var(--sea)] text-sm font-extrabold text-[var(--sea)] transition-colors enabled:hover:bg-accent disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground sm:text-base"
-                disabled={!index}
-                onClick={() => choose(stops[index - 1])}
-              >
-                <ArrowLeft size={20} strokeWidth={2.5} aria-hidden /> Anterior
-              </button>
-              <button
-                className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#006d66] text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-[#00544f] sm:text-base"
-                onClick={() =>
-                  index + 1 < stops.length
-                    ? choose(stops[index + 1])
-                    : showPassport()
-                }
-              >
-                {index + 1 < stops.length ? "Siguiente" : "Pasaporte"}{" "}
-                <ArrowRight size={20} strokeWidth={2.5} aria-hidden />
-              </button>
-            </div>
-            {complete && <TripTools trip={route} ids={progress.ids} finish />}
           </article>
+          <div className="col-span-full w-full min-w-0 empty:hidden lg:order-last">
+            <Slot />
+          </div>
         </div>
       )}
       {view === "mapa" && !q.trim() && (
@@ -747,22 +829,7 @@ export function StopMap({
         Ubicaciones aproximadas. Las fotos de taller muestran figuras en
         construcción.
       </p>
-      <nav
-        className="sticky bottom-0 z-20 mx-auto mt-auto grid w-full max-w-xl grid-cols-4 rounded-t-2xl border bg-card p-1 pb-[max(4px,env(safe-area-inset-bottom))] shadow-lg"
-        aria-label="Navegación del recorrido"
-      >
-        {tabs.map(([key, label, Icon]) => (
-          <button
-            key={key}
-            className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold aria-pressed:bg-accent aria-pressed:text-[var(--sea)]"
-            aria-pressed={view === key}
-            onClick={() => open(key, key === "mapa" ? undefined : current.id)}
-          >
-            <Icon size={20} />
-            {label}
-          </button>
-        ))}
-      </nav>
+      {navigation(true)}
     </section>
   );
 }

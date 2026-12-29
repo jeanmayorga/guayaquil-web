@@ -161,6 +161,7 @@ export function TripTools({
   );
 }
 export function Visit({
+  children,
   trip,
   stop,
   progress,
@@ -168,21 +169,25 @@ export function Visit({
   trip: Trip;
   stop: Stop;
   progress: ReturnType<typeof useVisits>;
+  children: React.ReactNode;
 }) {
   const i = trip.stops.indexOf(stop),
     next = trip.stops[i + 1],
     km = legs(trip)[i];
   return (
-    <div className="my-2 space-y-2 border-t pt-2 text-sm">
-      <button
-        className="pill min-h-12 w-full justify-center aria-pressed:!bg-accent aria-pressed:!text-[var(--sea)]"
-        aria-pressed={progress.ids.includes(stop.id)}
-        onClick={() => progress.toggle(stop.id)}
-      >
-        {progress.ids.includes(stop.id)
-          ? "✓ Visitada · Desmarcar"
-          : "✓ Ya visité esta parada"}
-      </button>
+    <div className="text-xs sm:text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 border-b mb-2">
+        <button
+          className="min-h-11 font-semibold hover:underline aria-pressed:text-[var(--sea)]"
+          aria-pressed={progress.ids.includes(stop.id)}
+          onClick={() => progress.toggle(stop.id)}
+        >
+          {progress.ids.includes(stop.id)
+            ? "✓ Visitada · Desmarcar"
+            : "✓ Ya visité esta parada"}
+        </button>
+        {children}
+      </div>
       {progress.temporary && (
         <p>El progreso solo se conserva en esta pestaña.</p>
       )}

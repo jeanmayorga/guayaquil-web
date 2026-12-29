@@ -71,20 +71,13 @@ export function Slot() {
     <Link
       prefetch={false}
       href="/publicidad/monigotes"
-      className="group my-3 flex min-h-28 items-center justify-center gap-3 rounded-2xl bg-[#063e43] px-3 py-4 text-white transition-colors hover:bg-[#065756] sm:min-h-36 sm:gap-6"
+      className="my-2 flex min-h-12 flex-wrap items-center justify-center gap-x-2 rounded-xl border px-3 py-2 text-sm text-muted-foreground hover:bg-accent"
     >
-      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#ffdb7e] text-[#063e43] sm:size-16">
-        <Megaphone className="size-6 sm:size-8" aria-hidden />
+      <Megaphone size={16} aria-hidden />
+      <strong>Tu publicidad aquí</strong>
+      <span className="inline-flex items-center gap-1">
+        Ver estadísticas y precio <ArrowUpRight aria-hidden size={16} />
       </span>
-      <span>
-        <strong className="block text-lg leading-tight min-[370px]:text-xl sm:text-3xl">
-          Tu publicidad aquí
-        </strong>
-        <span className="mt-1 block text-sm text-teal-100 sm:text-base">
-          Ver estadísticas y precio
-        </span>
-      </span>
-      <ArrowUpRight aria-hidden className="size-6 shrink-0 sm:size-8" />
     </Link>
   );
 }

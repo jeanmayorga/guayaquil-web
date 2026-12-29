@@ -41,6 +41,7 @@ function pinPosition(view: L.Map, point: Point, used: L.Point[]) {
 }
 
 type Props = {
+  expanded: boolean;
   stops: Stop[];
   ordered: Stop[];
   path: Point[];
@@ -50,6 +51,7 @@ type Props = {
   visited: string[];
 };
 export default function RouteMap({
+  expanded,
   stops,
   ordered,
   path,
@@ -184,12 +186,14 @@ export default function RouteMap({
     };
   }, [stops, ordered, selected, choose, visited, reset]);
   return (
-    <div className="relative isolate overflow-hidden rounded-2xl border lg:flex lg:min-h-[410px] lg:flex-col">
+    <div
+      className={`relative isolate flex flex-col overflow-hidden rounded-2xl border ${expanded ? "h-[clamp(300px,calc(100svh-27rem),550px)]" : "h-[clamp(245px,30svh,420px)]"} lg:h-auto lg:min-h-[510px]`}
+    >
       <div
         ref={panel}
         role="region"
         aria-label="Mapa de los monigotes"
-        className="z-0 h-[clamp(245px,32svh,365px)] lg:h-auto lg:flex-1"
+        className="z-0 flex-1 [&_.leaflet-tile-pane]:saturate-[.35] [&_.leaflet-tile-pane]:opacity-75"
       />
       <button
         type="button"

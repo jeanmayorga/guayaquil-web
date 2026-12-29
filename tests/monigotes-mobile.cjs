@@ -90,6 +90,12 @@ const { chromium } = require("playwright");
           throw Error("La ficha y el mapa no están alineados");
       }
     }
+    const initialHeight = (await map.boundingBox()).height;
+    await click("Ampliar mapa");
+    if ((await map.boundingBox()).height <= initialHeight)
+      throw Error("El mapa no se amplía");
+    await click("Mostrar parada");
+    await checkOverview(11);
     await root.getByRole("searchbox").fill("Roblox");
     await root.getByRole("searchbox").press("Enter");
     await root.getByRole("heading", { name: "Roblox", exact: true }).waitFor();
